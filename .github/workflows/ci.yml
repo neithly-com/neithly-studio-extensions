@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Each model is written as the tool writes a new application, then its own tests and lint run.
+  python-models:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install uv
+      - name: Test each Python model
+        run: |
+          for extension in */; do
+            extension="${extension%/}"
+            [ -f "$extension/model/pyproject.toml" ] || continue
+            echo "::group::$extension"
+            target="$RUNNER_TEMP/$extension"
+            scripts/instantiate.sh "$extension" "$target"
+            (cd "$target" && uv run pytest && uv run ruff check)
+            echo "::endgroup::"
+          done
+
+  # Every extension.json is JSON, with the fields every type has.
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read each manifest
+        run: |
+          for manifest in */extension.json; do
+            jq -e '(.id | type == "string") and (.name | type == "string")
+              and (.version | type == "string") and (.type | type == "string")
+              and (.id == ("'"${manifest%%/*}"'"))' "$manifest" > /dev/null \
+              || { echo "::error file=$manifest::id, name, version and type, and the id is its folder"; exit 1; }
+          done
