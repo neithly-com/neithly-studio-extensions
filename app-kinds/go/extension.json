@@ -1,8 +1,8 @@
 {
   "id": "go",
   "name": "Go",
-  "version": "1.0.0",
-  "description": "APIs in Go with the standard library: the model and the Go toolchain",
+  "version": "1.1.0",
+  "description": "APIs in Go with the standard library: the model, the Go toolchain and gopls",
   "type": "app-kind",
   "appKind": {
     "family": "api",
@@ -46,6 +46,17 @@
           }
         }
       }
-    ]
+    ],
+    "languageServer": {
+      "command": [
+        "go",
+        "tool",
+        "gopls"
+      ],
+      "languageId": "go",
+      "extensions": [
+        "go"
+      ]
+    }
   }
 }
