@@ -63,7 +63,24 @@ jobs:
             python3 scripts/contract.py "${extension%/}"
           done
 
-  # Every extension.json is JSON, with the fields every type has, in the folder of its type.
+  # The code of each module that runs alone (no SDK, no database) is tested with Node's own runner.
+  module-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Test each module
+        run: |
+          shopt -s nullglob globstar
+          tests=(modules/*/src/**/*.test.ts)
+          [ ${#tests[@]} -eq 0 ] || node --test "${tests[@]}"
+
+  # Every extension.json is JSON, with the fields every type has, in the folder of its type. A
+  # manifest 1 has `type` and an id that is its folder; a manifest 2 has `kind` and an id
+  # `owner/name`, its name being the folder (ADR 0051). A module has a plan per combination of its
+  # boolean and choice settings, each for its own settings.
   manifests:
     runs-on: ubuntu-latest
     steps:
@@ -74,10 +91,32 @@ jobs:
             folder="${manifest%/extension.json}"
             jq -e --arg id "${folder##*/}" --arg type "${folder%%/*}" \
               '(.id | type == "string") and (.name | type == "string")
-              and (.version | type == "string") and (.type | type == "string")
-              and .id == $id and (.type + "s") == $type' "$manifest" > /dev/null \
-              || { echo "::error file=$manifest::id, name, version and type; the id is its folder, in the folder of its type (app-kinds/)"; exit 1; }
+              and (.version | type == "string") and ((.type // .kind) | type == "string")
+              and (.id | split("/") | last) == $id
+              and ((.manifest // 1) == 1 or (.id | test("^[a-z0-9-]+/[a-z0-9-]+$")))
+              and ((.type // .kind) + "s") == $type' "$manifest" > /dev/null \
+              || { echo "::error file=$manifest::id, name, version and type (or kind); the id names its folder, in the folder of its type (app-kinds/, modules/)"; exit 1; }
           done
           if ls */extension.json > /dev/null 2>&1; then
             echo "::error::An extension goes in the folder of its type, as app-kinds/fastapi/"; exit 1
           fi
+      - name: Read the plans of each module
+        run: |
+          for manifest in modules/*/extension.json; do
+            folder="${manifest%/extension.json}"
+            # One plan per combination: the names of the booleans and choices, sorted, with a value.
+            jq -r '[.settings // {} | to_entries[] | select(.value.type == "boolean" or .value.type == "choice")
+                    | [.key, (if .value.type == "boolean" then ["false", "true"] else .value.options end)]]
+                   | sort_by(.[0])
+                   | reduce .[] as [$name, $values] ([[]]; [.[] as $done | $values[] | $done + ["\($name)=\(.)"]])
+                   | .[] | if length == 0 then "default" else join(",") end' "$manifest" |
+            while read -r key; do
+              plan="$folder/plans/$key.json"
+              [ -f "$plan" ] || { echo "::error file=$manifest::$plan is missing"; exit 1; }
+              jq -e '.plan == 1 and (.operations | type == "array")' "$plan" > /dev/null \
+                || { echo "::error file=$plan::not a plan of version 1"; exit 1; }
+              for file in $(jq -r '.operations[] | select(.op == "files") | .paths[]' "$plan"); do
+                [ -f "$folder/$file" ] || { echo "::error file=$plan::$file is not in the module"; exit 1; }
+              done
+            done
+          done
