@@ -50,6 +50,36 @@ def test_documents_its_routes_where_the_tool_reads_them(client):
     assert not any(path.startswith("/admin/") for path in document["paths"])
 
 
+def test_lists_each_route_with_its_methods_which_is_what_the_console_reads(client):
+    paths = client.get("/docs-json").json()["paths"]
+    assert paths["/hello"] == {"get": {}}
+    assert paths["/health"] == {"get": {}}
+    assert "/docs-json" not in paths
+
+
+def test_knows_the_methods_of_a_view_and_the_parameters_of_a_route():
+    from django.views import View
+    from django.views.decorators.http import require_http_methods
+
+    from app.views import _methods, _path
+
+    class Orders(View):
+        def get(self, request): ...
+
+        def post(self, request): ...
+
+    @require_http_methods(["POST", "PUT"])
+    def write(request): ...
+
+    def anything(request): ...
+
+    assert _methods(Orders.as_view()) == ["get", "post"]
+    assert _methods(write) == ["post", "put"]
+    assert _methods(anything) == ["get"]
+    assert _path("/items/<int:id>/lines/<slug>") == "/items/{id}/lines/{slug}"
+    assert _path("/^legacy/$") == "/legacy/"
+
+
 def test_answers_a_page_of_any_site_in_development_only(client):
     answer = client.get("/admin/v1/meta", HTTP_ORIGIN="http://localhost:5173", **AUTH)
     assert answer["Access-Control-Allow-Origin"] == "*"
