@@ -1,0 +1,76 @@
+{
+  "plan": 1,
+  "settings": {},
+  "operations": [
+    {
+      "op": "files",
+      "paths": [
+        "src/callback.route.ts",
+        "src/context.ts",
+        "src/github.provider.ts",
+        "src/github.ts",
+        "src/me.route.ts",
+        "src/start.route.ts",
+        "src/state.ts",
+        "src/token.ts",
+        "src/users.table.ts"
+      ]
+    },
+    {
+      "op": "table",
+      "name": "github_auth_users",
+      "file": "src/users.table.ts"
+    },
+    {
+      "op": "env",
+      "name": "GITHUB_AUTH_CLIENT_ID"
+    },
+    {
+      "op": "env",
+      "name": "GITHUB_AUTH_CLIENT_SECRET",
+      "secret": true
+    },
+    {
+      "op": "env",
+      "name": "GITHUB_AUTH_CALLBACK_URL"
+    },
+    {
+      "op": "env",
+      "name": "GITHUB_AUTH_APP_URL"
+    },
+    {
+      "op": "env",
+      "name": "GITHUB_AUTH_SECRET",
+      "secret": true
+    },
+    {
+      "op": "env",
+      "name": "GITHUB_AUTH_TOKEN_TTL",
+      "default": "3600"
+    },
+    {
+      "op": "provider",
+      "kind": "auth",
+      "name": "github",
+      "file": "src/github.provider.ts"
+    },
+    {
+      "op": "route",
+      "method": "GET",
+      "path": "/auth/github",
+      "file": "src/start.route.ts"
+    },
+    {
+      "op": "route",
+      "method": "GET",
+      "path": "/auth/github/callback",
+      "file": "src/callback.route.ts"
+    },
+    {
+      "op": "route",
+      "method": "GET",
+      "path": "/auth/github/me",
+      "file": "src/me.route.ts"
+    }
+  ]
+}
