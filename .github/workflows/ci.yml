@@ -47,6 +47,22 @@ jobs:
             echo "::endgroup::"
           done
 
+  # The admin API is the same, whatever the language: each app-kind is built, started as the tool
+  # starts it and read over HTTP (scripts/contract.py).
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install uv
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: Read the admin API of each app-kind
+        run: |
+          for extension in app-kinds/*/; do
+            python3 scripts/contract.py "${extension%/}"
+          done
+
   # Every extension.json is JSON, with the fields every type has, in the folder of its type.
   manifests:
     runs-on: ubuntu-latest

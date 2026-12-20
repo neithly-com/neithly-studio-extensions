@@ -38,7 +38,10 @@ def admin_key(request: Request) -> None:
 
 
 def make_router(app_id: str) -> APIRouter:
-    router = APIRouter(prefix="/admin/v1", dependencies=[Depends(admin_key)], tags=["admin"])
+    # Left out of /docs-json, which says the routes of the app, as the other languages do.
+    router = APIRouter(
+        prefix="/admin/v1", dependencies=[Depends(admin_key)], include_in_schema=False
+    )
 
     @router.get("/meta")
     def admin_read_meta():

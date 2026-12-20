@@ -30,5 +30,9 @@ tag the repository (`v1.0.0`, `v1.1.0`… for the repository as a whole).
 
 ## Tests
 
+`scripts/contract.py <extension>` is the contract every `app-kind` keeps, in any language: it writes the
+model, builds it, starts it as its `run.start` says and reads its admin API (`/admin/v1` revision 20,
+closed then open, `/docs-json`). A new language passes it before anything else.
+
 `scripts/instantiate.sh <extension> <folder>` writes a model as the tool would; the CI then runs
 its tests and its lint. For FastAPI and Django: `uv run pytest` and `uv run ruff check` in that folder. For Go: `go vet ./...`, `gofmt -l .`, `go test ./...` and `go build` there.

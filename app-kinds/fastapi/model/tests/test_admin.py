@@ -46,3 +46,4 @@ def test_logs_keeps_the_last_lines_and_reads_after_one():
 def test_documents_its_routes_where_the_tool_reads_them():
     document = client().get("/docs-json").json()
     assert "/hello" in document["paths"]
+    assert not any(path.startswith("/admin/") for path in document["paths"])
