@@ -4,12 +4,12 @@ The official extensions of the no-code platform (ADR 0036 of `neithly-com/nocode
 tool ships none: an instance imports each one from here, in **Extensions › Import an extension**,
 with the repository `neithly-com/nocode-platform-extensions`.
 
-| Folder                | Type       | What it brings                                                       |
-| --------------------- | ---------- | -------------------------------------------------------------------- |
-| `app-kinds/fastapi/`  | `app-kind` | APIs in Python with FastAPI: the model, Python, uv and Pyright tools |
-| `app-kinds/django/`   | `app-kind` | APIs in Python with Django: the model, Python, uv and Pyright tools  |
-| `app-kinds/go/`       | `app-kind` | APIs in Go with the standard library: the model and the Go toolchain |
-| `modules/basic-auth/` | `module`   | Sign in with an email and a password, to NestJS applications         |
+| Folder                | Type       | What it brings                                                              |
+| --------------------- | ---------- | --------------------------------------------------------------------------- |
+| `app-kinds/fastapi/`  | `app-kind` | APIs in Python with FastAPI: the model, Python, uv and Pyright tools        |
+| `app-kinds/django/`   | `app-kind` | APIs in Python with Django: the model, Python, uv and Pyright tools         |
+| `app-kinds/go/`       | `app-kind` | APIs in Go with the standard library: the model, the Go toolchain and gopls |
+| `modules/basic-auth/` | `module`   | Sign in with an email and a password, to NestJS applications                |
 
 ## How an extension is made
 
@@ -46,3 +46,8 @@ The tests of a module (`modules/*/src/**/*.test.ts`) run with `node --test`.
 
 `scripts/instantiate.sh <extension> <folder>` writes a model as the tool would; the CI then runs
 its tests and its lint. For FastAPI and Django: `uv run pytest` and `uv run ruff check` in that folder. For Go: `go vet ./...`, `gofmt -l .`, `go test ./...` and `go build` there.
+
+`scripts/language-server.py <extension>` starts the `languageServer` of an extension as the tool does and
+expects it to report a mistake in a file of the model. The Go model carries `gopls` as a `tool` of its
+`go.mod` (Go 1.24+), so `go tool gopls` runs the version its `go.sum` pins: Go publishes no gopls binary
+to download. The first start builds it (about 20 seconds on a laptop); the build cache keeps it after.

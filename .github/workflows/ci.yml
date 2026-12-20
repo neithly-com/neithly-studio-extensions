@@ -63,6 +63,21 @@ jobs:
             python3 scripts/contract.py "${extension%/}"
           done
 
+  # The language server of an app-kind answers as the tool asks it: built, started from its folder,
+  # it says what is wrong in a file (scripts/language-server.py).
+  language-server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: Ask the language server of each app-kind
+        run: |
+          for extension in app-kinds/*/; do
+            python3 scripts/language-server.py "${extension%/}"
+          done
+
   # The code of each module that runs alone (no SDK, no database) is tested with Node's own runner.
   module-tests:
     runs-on: ubuntu-latest
