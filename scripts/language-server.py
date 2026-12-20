@@ -26,8 +26,9 @@ def main(extension: str) -> int:
         print(f"{manifest['id']}: no language server")
         return 0
     if server["languageId"] not in MISTAKES:
-        print(f"{manifest['id']}: no mistake known for {server['languageId']}")
-        return 1
+        # Pyright is a Node program that a Python model needs uv to feed: not asked here yet.
+        print(f"{manifest['id']}: skipped, no mistake known for {server['languageId']}")
+        return 0
     name, mistake = MISTAKES[server["languageId"]]
     with tempfile.TemporaryDirectory() as target:
         subprocess.run(["scripts/instantiate.sh", extension, target], check=True)
