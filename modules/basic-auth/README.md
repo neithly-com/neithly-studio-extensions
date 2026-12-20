@@ -10,6 +10,9 @@ Added to an application, it brings:
 - `GET /auth/me`: the account of the user signed in;
 - an auth provider: a request with `Authorization: Bearer <token>` has its user, so the routes
   with `access: "user"`, of this module or of another, accept it.
+- two nodes for the workflows, in the group « Extensions · auth » of the visual editor: **Hash a
+  password** gives the hash to keep for an account a workflow makes (10 characters at least, as
+  sign-up), and **Check a password** says whether a password is the one of a kept hash.
 
 The login answers the same for an unknown email and a wrong password, takes as long for both, and
 accepts ten tries a minute from one address (five sign-ups).

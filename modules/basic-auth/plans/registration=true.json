@@ -10,12 +10,14 @@
         "src/basic.provider.ts",
         "src/context.ts",
         "src/credentials.ts",
+        "src/hash-password.node.ts",
         "src/login.route.ts",
         "src/me.route.ts",
         "src/password.ts",
         "src/register.route.ts",
         "src/token.ts",
-        "src/users.table.ts"
+        "src/users.table.ts",
+        "src/verify-password.node.ts"
       ]
     },
     {
@@ -38,6 +40,16 @@
       "kind": "auth",
       "name": "basic",
       "file": "src/basic.provider.ts"
+    },
+    {
+      "op": "node",
+      "file": "src/hash-password.node.ts",
+      "category": "auth"
+    },
+    {
+      "op": "node",
+      "file": "src/verify-password.node.ts",
+      "category": "auth"
     },
     {
       "op": "route",
