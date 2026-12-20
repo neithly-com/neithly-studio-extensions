@@ -38,6 +38,7 @@
   "keywords": ["auth", "login", "password"],
   "author": "neithly-com",
   "license": "MIT",
+  "icon": "assets/icon.png",
   "repository": "https://github.com/neithly-com/nocode-platform-extensions",
   "permissions": {
     "tables": ["basic_auth_users"],
