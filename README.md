@@ -4,16 +4,18 @@ The official extensions of the no-code platform (ADR 0036 of `neithly-com/nocode
 tool ships none: an instance imports each one from here, in **Extensions › Import an extension**,
 with the repository `neithly-com/nocode-platform-extensions`.
 
-| Folder               | Type       | What it brings                                                       |
-| -------------------- | ---------- | -------------------------------------------------------------------- |
-| `app-kinds/fastapi/` | `app-kind` | APIs in Python with FastAPI: the model, Python, uv and Pyright tools |
-| `app-kinds/django/`  | `app-kind` | APIs in Python with Django: the model, Python, uv and Pyright tools  |
-| `app-kinds/go/`      | `app-kind` | APIs in Go with the standard library: the model, the Go toolchain and gopls |
+| Folder                | Type       | What it brings                                                              |
+| --------------------- | ---------- | --------------------------------------------------------------------------- |
+| `app-kinds/fastapi/`  | `app-kind` | APIs in Python with FastAPI: the model, Python, uv and Pyright tools        |
+| `app-kinds/django/`   | `app-kind` | APIs in Python with Django: the model, Python, uv and Pyright tools         |
+| `app-kinds/go/`       | `app-kind` | APIs in Go with the standard library: the model, the Go toolchain and gopls |
+| `modules/basic-auth/` | `module`   | Sign in with an email and a password, to NestJS applications                |
 
 ## How an extension is made
 
-One folder per extension, named by its `id`, in the folder of its type, its type with an `s`:
-`app-kinds/` for the kinds of application, later `modules/` for the modules. In the import
+One folder per extension, named by its `id` (the name after the owner in a manifest 2), in the
+folder of its type, its type with an `s`: `app-kinds/` for the kinds of application, `modules/`
+for the modules. In the import
 dialog of the tool, the folder of FastAPI is `app-kinds/fastapi`.
 
 - `extension.json`: `id`, `name`, `version`, `type`, then what its type needs. Its format is the
@@ -22,6 +24,12 @@ dialog of the tool, the folder of FastAPI is `app-kinds/fastapi`.
 - `model/` (type `app-kind`): what "New application" writes in `apps/<name>`, with
   `{{APP_NAME}}`, `{{APP_PORT}}`, `{{PROJECT_NAME}}` and `{{PROJECT_TITLE}}` replaced. Its
   `package.json` names the kind: `"nocode": { "kind": "<id>" }`.
+
+- A module (manifest 2, `"kind": "module"`, ADR 0051) adds code to the applications of a kind:
+  `extension.json` with its `targets` and settings, its code (`*.table.ts`, `*.route.ts`,
+  `*.provider.ts`… written with `@repo/extension-sdk`), and `plans/<key>.json`, one plan per
+  combination of its boolean and choice settings (`registration=true`), which the tool applies in
+  `packages/<name>` of the project. The CI checks that each plan is there and copies files that are.
 
 ## Releases
 
@@ -33,6 +41,8 @@ tag the repository (`v1.0.0`, `v1.1.0`… for the repository as a whole).
 `scripts/contract.py <extension>` is the contract every `app-kind` keeps, in any language: it writes the
 model, builds it, starts it as its `run.start` says and reads its admin API (`/admin/v1` revision 20,
 closed then open, `/docs-json`). A new language passes it before anything else.
+
+The tests of a module (`modules/*/src/**/*.test.ts`) run with `node --test`.
 
 `scripts/instantiate.sh <extension> <folder>` writes a model as the tool would; the CI then runs
 its tests and its lint. For FastAPI and Django: `uv run pytest` and `uv run ruff check` in that folder. For Go: `go vet ./...`, `gofmt -l .`, `go test ./...` and `go build` there.
