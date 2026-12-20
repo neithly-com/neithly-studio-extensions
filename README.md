@@ -8,6 +8,7 @@ with the repository `neithly-com/nocode-platform-extensions`.
 | -------------------- | ---------- | -------------------------------------------------------------------- |
 | `app-kinds/fastapi/` | `app-kind` | APIs in Python with FastAPI: the model, Python, uv and Pyright tools |
 | `app-kinds/django/`  | `app-kind` | APIs in Python with Django: the model, Python, uv and Pyright tools  |
+| `app-kinds/go/`      | `app-kind` | APIs in Go with the standard library: the model and the Go toolchain |
 
 ## How an extension is made
 
@@ -30,4 +31,4 @@ tag the repository (`v1.0.0`, `v1.1.0`… for the repository as a whole).
 ## Tests
 
 `scripts/instantiate.sh <extension> <folder>` writes a model as the tool would; the CI then runs
-its tests and its lint. For FastAPI and Django: `uv run pytest` and `uv run ruff check` in that folder.
+its tests and its lint. For FastAPI and Django: `uv run pytest` and `uv run ruff check` in that folder. For Go: `go vet ./...`, `gofmt -l .`, `go test ./...` and `go build` there.

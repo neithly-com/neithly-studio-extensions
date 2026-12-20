@@ -27,6 +27,26 @@ jobs:
             echo "::endgroup::"
           done
 
+  # The same for a Go model: written as the tool writes it, then vetted, formatted, tested and built.
+  go-models:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: Test each Go model
+        run: |
+          for extension in */*/; do
+            extension="${extension%/}"
+            [ -f "$extension/model/go.mod" ] || continue
+            echo "::group::$extension"
+            target="$RUNNER_TEMP/${extension##*/}"
+            scripts/instantiate.sh "$extension" "$target"
+            (cd "$target" && go vet ./... && test -z "$(gofmt -l .)" && go test ./... && go build -o bin/app .)
+            echo "::endgroup::"
+          done
+
   # Every extension.json is JSON, with the fields every type has, in the folder of its type.
   manifests:
     runs-on: ubuntu-latest

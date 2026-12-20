@@ -1,0 +1,13 @@
+{
+  "name": "{{APP_NAME}}",
+  "private": true,
+  "scripts": {
+    "build": "go build -o bin/app .",
+    "dev": "go run .",
+    "lint": "go vet ./... && test -z \"$(gofmt -l .)\"",
+    "test": "go test ./..."
+  },
+  "nocode": {
+    "kind": "go"
+  }
+}
