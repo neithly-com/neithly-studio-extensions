@@ -8,7 +8,7 @@ with the repository `neithly-com/nocode-platform-extensions`.
 | -------------------- | ---------- | -------------------------------------------------------------------- |
 | `app-kinds/fastapi/` | `app-kind` | APIs in Python with FastAPI: the model, Python, uv and Pyright tools |
 | `app-kinds/django/`  | `app-kind` | APIs in Python with Django: the model, Python, uv and Pyright tools  |
-| `app-kinds/go/`      | `app-kind` | APIs in Go with the standard library: the model and the Go toolchain |
+| `app-kinds/go/`      | `app-kind` | APIs in Go with the standard library: the model, the Go toolchain and gopls |
 
 ## How an extension is made
 
@@ -36,3 +36,8 @@ closed then open, `/docs-json`). A new language passes it before anything else.
 
 `scripts/instantiate.sh <extension> <folder>` writes a model as the tool would; the CI then runs
 its tests and its lint. For FastAPI and Django: `uv run pytest` and `uv run ruff check` in that folder. For Go: `go vet ./...`, `gofmt -l .`, `go test ./...` and `go build` there.
+
+`scripts/language-server.py <extension>` starts the `languageServer` of an extension as the tool does and
+expects it to report a mistake in a file of the model. The Go model carries `gopls` as a `tool` of its
+`go.mod` (Go 1.24+), so `go tool gopls` runs the version its `go.sum` pins: Go publishes no gopls binary
+to download. The first start builds it (about 20 seconds on a laptop); the build cache keeps it after.

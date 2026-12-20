@@ -14,3 +14,5 @@ and watches it, and the visual editor stays for the apps in TypeScript.
   (requests, latency, errors, memory) and its log. It serves no runs: the workflows stay in the
   APIs in TypeScript, which it calls over HTTP.
 - `go test ./...`, `go vet ./...`.
+- The editor of the tool completes and checks the Go code with `gopls`, a `tool` of `go.mod` that the
+  tool starts with `go tool gopls`: leave that line in place.
