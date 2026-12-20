@@ -1,0 +1,30 @@
+# No:Code extensions
+
+The official extensions of the no-code platform (ADR 0036 of `neithly-com/nocode-platform`). The
+tool ships none: an instance imports each one from here, in **Extensions › Import an extension**,
+with the repository `neithly-com/nocode-platform-extensions`.
+
+| Folder     | Type       | What it brings                                                       |
+| ---------- | ---------- | -------------------------------------------------------------------- |
+| `fastapi/` | `app-kind` | APIs in Python with FastAPI: the model, Python, uv and Pyright tools |
+
+## How an extension is made
+
+One folder per extension, at the root, named by its `id`:
+
+- `extension.json`: `id`, `name`, `version`, `type`, then what its type needs. Its format is the
+  schema `extensionSchema` of `@repo/app-kinds/extension` in the tool; an instance refuses one that
+  does not follow it.
+- `model/` (type `app-kind`): what "New application" writes in `apps/<name>`, with
+  `{{APP_NAME}}`, `{{APP_PORT}}`, `{{PROJECT_NAME}}` and `{{PROJECT_TITLE}}` replaced. Its
+  `package.json` names the kind: `"nocode": { "kind": "<id>" }`.
+
+## Releases
+
+An instance imports the latest tag by default. Raise the `version` of each extension changed, then
+tag the repository (`v1.0.0`, `v1.1.0`… for the repository as a whole).
+
+## Tests
+
+`scripts/instantiate.sh <extension> <folder>` writes a model as the tool would; the CI then runs
+its tests and its lint. For FastAPI: `uv run pytest` and `uv run ruff check` in that folder.
