@@ -4,13 +4,15 @@ The official extensions of the no-code platform (ADR 0036 of `neithly-com/nocode
 tool ships none: an instance imports each one from here, in **Extensions › Import an extension**,
 with the repository `neithly-com/nocode-platform-extensions`.
 
-| Folder     | Type       | What it brings                                                       |
-| ---------- | ---------- | -------------------------------------------------------------------- |
-| `fastapi/` | `app-kind` | APIs in Python with FastAPI: the model, Python, uv and Pyright tools |
+| Folder               | Type       | What it brings                                                       |
+| -------------------- | ---------- | -------------------------------------------------------------------- |
+| `app-kinds/fastapi/` | `app-kind` | APIs in Python with FastAPI: the model, Python, uv and Pyright tools |
 
 ## How an extension is made
 
-One folder per extension, at the root, named by its `id`:
+One folder per extension, named by its `id`, in the folder of its type, its type with an `s`:
+`app-kinds/` for the kinds of application, later `modules/` for the modules. In the import
+dialog of the tool, the folder of FastAPI is `app-kinds/fastapi`.
 
 - `extension.json`: `id`, `name`, `version`, `type`, then what its type needs. Its format is the
   schema `extensionSchema` of `@repo/app-kinds/extension` in the tool; an instance refuses one that
