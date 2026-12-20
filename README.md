@@ -4,12 +4,13 @@ The official extensions of the no-code platform (ADR 0036 of `neithly-com/nocode
 tool ships none: an instance imports each one from here, in **Extensions › Import an extension**,
 with the repository `neithly-com/nocode-platform-extensions`.
 
-| Folder                | Type       | What it brings                                                              |
-| --------------------- | ---------- | --------------------------------------------------------------------------- |
-| `app-kinds/fastapi/`  | `app-kind` | APIs in Python with FastAPI: the model, Python, uv and Pyright tools        |
-| `app-kinds/django/`   | `app-kind` | APIs in Python with Django: the model, Python, uv and Pyright tools         |
-| `app-kinds/go/`       | `app-kind` | APIs in Go with the standard library: the model, the Go toolchain and gopls |
-| `modules/basic-auth/` | `module`   | Sign in with an email and a password, to NestJS applications                |
+| Folder                 | Type       | What it brings                                                              |
+| ---------------------- | ---------- | --------------------------------------------------------------------------- |
+| `app-kinds/fastapi/`   | `app-kind` | APIs in Python with FastAPI: the model, Python, uv and Pyright tools        |
+| `app-kinds/django/`    | `app-kind` | APIs in Python with Django: the model, Python, uv and Pyright tools         |
+| `app-kinds/go/`        | `app-kind` | APIs in Go with the standard library: the model, the Go toolchain and gopls |
+| `modules/basic-auth/`  | `module`   | Sign in with an email and a password, to NestJS applications                |
+| `modules/github-auth/` | `module`   | Sign in with GitHub (OAuth), to NestJS applications                         |
 
 ## How an extension is made
 
