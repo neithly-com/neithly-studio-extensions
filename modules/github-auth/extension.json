@@ -1,0 +1,69 @@
+{
+  "manifest": 2,
+  "kind": "module",
+  "id": "neithly-com/github-auth",
+  "name": "GitHub Auth",
+  "version": "1.0.0",
+  "description": "Sign in with GitHub: OAuth routes, a table of the accounts, and the user of each request.",
+  "targets": ["nestjs"],
+  "settings": {
+    "clientId": {
+      "type": "string",
+      "env": "GITHUB_AUTH_CLIENT_ID",
+      "label": { "en": "Client ID of the OAuth app", "fr": "Client ID de l'app OAuth" }
+    },
+    "clientSecret": {
+      "type": "secret",
+      "env": "GITHUB_AUTH_CLIENT_SECRET",
+      "label": { "en": "Client secret of the OAuth app", "fr": "Secret client de l'app OAuth" }
+    },
+    "callbackUrl": {
+      "type": "string",
+      "env": "GITHUB_AUTH_CALLBACK_URL",
+      "label": {
+        "en": "Public address of /auth/github/callback",
+        "fr": "Adresse publique de /auth/github/callback"
+      }
+    },
+    "appUrl": {
+      "type": "string",
+      "env": "GITHUB_AUTH_APP_URL",
+      "label": {
+        "en": "Page that receives the token, optional",
+        "fr": "Page qui reçoit le jeton, facultative"
+      }
+    },
+    "secret": {
+      "type": "secret",
+      "env": "GITHUB_AUTH_SECRET",
+      "generate": 32,
+      "label": { "en": "Key that signs the tokens", "fr": "Clé qui signe les jetons" }
+    },
+    "tokenTtl": {
+      "type": "number",
+      "env": "GITHUB_AUTH_TOKEN_TTL",
+      "default": 3600,
+      "label": { "en": "Token lifetime, in seconds", "fr": "Durée d'un jeton, en secondes" }
+    }
+  },
+  "permissions": {
+    "tables": ["github_auth_users"],
+    "routes": ["GET /auth/github", "GET /auth/github/callback", "GET /auth/github/me"],
+    "env": [
+      "GITHUB_AUTH_CLIENT_ID",
+      "GITHUB_AUTH_CLIENT_SECRET",
+      "GITHUB_AUTH_CALLBACK_URL",
+      "GITHUB_AUTH_APP_URL",
+      "GITHUB_AUTH_SECRET",
+      "GITHUB_AUTH_TOKEN_TTL"
+    ],
+    "network": ["github.com", "api.github.com"]
+  },
+  "categories": ["auth"],
+  "keywords": ["auth", "login", "github", "oauth"],
+  "author": "neithly-com",
+  "license": "MIT",
+  "repository": "https://github.com/neithly-com/nocode-platform-extensions",
+  "docs": { "readme": "README.md" },
+  "engines": { "plan": "1" }
+}
