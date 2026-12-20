@@ -1,7 +1,7 @@
 {
   "id": "django",
   "name": "Django",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "app-kind",
   "appKind": {
     "family": "api",

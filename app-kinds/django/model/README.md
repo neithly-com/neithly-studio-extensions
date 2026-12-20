@@ -4,7 +4,9 @@ An API in Python (Django) of {{PROJECT_TITLE}}, a guest of the no-code tool: the
 runs it in Dev and watches it, and the visual editor stays for the apps in TypeScript.
 
 - `pnpm dev` at the root starts it with the other apps, on `PORT` (`.env`). `uv sync` installs it.
-- `src/app/views.py` and `src/app/urls.py`: its routes. Django's own admin is not installed:
+- `src/app/views.py` and `src/app/urls.py`: its routes. The tool lists them from `/docs-json`, with the
+  methods of each view: a class-based view's own, those of `require_http_methods` (`require_GET`…),
+  else `get`. Django's own admin is not installed:
   `/admin/v1` is the admin API of the tool.
 - `src/app/settings.py`: reads `.env`. `DATABASE_URL` is Postgres, the database of the project; its
   tables are those of `packages/db`, made by their migrations. `uv run python -m django inspectdb

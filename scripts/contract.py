@@ -174,6 +174,9 @@ def opened(port: int) -> None:
     check(status == 200 and isinstance(document, dict), "/docs-json answers 200")
     paths = (document or {}).get("paths", {})
     check("/hello" in paths, "/docs-json lists the routes of the app")
+    # The console reads a route from the method under its path: a path with none is no route.
+    check("get" in {method.lower() for method in paths.get("/hello", {})},
+          "/docs-json gives each route its HTTP method")
     check(not any(path.startswith("/admin/") for path in paths), "it leaves the admin API out")
 
 
