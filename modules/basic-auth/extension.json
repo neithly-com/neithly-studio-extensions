@@ -1,0 +1,53 @@
+{
+  "manifest": 2,
+  "kind": "module",
+  "id": "neithly-com/basic-auth",
+  "name": "Basic Auth",
+  "version": "1.0.0",
+  "description": "Sign in with an email and a password: a table of users, login and sign-up routes, and the user of each request.",
+  "targets": ["nestjs"],
+  "settings": {
+    "registration": {
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "en": "Let people sign up",
+        "fr": "Laisser les gens s'inscrire"
+      }
+    },
+    "secret": {
+      "type": "secret",
+      "env": "BASIC_AUTH_SECRET",
+      "generate": 32,
+      "label": {
+        "en": "Key that signs the tokens",
+        "fr": "Clé qui signe les jetons"
+      }
+    },
+    "tokenTtl": {
+      "type": "number",
+      "env": "BASIC_AUTH_TOKEN_TTL",
+      "default": 3600,
+      "label": {
+        "en": "Token lifetime, in seconds",
+        "fr": "Durée d'un jeton, en secondes"
+      }
+    }
+  },
+  "categories": ["auth"],
+  "keywords": ["auth", "login", "password"],
+  "author": "neithly-com",
+  "license": "MIT",
+  "repository": "https://github.com/neithly-com/nocode-platform-extensions",
+  "permissions": {
+    "tables": ["basic_auth_users"],
+    "routes": ["POST /auth/login", "POST /auth/register", "GET /auth/me"],
+    "env": ["BASIC_AUTH_SECRET", "BASIC_AUTH_TOKEN_TTL"]
+  },
+  "docs": {
+    "readme": "README.md"
+  },
+  "engines": {
+    "plan": "1"
+  }
+}

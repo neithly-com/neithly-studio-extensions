@@ -1,0 +1,31 @@
+# Basic Auth
+
+Sign in to a NestJS application of the project with an email and a password.
+
+Added to an application, it brings:
+
+- the table `basic_auth_users` (email in lower case, password hashed with scrypt);
+- `POST /auth/login` and, when **Let people sign up** is on, `POST /auth/register`: both take
+  `{ "email", "password" }` (10 characters at least) and answer `{ "token", "expiresAt" }`;
+- `GET /auth/me`: the account of the user signed in;
+- an auth provider: a request with `Authorization: Bearer <token>` has its user, so the routes
+  with `access: "user"`, of this module or of another, accept it.
+
+The login answers the same for an unknown email and a wrong password, takes as long for both, and
+accepts ten tries a minute from one address (five sign-ups).
+
+## Settings
+
+| Setting                | What it does                                                    |
+| ---------------------- | --------------------------------------------------------------- |
+| Let people sign up     | Adds `POST /auth/register`. Off, accounts are made another way. |
+| `BASIC_AUTH_SECRET`    | The key that signs the tokens, 32 characters at least.          |
+| `BASIC_AUTH_TOKEN_TTL` | How long a token lasts, in seconds: 3600 by default.            |
+
+A token is signed, not stored: it ends when it expires, or for everyone when the secret changes.
+
+## How it is made
+
+`extension.ts` and the files of `src/` follow the SDK of the tool (`@repo/extension-sdk`, ADR 0051);
+`plans/` holds one plan per value of `registration`, which the tool applies. The tests of
+`src/*.test.ts` run with `node --test` and are not copied into the project.
