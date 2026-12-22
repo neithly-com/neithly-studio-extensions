@@ -5,7 +5,7 @@ import { registerHooks } from "node:module";
 
 const STUBS: Record<string, string> = {
   "@repo/extension-sdk":
-    "export const defineProvider = (it) => it; export const defineTable = (it) => it;",
+    "export const [defineProvider, defineTable, privateColumn] = Array(3).fill((it) => it);",
   "drizzle-orm": "export const eq = (column, value) => ({ column, value });",
   // A column is known by the name the table gives it, whatever its type and its options.
   "drizzle-orm/pg-core": `
