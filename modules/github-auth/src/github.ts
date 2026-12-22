@@ -47,7 +47,7 @@ export async function accountOf(
     headers: {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${token}`,
-      "User-Agent": "nocode-github-auth",
+      "User-Agent": "neithly-studio-github-auth",
     },
     signal: AbortSignal.timeout(10_000),
   });

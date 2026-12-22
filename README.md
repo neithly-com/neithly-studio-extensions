@@ -1,6 +1,6 @@
 # No:Code extensions
 
-The official extensions of the no-code platform (ADR 0036 of `neithly-com/nocode-platform`). The
+The official extensions of Neithly Studio (ADR 0036 of `neithly-com/nocode-platform`). The
 tool ships none: an instance imports each one from here, in **Extensions › Import an extension**,
 with the repository `neithly-com/nocode-platform-extensions`.
 
@@ -24,7 +24,7 @@ dialog of the tool, the folder of FastAPI is `app-kinds/fastapi`.
   does not follow it.
 - `model/` (type `app-kind`): what "New application" writes in `apps/<name>`, with
   `{{APP_NAME}}`, `{{APP_PORT}}`, `{{PROJECT_NAME}}` and `{{PROJECT_TITLE}}` replaced. Its
-  `package.json` names the kind: `"nocode": { "kind": "<id>" }`.
+  `package.json` names the kind: `"neithly-studio": { "kind": "<id>" }`.
 
 - A module (manifest 2, `"kind": "module"`, ADR 0051) adds code to the applications of a kind:
   `extension.json` with its `targets` and settings, its code (`*.table.ts`, `*.route.ts`,
