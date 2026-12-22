@@ -1,1 +1,1 @@
-"""An API in Python of the project, which the no-code tool builds, runs and watches."""
+"""An API in Python of the project, which Neithly Studio builds, runs and watches."""

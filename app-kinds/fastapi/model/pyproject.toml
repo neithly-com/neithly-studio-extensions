@@ -1,7 +1,7 @@
 [project]
 name = "{{APP_NAME}}"
 version = "0.1.0"
-description = "An API in Python of {{PROJECT_TITLE}}, a guest of the no-code tool."
+description = "An API in Python of {{PROJECT_TITLE}}, a guest of Neithly Studio."
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.168,<1",

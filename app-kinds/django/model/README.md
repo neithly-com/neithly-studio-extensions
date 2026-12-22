@@ -1,6 +1,6 @@
 # {{APP_NAME}}
 
-An API in Python (Django) of {{PROJECT_TITLE}}, a guest of the no-code tool: the tool builds it,
+An API in Python (Django) of {{PROJECT_TITLE}}, a guest of Neithly Studio: the tool builds it,
 runs it in Dev and watches it, and the visual editor stays for the apps in TypeScript.
 
 - `pnpm dev` at the root starts it with the other apps, on `PORT` (`.env`). `uv sync` installs it.
