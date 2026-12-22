@@ -14,6 +14,7 @@ export default defineNode({
   category: "auth",
   icon: "key-round",
   input: z.object({ password: z.string().min(10) }),
+  fields: { password: { label: { en: "Password", fr: "Mot de passe" } } },
   output: z.object({ hash: z.string() }),
   run: async ({ password }) => ({ hash: await hashPassword(password) }),
 });

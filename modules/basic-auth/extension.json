@@ -49,6 +49,7 @@
     "readme": "README.md"
   },
   "engines": {
+    "nocode": ">=2026.12.23",
     "plan": "1"
   }
 }

@@ -13,6 +13,10 @@ export default defineNode({
   category: "auth",
   icon: "shield-check",
   input: z.object({ password: z.string(), hash: z.string() }),
+  fields: {
+    password: { label: { en: "Password", fr: "Mot de passe" } },
+    hash: { label: { en: "Hash", fr: "Empreinte" } },
+  },
   output: z.object({ valid: z.boolean() }),
   run: async ({ password, hash }) => ({ valid: await verifyPassword(password, hash) }),
 });
