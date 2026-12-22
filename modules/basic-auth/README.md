@@ -9,7 +9,9 @@ Added to an application, it brings:
   `{ "email", "password" }` (10 characters at least) and answer `{ "token", "expiresAt" }`;
 - `GET /auth/me`: the account of the user signed in;
 - an auth provider: a request with `Authorization: Bearer <token>` has its user, so the routes
-  with `access: "user"`, of this module or of another, accept it.
+  with `access: "user"`, of this module or of another, accept it, as does a route of the
+  application that asks for a signed-in user. The name of the person is their email,
+  so a workflow that answers `currentUser.name` to others shows it;
 - two nodes for the workflows, in the group « Extensions · auth » of the visual editor: **Hash a
   password** gives the hash to keep for an account a workflow makes (10 characters at least, as
   sign-up), and **Check a password** says whether a password is the one of a kept hash.
@@ -25,7 +27,8 @@ accepts ten tries a minute from one address (five sign-ups).
 | `BASIC_AUTH_SECRET`    | The key that signs the tokens, 32 characters at least.          |
 | `BASIC_AUTH_TOKEN_TTL` | How long a token lasts, in seconds: 3600 by default.            |
 
-A token is signed, not stored: it ends when it expires, or for everyone when the secret changes.
+A token is signed, not stored: it ends when it expires, when its account is deleted, or for everyone
+when the secret changes.
 
 ## How it is made
 

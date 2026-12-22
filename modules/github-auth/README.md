@@ -10,7 +10,8 @@ Added to an application, it brings:
 - `GET /auth/github/callback`: where GitHub sends the person back. With `GITHUB_AUTH_APP_URL`, it
   redirects there with `#token=…&expiresAt=…`; without, it answers `{ "token", "expiresAt" }`;
 - `GET /auth/github/me`: the GitHub account of the user signed in;
-- an auth provider `github`: a request with `Authorization: Bearer <token>` has its user.
+- an auth provider `github`: a request with `Authorization: Bearer <token>` has its user, named as on
+  GitHub, or by their login. The token of a deleted account is refused.
 
 It goes beside Basic Auth in the same application: each signs its tokens with its own key, and
 each provider recognises only its own.

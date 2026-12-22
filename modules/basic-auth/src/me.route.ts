@@ -24,7 +24,7 @@ export default defineRoute({
       .from(basicAuthUsers)
       .where(eq(basicAuthUsers.id, context.user!.id))
       .limit(1);
-    // A token outlives an account removed meanwhile: it no longer names anyone.
+    // Removed since the provider read it, or signed in another way (GitHub Auth beside it).
     if (!user) return { status: 401, body: { message: "This account no longer exists" } };
     return { status: 200, body: { ...user, createdAt: user.createdAt.toISOString() } };
   },

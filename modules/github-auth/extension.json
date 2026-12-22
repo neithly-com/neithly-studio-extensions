@@ -3,7 +3,7 @@
   "kind": "module",
   "id": "neithly-com/github-auth",
   "name": "GitHub Auth",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Sign in with GitHub: OAuth routes, a table of the accounts, and the user of each request.",
   "targets": ["nestjs"],
   "settings": {
