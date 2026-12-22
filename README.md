@@ -44,6 +44,7 @@ model, builds it, starts it as its `run.start` says and reads its admin API (`/a
 closed then open, `/docs-json`). A new language passes it before anything else.
 
 The tests of a module (`modules/*/src/**/*.test.ts`) run with `node --test`.
+A provider is loaded there by `scripts/provider-stubs.ts`, which stands for the SDK and Drizzle.
 
 `scripts/instantiate.sh <extension> <folder>` writes a model as the tool would; the CI then runs
 its tests and its lint. For FastAPI and Django: `uv run pytest` and `uv run ruff check` in that folder. For Go: `go vet ./...`, `gofmt -l .`, `go test ./...` and `go build` there.
