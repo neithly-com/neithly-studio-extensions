@@ -1,6 +1,6 @@
 // Loads the provider of a module in `node --test`, with no dependency: the SDK and Drizzle, which only
 // a project of the platform has, are replaced by what a provider uses of them, and the imports of the
-// modules find their `.ts` file. The account read is the row the test gives, whatever the query.
+// modules find their `.ts` file. An account is read among the rows the test gives, by one equality.
 import { registerHooks } from "node:module";
 
 const STUBS: Record<string, string> = {

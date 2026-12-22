@@ -40,6 +40,8 @@ test("without a token of the module, or its key, nobody is said and nothing is r
   for (const given of [undefined, "not a token", other, expired]) {
     assert.equal(await ask(requestWith(given), contextOf(db)), null);
   }
-  assert.equal(await ask(requestWith(token), contextOf(db, "short")), null);
+  // Signed with the short key: only the check of its length refuses it.
+  const weak = signToken({ sub: "user-1", exp }, "short");
+  assert.equal(await ask(requestWith(weak), contextOf(db, "short")), null);
   assert.deepEqual(asked, []);
 });
