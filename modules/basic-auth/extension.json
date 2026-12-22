@@ -3,7 +3,7 @@
   "kind": "module",
   "id": "neithly-com/basic-auth",
   "name": "Basic Auth",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Sign in with an email and a password: a table of users, login and sign-up routes, and the user of each request.",
   "targets": ["nestjs"],
   "settings": {

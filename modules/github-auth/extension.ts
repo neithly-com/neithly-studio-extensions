@@ -4,7 +4,7 @@ import { defineExtension, setting } from "@repo/extension-sdk";
 export default defineExtension({
   id: "neithly-com/github-auth",
   name: "GitHub Auth",
-  version: "1.1.0",
+  version: "1.2.0",
   targets: ["nestjs"],
   settings: {
     clientId: setting.string({ env: "GITHUB_AUTH_CLIENT_ID" }),
