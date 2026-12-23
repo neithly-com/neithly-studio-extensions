@@ -21,9 +21,10 @@ Added to an application, it brings:
 
 The login answers the same for an unknown email and a wrong password, takes as long for both, and
 accepts ten tries a minute from one address (five sign-ups). Beyond five wrong passwords on one
-email in fifteen minutes, each wrong try also waits a little longer (up to three seconds), and one
-try at a time is checked for that email: whoever guesses is slowed, whoever owns the account still
-gets in. A right password forgets the wrong ones. These counts live in the memory of the process:
+email in fifteen minutes, each wrong try also waits a little longer (up to three seconds), and the
+tries on that email are checked one after the other (four at most may wait; the others are told to
+try again). Whoever guesses is slowed, and the owner of the account gets in, a little later while
+somebody is guessing. A right password forgets the wrong ones. These counts live in the memory of the process:
 with several instances, each keeps its own.
 
 ### Behind a proxy
