@@ -12,6 +12,7 @@
         "src/credentials.ts",
         "src/hash-password.node.ts",
         "src/login.route.ts",
+        "src/logout.route.ts",
         "src/me.route.ts",
         "src/password.ts",
         "src/token.ts",
@@ -55,6 +56,12 @@
       "method": "POST",
       "path": "/auth/login",
       "file": "src/login.route.ts"
+    },
+    {
+      "op": "route",
+      "method": "POST",
+      "path": "/auth/logout",
+      "file": "src/logout.route.ts"
     },
     {
       "op": "route",

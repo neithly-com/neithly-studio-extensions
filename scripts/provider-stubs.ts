@@ -5,12 +5,14 @@ import { registerHooks } from "node:module";
 
 const STUBS: Record<string, string> = {
   "@repo/extension-sdk":
-    "export const defineProvider = (it) => it; export const defineTable = (it) => it;",
-  "drizzle-orm": "export const eq = (column, value) => ({ column, value });",
+    "export const [defineProvider, defineRoute, defineTable] = Array(3).fill((it) => it);",
+  "drizzle-orm": `
+    export const eq = (column, value) => ({ column, value });
+    export const sql = (parts, column) => ({ column, increment: parts[1] });`,
   // A column is known by the name the table gives it, whatever its type and its options.
   "drizzle-orm/pg-core": `
     const column = () => new Proxy({}, { get: (_, key, self) => (key === "then" ? undefined : () => self) });
-    export const [bigint, text, timestamp, uuid] = [column, column, column, column];
+    export const [bigint, integer, text, timestamp, uuid] = Array(5).fill(column);
     export const snakeCase = {
       table: (name, columns) => Object.fromEntries(Object.keys(columns).map((key) => [key, name + "." + key])),
     };`,
@@ -29,14 +31,25 @@ registerHooks({
 
 /** A database whose table holds `rows` (named as in the table), and what was asked of it. */
 export function databaseOf(rows: Record<string, unknown>[]) {
+  const nameOf = (column: string) => column.slice(column.indexOf(".") + 1);
   const asked: { column: string; value: unknown }[] = [];
   const db = {
+    // One column of one row set to itself plus a number: what a sign-out writes.
+    update: () => ({
+      set: (values: Record<string, unknown>) => ({
+        where: async (condition: { column: string; value: unknown }) => {
+          for (const row of rows) {
+            if (row[nameOf(condition.column)] !== condition.value) continue;
+            for (const key of Object.keys(values)) row[key] = (row[key] as number) + 1;
+          }
+        },
+      }),
+    }),
     select: (fields: Record<string, string>) => ({
       from: () => ({
         where: (condition: { column: string; value: unknown }) => ({
           limit: async (count: number) => {
             asked.push(condition);
-            const nameOf = (column: string) => column.slice(column.indexOf(".") + 1);
             return rows
               .filter((row) => row[nameOf(condition.column)] === condition.value)
               .slice(0, count)

@@ -1,5 +1,5 @@
 import { defineTable } from "@repo/extension-sdk";
-import { snakeCase, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { integer, snakeCase, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /** The people who sign in with an email and a password. The email is stored in lower case. */
 export const basicAuthUsers = defineTable(
@@ -7,6 +7,8 @@ export const basicAuthUsers = defineTable(
     id: uuid().primaryKey().defaultRandom(),
     email: text().notNull().unique(),
     passwordHash: text().notNull(),
+    // Raised at each sign-out: the tokens signed before no longer say anyone.
+    sessionVersion: integer().notNull().default(0),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   }),
 );
