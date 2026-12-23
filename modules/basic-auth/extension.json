@@ -37,7 +37,7 @@
   "categories": ["auth"],
   "keywords": ["auth", "login", "password"],
   "author": "neithly-com",
-  "license": "MIT",
+  "license": "0BSD",
   "icon": "assets/icon.png",
   "repository": "https://github.com/neithly-com/nocode-platform-extensions",
   "permissions": {
