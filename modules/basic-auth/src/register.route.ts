@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { dbOf, secretOf, ttlOf } from "./context";
 import { credentials, session } from "./credentials";
-import { hashPassword } from "./password";
+import { hashPassword, weakPassword } from "./password";
 import { sessionOf, signToken } from "./token";
 import { basicAuthUsers } from "./users.table";
 
@@ -13,10 +13,12 @@ export default defineRoute({
   summary: "Create an account with an email and a password, and sign in",
   access: "public",
   input: { body: credentials },
-  output: { 201: session, 409: z.object({ message: z.string() }) },
+  output: { 201: session, 400: z.object({ message: z.string() }), 409: z.object({ message: z.string() }) },
   rateLimit: { requests: 5, seconds: 60 },
   async handle(context) {
     const { email, password } = context.body;
+    const weak = weakPassword(password, email);
+    if (weak) return { status: 400, body: { message: weak } };
     const [user] = await dbOf(context)
       .insert(basicAuthUsers)
       .values({ email, passwordHash: await hashPassword(password) })

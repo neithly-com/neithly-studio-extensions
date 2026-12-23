@@ -4,9 +4,11 @@ Sign in to a NestJS application of the project with an email and a password.
 
 Added to an application, it brings:
 
-- the table `basic_auth_users` (email in lower case, password hashed with scrypt);
+- the table `basic_auth_users` (email in lower case, password hashed with scrypt). The hash is a
+  secret column: the tool never shows it to anyone;
 - `POST /auth/login` and, when **Let people sign up** is on, `POST /auth/register`: both take
-  `{ "email", "password" }` (10 characters at least) and answer `{ "token", "expiresAt" }`;
+  `{ "email", "password" }` (10 characters at least; a sign-up refuses the passwords everybody tries
+  first and one made of the address, a sign-in applies no such rule) and answer `{ "token", "expiresAt" }`;
 - `GET /auth/me`: the account of the user signed in;
 - `POST /auth/logout`: signs the account out, on every device: its tokens stop working at once;
 - an auth provider: a request with `Authorization: Bearer <token>` has its user, so the routes
