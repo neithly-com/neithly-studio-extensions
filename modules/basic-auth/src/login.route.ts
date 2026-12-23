@@ -16,11 +16,16 @@ const decoy = hashPassword("a password nobody has");
 // by everybody behind a proxy that is not trusted, and does nothing against many addresses on one
 // account: this one follows the email. It slows the guesser down instead of shutting the account,
 // so the person who owns it still gets in: after FREE wrong tries each try waits a little longer,
-// and one try at a time is checked for an email.
+// and the tries of an email are checked one after the other (a few may queue, the rest are told to
+// try again), which also keeps many at once from guessing faster than the wait allows.
 const FREE = 5;
 const WINDOW_MS = 15 * 60_000;
 const MAX_EMAILS = 5_000;
-const attempts = new Map<string, { wrong: number; since: number; busy: boolean }>();
+const QUEUE = 4;
+const attempts = new Map<
+  string,
+  { wrong: number; since: number; queued: number; tail: Promise<unknown> }
+>();
 
 function attemptOf(email: string) {
   const now = Date.now();
@@ -28,7 +33,7 @@ function attemptOf(email: string) {
   if (!attempt || now - attempt.since > WINDOW_MS) {
     // The oldest goes when the table is full: a Map keeps the order of insertion.
     if (!attempt && attempts.size >= MAX_EMAILS) attempts.delete(attempts.keys().next().value!);
-    attempt = { wrong: 0, since: now, busy: false };
+    attempt = { wrong: 0, since: now, queued: 0, tail: Promise.resolve() };
     attempts.set(email, attempt);
   }
   return attempt;
@@ -53,8 +58,14 @@ export default defineRoute({
   async handle(context) {
     const { email, password } = context.body;
     const attempt = attemptOf(email);
-    if (attempt.busy) return { status: 429, body: { message: "Too many attempts: try again" } };
-    attempt.busy = true;
+    if (attempt.queued >= QUEUE) {
+      return { status: 429, body: { message: "Too many attempts: try again" } };
+    }
+    attempt.queued += 1;
+    const turn = attempt.tail;
+    let done!: () => void;
+    attempt.tail = new Promise<void>((resolve) => (done = resolve));
+    await turn;
     try {
       if (attempt.wrong >= FREE) await wait(Math.min((attempt.wrong - FREE + 1) * 500, 3000));
       const [user] = await dbOf(context)
@@ -86,7 +97,8 @@ export default defineRoute({
         },
       };
     } finally {
-      attempt.busy = false;
+      attempt.queued -= 1;
+      done();
     }
   },
 });

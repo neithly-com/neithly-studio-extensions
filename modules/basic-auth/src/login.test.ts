@@ -34,13 +34,13 @@ test("the owner of an account still gets in after others guessed wrong, a little
   assert.ok(Date.now() - fast < 450);
 });
 
-test("one try at a time is checked for an email, whatever the address it comes from", async () => {
+test("the tries of an email are checked one after the other, a few waiting, the rest told to retry", async () => {
   const email = "ada@example.com";
-  const [first, second] = await Promise.all([
-    tryWith(email, "not it"),
-    tryWith(email, "not it either"),
-  ]);
-  assert.deepEqual([first.status, second.status].sort(), [401, 429]);
+  const all = await Promise.all(Array.from({ length: 6 }, () => tryWith(email, "not it")));
+  assert.deepEqual(
+    all.map((answer) => answer.status),
+    [401, 401, 401, 401, 429, 429],
+  );
 });
 
 test("the wrong tries of one email slow no other", async () => {
