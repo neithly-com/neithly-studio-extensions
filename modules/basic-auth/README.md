@@ -8,6 +8,7 @@ Added to an application, it brings:
 - `POST /auth/login` and, when **Let people sign up** is on, `POST /auth/register`: both take
   `{ "email", "password" }` (10 characters at least) and answer `{ "token", "expiresAt" }`;
 - `GET /auth/me`: the account of the user signed in;
+- `POST /auth/logout`: signs the account out, on every device: its tokens stop working at once;
 - an auth provider: a request with `Authorization: Bearer <token>` has its user, so the routes
   with `access: "user"`, of this module or of another, accept it, as does a route of the
   application that asks for a signed-in user. The name of the person is their email,
@@ -27,8 +28,9 @@ accepts ten tries a minute from one address (five sign-ups).
 | `BASIC_AUTH_SECRET`    | The key that signs the tokens, 32 characters at least.          |
 | `BASIC_AUTH_TOKEN_TTL` | How long a token lasts, in seconds: 3600 by default.            |
 
-A token is signed, not stored: it ends when it expires, when its account is deleted, or for everyone
-when the secret changes.
+A token is signed, not stored: it ends when it expires, when its account is deleted, signs out or
+changes its password (even by a workflow that writes a new hash), or for everyone when the secret
+changes. Updating from a version that had no sign-out signs everyone out once.
 
 ## How it is made
 

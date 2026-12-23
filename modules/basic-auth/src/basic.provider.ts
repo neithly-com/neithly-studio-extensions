@@ -2,13 +2,13 @@ import { defineProvider } from "@repo/extension-sdk";
 import { eq } from "drizzle-orm";
 
 import { dbOf } from "./context";
-import { readToken } from "./token";
+import { readToken, sessionOf } from "./token";
 import { basicAuthUsers } from "./users.table";
 
 /**
- * The user of a request that carries `Authorization: Bearer <token>` signed by this application. A
- * token outlives an account deleted meanwhile, so the account is read at each request. The module
- * asks for no name: the email is what tells people apart.
+ * The user of a request that carries `Authorization: Bearer <token>` signed by this application. The
+ * account is read at each request: a token says nobody once its account is deleted, signs out or
+ * changes its password. The module asks for no name: the email is what tells people apart.
  */
 export default defineProvider({
   kind: "auth",
@@ -22,10 +22,16 @@ export default defineProvider({
     const claims = readToken(header.slice("Bearer ".length).trim(), secret);
     if (!claims) return null;
     const [user] = await dbOf(context)
-      .select({ id: basicAuthUsers.id, name: basicAuthUsers.email })
+      .select({
+        id: basicAuthUsers.id,
+        name: basicAuthUsers.email,
+        passwordHash: basicAuthUsers.passwordHash,
+        version: basicAuthUsers.sessionVersion,
+      })
       .from(basicAuthUsers)
       .where(eq(basicAuthUsers.id, claims.sub))
       .limit(1);
-    return user ?? null;
+    if (!user || sessionOf(user, secret) !== claims.ses) return null;
+    return { id: user.id, name: user.name };
   },
 });

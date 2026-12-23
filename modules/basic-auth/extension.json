@@ -42,7 +42,7 @@
   "repository": "https://github.com/neithly-com/nocode-platform-extensions",
   "permissions": {
     "tables": ["basic_auth_users"],
-    "routes": ["POST /auth/login", "POST /auth/register", "GET /auth/me"],
+    "routes": ["POST /auth/login", "POST /auth/register", "POST /auth/logout", "GET /auth/me"],
     "env": ["BASIC_AUTH_SECRET", "BASIC_AUTH_TOKEN_TTL"]
   },
   "docs": {

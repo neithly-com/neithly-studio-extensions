@@ -5,7 +5,7 @@ import { z } from "zod";
 import { dbOf, secretOf, ttlOf } from "./context";
 import { credentials, session } from "./credentials";
 import { hashPassword, verifyPassword } from "./password";
-import { signToken } from "./token";
+import { sessionOf, signToken } from "./token";
 import { basicAuthUsers } from "./users.table";
 
 // Compared against when the email is unknown, so that an unknown email takes as long as a wrong
@@ -33,10 +33,12 @@ export default defineRoute({
       return { status: 401, body: { message: "Wrong email or password" } };
     }
     const exp = Math.floor(Date.now() / 1000) + ttlOf(context);
+    const secret = secretOf(context);
+    const ses = sessionOf({ passwordHash: user.passwordHash, version: user.sessionVersion }, secret);
     return {
       status: 200,
       body: {
-        token: signToken({ sub: user.id, exp }, secretOf(context)),
+        token: signToken({ sub: user.id, ses, exp }, secret),
         expiresAt: new Date(exp * 1000).toISOString(),
       },
     };
