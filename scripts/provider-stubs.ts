@@ -5,7 +5,7 @@ import { registerHooks } from "node:module";
 
 const STUBS: Record<string, string> = {
   "@repo/extension-sdk":
-    "export const [defineProvider, defineRoute, defineTable] = Array(3).fill((it) => it);",
+    "export const [defineProvider, defineRoute, defineTable, privateColumn] = Array(4).fill((it) => it);",
   "drizzle-orm": `
     export const eq = (column, value) => ({ column, value });
     export const sql = (parts, column) => ({ column, increment: parts[1] });`,
