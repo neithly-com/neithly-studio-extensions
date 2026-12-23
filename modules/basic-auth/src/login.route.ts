@@ -12,35 +12,81 @@ import { basicAuthUsers } from "./users.table";
 // password and does not tell which emails have an account.
 const decoy = hashPassword("a password nobody has");
 
+// Wrong passwords tried on one email, kept in this process. The limit by address below is shared
+// by everybody behind a proxy that is not trusted, and does nothing against many addresses on one
+// account: this one follows the email. It slows the guesser down instead of shutting the account,
+// so the person who owns it still gets in: after FREE wrong tries each try waits a little longer,
+// and one try at a time is checked for an email.
+const FREE = 5;
+const WINDOW_MS = 15 * 60_000;
+const MAX_EMAILS = 5_000;
+const attempts = new Map<string, { wrong: number; since: number; busy: boolean }>();
+
+function attemptOf(email: string) {
+  const now = Date.now();
+  let attempt = attempts.get(email);
+  if (!attempt || now - attempt.since > WINDOW_MS) {
+    // The oldest goes when the table is full: a Map keeps the order of insertion.
+    if (!attempt && attempts.size >= MAX_EMAILS) attempts.delete(attempts.keys().next().value!);
+    attempt = { wrong: 0, since: now, busy: false };
+    attempts.set(email, attempt);
+  }
+  return attempt;
+}
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
 export default defineRoute({
   method: "POST",
   path: "/auth/login",
   summary: "Sign in with an email and a password",
   access: "public",
   input: { body: credentials },
-  output: { 200: session, 401: z.object({ message: z.string() }) },
-  // Guessing passwords is slow: ten tries a minute from one address.
+  output: {
+    200: session,
+    401: z.object({ message: z.string() }),
+    429: z.object({ message: z.string() }),
+  },
+  // Guessing passwords is slow: ten tries a minute from one address, and a growing wait for the
+  // wrong tries on one email, whatever the address.
   rateLimit: { requests: 10, seconds: 60 },
   async handle(context) {
     const { email, password } = context.body;
-    const [user] = await dbOf(context)
-      .select()
-      .from(basicAuthUsers)
-      .where(eq(basicAuthUsers.email, email))
-      .limit(1);
-    const valid = await verifyPassword(password, user?.passwordHash ?? (await decoy));
-    if (!user || !valid) {
-      return { status: 401, body: { message: "Wrong email or password" } };
+    const attempt = attemptOf(email);
+    if (attempt.busy) return { status: 429, body: { message: "Too many attempts: try again" } };
+    attempt.busy = true;
+    try {
+      if (attempt.wrong >= FREE) await wait(Math.min((attempt.wrong - FREE + 1) * 500, 3000));
+      const [user] = await dbOf(context)
+        .select({
+          id: basicAuthUsers.id,
+          passwordHash: basicAuthUsers.passwordHash,
+          sessionVersion: basicAuthUsers.sessionVersion,
+        })
+        .from(basicAuthUsers)
+        .where(eq(basicAuthUsers.email, email))
+        .limit(1);
+      const valid = await verifyPassword(password, user?.passwordHash ?? (await decoy));
+      if (!user || !valid) {
+        attempt.wrong += 1;
+        return { status: 401, body: { message: "Wrong email or password" } };
+      }
+      attempts.delete(email);
+      const exp = Math.floor(Date.now() / 1000) + ttlOf(context);
+      const secret = secretOf(context);
+      const ses = sessionOf(
+        { passwordHash: user.passwordHash, version: user.sessionVersion },
+        secret,
+      );
+      return {
+        status: 200,
+        body: {
+          token: signToken({ sub: user.id, ses, exp }, secret),
+          expiresAt: new Date(exp * 1000).toISOString(),
+        },
+      };
+    } finally {
+      attempt.busy = false;
     }
-    const exp = Math.floor(Date.now() / 1000) + ttlOf(context);
-    const secret = secretOf(context);
-    const ses = sessionOf({ passwordHash: user.passwordHash, version: user.sessionVersion }, secret);
-    return {
-      status: 200,
-      body: {
-        token: signToken({ sub: user.id, ses, exp }, secret),
-        expiresAt: new Date(exp * 1000).toISOString(),
-      },
-    };
   },
 });

@@ -18,7 +18,21 @@ Added to an application, it brings:
   sign-up), and **Check a password** says whether a password is the one of a kept hash.
 
 The login answers the same for an unknown email and a wrong password, takes as long for both, and
-accepts ten tries a minute from one address (five sign-ups).
+accepts ten tries a minute from one address (five sign-ups). Beyond five wrong passwords on one
+email in fifteen minutes, each wrong try also waits a little longer (up to three seconds), and one
+try at a time is checked for that email: whoever guesses is slowed, whoever owns the account still
+gets in. A right password forgets the wrong ones. These counts live in the memory of the process:
+with several instances, each keeps its own.
+
+### Behind a proxy
+
+The limit by address reads the address of the request. Behind a proxy that the application does not
+trust, every visitor has the proxy's address and shares one count, so one person can make the others
+wait. The generated application trusts the loopback and private-network addresses
+(`app.setup.ts`: `trust proxy`); a proxy on a public address, or a host that adds its own hop, must
+be added there (`"trust proxy"` takes an address list, a number of hops or `true` when nothing else
+can reach the application), and the proxy must send `X-Forwarded-For`. Check by signing in from two
+networks: the two must not share the count.
 
 ## Settings
 
