@@ -6,6 +6,10 @@ import { registerHooks } from "node:module";
 const STUBS: Record<string, string> = {
   "@repo/extension-sdk":
     "export const [defineProvider, defineRoute, defineTable, privateColumn] = Array(4).fill((it) => it);",
+  // Only built, never run: a route's schemas are read by the tool, not by the tests.
+  zod: `
+    const chain = new Proxy(function () {}, { get: (_, key) => (key === "then" ? undefined : chain), apply: () => chain });
+    export const z = chain;`,
   "drizzle-orm": `
     export const eq = (column, value) => ({ column, value });
     export const sql = (parts, column) => ({ column, increment: parts[1] });`,
