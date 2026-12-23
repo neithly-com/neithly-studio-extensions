@@ -32,6 +32,12 @@ dialog of the tool, the folder of FastAPI is `app-kinds/fastapi`.
   combination of its boolean and choice settings (`registration=true`), which the tool applies in
   `packages/<name>` of the project. The CI checks that each plan is there and copies files that are.
 
+## Licence
+
+[BSD Zero Clause](LICENSE) (`0BSD`) for every file here: what an extension copies into a project is
+the project's, to use, change and hand on, without naming anyone. An extension published from
+another repository keeps its own licence.
+
 ## Releases
 
 An instance imports the latest tag by default. Raise the `version` of each extension changed, then
