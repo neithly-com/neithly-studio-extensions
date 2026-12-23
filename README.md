@@ -1,8 +1,8 @@
 # No:Code extensions
 
-The official extensions of the no-code platform (ADR 0036 of `neithly-com/nocode-platform`). The
+The official extensions of the no-code platform (ADR 0036 of `neithly-com/neithly-studio`). The
 tool ships none: an instance imports each one from here, in **Extensions › Import an extension**,
-with the repository `neithly-com/nocode-platform-extensions`.
+with the repository `neithly-com/neithly-studio-extensions`.
 
 | Folder                 | Type       | What it brings                                                              |
 | ---------------------- | ---------- | --------------------------------------------------------------------------- |
