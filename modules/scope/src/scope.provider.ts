@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { defineProvider } from "@repo/extension-sdk";
 
 import { dbOf } from "./context";
-import { resolverFor } from "./scope";
+import { filterServiceFor, resolverFor } from "./scope";
 import { parseSettings } from "./settings";
 
 /** The rules are a file of the project, read at each call: a merged change counts at once. */
@@ -23,6 +23,11 @@ export default defineProvider({
       scopeOf: async (question: Parameters<ReturnType<typeof resolverFor>>[0] & { grantedBy?: unknown }) => {
         const settings = parseSettings(await readFile(SETTINGS_PATH, "utf8"));
         return resolverFor(db, settings)(question);
+      },
+      // For the named permissions, which hold their own scope codes.
+      filterFor: async (question: { userId: string; table: string; scope: string }) => {
+        const settings = parseSettings(await readFile(SETTINGS_PATH, "utf8"));
+        return filterServiceFor(db, settings)(question);
       },
     };
   },
