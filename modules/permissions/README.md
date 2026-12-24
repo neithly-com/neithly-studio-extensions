@@ -7,8 +7,9 @@ permissions plug into it.
 - **Admin** is made by the extension. It is a system role: it cannot be deleted.
 - **User** is made too, empty, and is the default role of a new person. A default role always
   exists and is never Admin.
-- **One role per person.** A person who was already in the application when this was installed has
-  no role until someone gives one: installing it opens nothing.
+- **One role per person.** People who already had a role in `auth_users.role` keep it, by name, when
+  this is installed (once). Everyone else has the default role. Nobody becomes Admin who did not
+  already hold it, and an application left with no Admin says so in its log.
 - **A right that is not written is refused.** Removing this extension is refused while tables are
   protected, and never opens anything.
 
