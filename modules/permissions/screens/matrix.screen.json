@@ -317,6 +317,7 @@
                   {
                     "max": 0,
                     "tone": "neutral",
+                    "icon": "minus",
                     "label": {
                       "key": "heat.none"
                     }
@@ -324,6 +325,7 @@
                   {
                     "max": 25,
                     "tone": "info",
+                    "icon": "eye",
                     "label": {
                       "key": "heat.read"
                     }
@@ -331,6 +333,7 @@
                   {
                     "max": 50,
                     "tone": "success",
+                    "icon": "plus",
                     "label": {
                       "key": "heat.create"
                     }
@@ -338,6 +341,7 @@
                   {
                     "max": 75,
                     "tone": "warning",
+                    "icon": "pencil",
                     "label": {
                       "key": "heat.update"
                     }
@@ -345,6 +349,7 @@
                   {
                     "max": 100,
                     "tone": "danger",
+                    "icon": "trash",
                     "label": {
                       "key": "heat.delete"
                     }
