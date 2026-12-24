@@ -11,7 +11,8 @@ import { createNamedPermissions } from "./service";
  * the extension works with the Permissions core alone, and gets scopes and profiles as they come.
  */
 interface Services {
-  db: { execute(query: SQL): Promise<{ rows: unknown[] }> };
+  /** The rows come as the array itself (node-postgres driver of Drizzle 1.0) or as `{ rows }`. */
+  db: { execute(query: SQL): Promise<unknown[] | { rows: unknown[] }> };
   /** Permissions core: the role of a person by stable id, and whether Admin passes every rule. */
   permissions?: { roleRefOf(userId: string): Promise<{ id: string; bypass: boolean } | null> };
   /** Profiles: the ids of the profiles a person holds. */
@@ -66,7 +67,7 @@ export function namedPermissionsOf(services: Record<string, unknown>, rules?: ()
       const result = await db.execute(
         sql`select 1 from ${sql.identifier(table)} where ${sql.identifier(table)}.id = ${id} and ${filterToSql(table, filter)} limit 1`,
       );
-      return result.rows.length > 0;
+      return (Array.isArray(result) ? result : result.rows).length > 0;
     },
   });
 }

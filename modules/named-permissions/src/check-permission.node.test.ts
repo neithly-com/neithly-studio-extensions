@@ -91,3 +91,14 @@ test("with anyRow, a menu learns the person holds it over some rows without a ro
   });
   assert.deepEqual(await node.run({ user: "ada", permission: "orders.cancel" }, context), { allowed: false });
 });
+
+test("the row query answers as the array of rows too, as the driver of Drizzle 1.0 gives it", async () => {
+  const context = {
+    services: {
+      db: { execute: async () => [{ one: 1 }] },
+      permissions: { roleRefOf: async () => ({ id: "r_manager", bypass: false }) },
+      scope: { filterFor: ({ userId }: { userId: string }) => ({ kind: "own", column: "owner_id", userId }) },
+    },
+  };
+  assert.deepEqual(await node.run({ user: "ada", permission: "orders.cancel", id: "o1" }, context), { allowed: true });
+});
