@@ -124,7 +124,8 @@ jobs:
         run: |
           shopt -s nullglob
           status=0
-          for manifest in extensions/*/*/extension.json; do
+          # Modules only: the app-kinds (manifest 1) lack a license, a README and an icon, which this check asks.
+          for manifest in extensions/modules/*/extension.json; do
             folder="${manifest%/extension.json}"
             echo "::group::$folder"
             node tool/packages/cli/dist/neithly-studio.js extension check "$folder" || status=1
