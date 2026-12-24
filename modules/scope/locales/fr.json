@@ -15,8 +15,16 @@
   "tree": {
     "heading": "La hiérarchie des groupes",
     "hierarchical": "Les groupes ont un parent (un groupe sans parent est une racine)",
-    "levels": "n est le groupe lui-même, n+x ajoute les sous-groupes jusqu'à x niveaux en dessous, n−x ajoute les groupes jusqu'à x niveaux au-dessus (x jusqu'à 3).",
-    "limits": "Un arbre a au plus 10 niveaux sous une racine. Un cycle est refusé."
+    "levels": "Dans les droits, on peut alors choisir :",
+    "limits": "Un arbre a au plus 10 niveaux sous une racine. Un cycle est refusé.",
+    "n": "son groupe",
+    "plus": "son groupe et les sous-groupes jusqu'à x niveaux en dessous (x jusqu'à 3)",
+    "minus": "son groupe et les groupes jusqu'à x niveaux au-dessus (x jusqu'à 3)",
+    "badge": {
+      "n": "▲ n",
+      "plus": "▲ n+1 · n+2 · n+3",
+      "minus": "▲ n−1 · n−2 · n−3"
+    }
   },
   "cell": {
     "title": "Portée",
