@@ -1,9 +1,9 @@
 import { defineNode } from "@repo/extension-sdk";
 import { z } from "zod";
 
-import { callerOf, dbOf, profilesOf, rolesOf } from "./context";
+import { dbOf, profilesOf, rolesOf } from "./context";
 import { drizzleStore } from "./drizzle-store";
-import { changeProfile } from "./profiles-file";
+import { changeAs } from "./profiles-file";
 
 // Changes who holds a profile: refused (403/404) by the rules of `changeProfile`, never silently.
 export default defineNode({
@@ -16,17 +16,11 @@ export default defineNode({
   icon: "badge-minus",
   input: z.object({ user: z.string(), profile: z.string() }),
   output: z.object({ done: z.boolean() }),
-  run: async ({ user, profile }, context) => {
-    const store = drizzleStore(dbOf(context));
-    const role = await rolesOf(context).roleIdOf(user);
-    const result = await changeProfile(profilesOf(context), store, {
+  run: async ({ user, profile }, context) =>
+    changeAs(profilesOf(context), drizzleStore(dbOf(context)), rolesOf(context), {
       action: "take",
-      userId: user,
-      userRoleId: role?.id ?? null,
+      user,
       profile,
-      caller: await callerOf(context, store.profileIdsOf),
-    });
-    if (!result.done) throw new Error(`${result.status}: ${result.message}`);
-    return { done: true };
-  },
+      caller: context.caller,
+    }),
 });

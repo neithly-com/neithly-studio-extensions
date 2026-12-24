@@ -6,7 +6,9 @@ import {
   activeProfiles,
   type Caller,
   activeProfileIds,
+  changeAs,
   changeProfile,
+  ProfileRefused,
   grant,
   isBelow,
   type ProfileHolders,
@@ -244,4 +246,85 @@ test("activeProfileIds lists the profiles that count for the role, as grant read
   assert.deepEqual(await activeProfileIds(store, file, "lea", "r_user"), ["p_seller", "p_cou"]);
   assert.deepEqual(await activeProfileIds(store, file, "lea", "r_other"), ["p_cou"]);
   assert.deepEqual(await activeProfileIds(store, file, "lea", null), ["p_cou"]);
+});
+
+// The blocks "Give a profile" and "Take a profile away": roles read again from the core by id.
+const ROLES: Record<string, { id: string; isAdmin: boolean }> = {
+  boss: { id: "r_admin", isAdmin: true },
+  hr: { id: "r_hr", isAdmin: false },
+  max: { id: "r_user", isAdmin: false },
+  lea: { id: "r_user", isAdmin: false },
+  sam: { id: "r_other", isAdmin: false },
+};
+const roles = { roleIdOf: async (id: string) => ROLES[id] ?? null };
+const block = async (
+  action: "give" | "take",
+  user: string,
+  profile: string,
+  callerId?: string,
+  held: Record<string, string[]> = {},
+) => {
+  const { store, log } = holders();
+  const both = { ...store, profileIdsOf: async (id: string) => held[id] ?? [] };
+  const result = await changeAs(file, both, roles, {
+    action,
+    user,
+    profile,
+    caller: callerId === undefined ? undefined : { id: callerId },
+  });
+  return { result, log };
+};
+const refusedWith = (status: number) => (error: unknown) =>
+  error instanceof ProfileRefused && error.status === status;
+
+test("block: the role of the giver comes from the core, and a role listed gives", async () => {
+  const { result, log } = await block("give", "lea", "Manager", "hr");
+  assert.deepEqual(result, { done: true });
+  assert.equal(log.length, 1);
+});
+
+test("block: a person gives nothing to themselves", async () => {
+  await assert.rejects(block("give", "boss", "Seller", "boss"), refusedWith(403));
+});
+
+test("block: a profile not open to the role of the receiver is refused with a 403", async () => {
+  await assert.rejects(block("give", "sam", "Seller", "boss"), refusedWith(403));
+});
+
+test("block: a giver whose role is not allowed in the tree is refused and nothing is written", async () => {
+  const { store, log } = holders();
+  await assert.rejects(
+    changeAs(file, { ...store, profileIdsOf: async () => [] }, roles, {
+      action: "give",
+      user: "lea",
+      profile: "Seller",
+      caller: { id: "max" },
+    }),
+    refusedWith(403),
+  );
+  assert.equal(log.length, 0);
+});
+
+test("block: a giver who holds a profile above gives the ones below", async () => {
+  const { result } = await block("give", "lea", "Seller", "max", { max: ["p_mgr"] });
+  assert.deepEqual(result, { done: true });
+});
+
+test("block: with no one signed in, only an automatic profile changes", async () => {
+  assert.deepEqual((await block("give", "lea", "Subscriber")).result, { done: true });
+  await assert.rejects(block("give", "lea", "Seller"), refusedWith(403));
+  await assert.rejects(block("take", "lea", "Seller"), refusedWith(403));
+});
+
+test("block: a caller unknown to the core has no role and gives nothing", async () => {
+  await assert.rejects(block("give", "lea", "Seller", "ghost"), refusedWith(403));
+});
+
+test("block: an unknown profile is a 404", async () => {
+  await assert.rejects(block("give", "lea", "Nobody", "boss"), refusedWith(404));
+});
+
+test("block: taking away is allowed to a giver, and refused to anyone else", async () => {
+  assert.deepEqual((await block("take", "sam", "Seller", "boss")).result, { done: true });
+  await assert.rejects(block("take", "lea", "Seller", "max"), refusedWith(403));
 });

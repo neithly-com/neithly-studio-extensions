@@ -20,12 +20,13 @@ Business profiles (Seller, Courier, Accounting) on top of the roles of the Permi
   application changes the detail of the permissions: only the Admins and Devs of the tool, in the files
   (`src/profiles-file.ts`).
 
-In a flowchart: "Check a profile", "People of a profile". In code: `hasProfile`, `profilesOf`.
+In a flowchart: "Check a profile", "People of a profile", "Give a profile", "Take a profile away" (the last two refuse with a 403 or 404). In code: `hasProfile`, `profilesOf`.
 
 Screens: `screens/profiles.screen.json` (the tree of profiles, with the name and "can be given automatically"), `screens/profile-columns.screen.json` adds the profile columns to the matrix of Permissions (`permissions#matrix.column@1`), texts in `locales/`.
 
-Status: the file format and its check, the decision rule, the change rule and the two reading
-blocks. Still to come: the blocks "Give a profile" and "Take a profile away" (they need the caller
-in the node context), the screens (ui@1 list component and the slots of the core), and loading the
-file at start (the core reads `data/` and refuses to start on an invalid file). Needs the
-Permissions core (dependency declared once manifests allow `requires`).
+Status: the file format and its check, the decision rule, the change rule, the four blocks and the
+two screens. `data/profiles.json` is built into the application (an import, not a read at run time, so
+it still works once the application is bundled) and read once; an invalid file makes the blocks and the
+service fail, which closes. `PROFILES_FILE` reads another file, for tests. Still to come: a multi-choice
+for "available for" and "given by" in the screen, and a confirmation before a profile is removed.
+Needs the Permissions core (`requires`). Tests: `node --test modules/profiles/src/*.test.ts`.

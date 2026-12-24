@@ -294,3 +294,53 @@ export async function activeProfileIds(
 ): Promise<string[]> {
   return activeProfiles(file, await store.profileIdsOf(userId), roleId).map((profile) => profile.id);
 }
+
+/** A refusal with the HTTP status the route answers: 403 for no right, 404 for an unknown profile. */
+export class ProfileRefused extends Error {
+  readonly status: 403 | 404;
+
+  constructor(status: 403 | 404, message: string) {
+    super(message);
+    this.name = "ProfileRefused";
+    this.status = status;
+  }
+}
+
+/** What the Permissions core lends about the role of a person, by id. */
+export interface RoleReader {
+  roleIdOf(userId: string): Promise<{ id: string; isAdmin: boolean } | null>;
+}
+
+/**
+ * The whole of the blocks "Give a profile" and "Take a profile away": the role of the receiver and that
+ * of the caller are read again from the core by id (the role of the request is not trusted), then
+ * `changeProfile` decides. A refusal throws `ProfileRefused`, so that the run stops with its status.
+ * `caller` is the person whose request started the workflow, absent in an event or a schedule.
+ */
+export async function changeAs(
+  file: ProfilesFile,
+  store: ProfileHolders & HeldProfiles,
+  roles: RoleReader,
+  change: { action: "give" | "take"; user: string; profile: string; caller: { id: string } | undefined },
+): Promise<{ done: true }> {
+  const receiver = await roles.roleIdOf(change.user);
+  let caller: Caller | null = null;
+  if (change.caller) {
+    const role = await roles.roleIdOf(change.caller.id);
+    caller = {
+      id: change.caller.id,
+      roleId: role?.id ?? null,
+      isAdmin: role?.isAdmin ?? false,
+      profileIds: await store.profileIdsOf(change.caller.id),
+    };
+  }
+  const result = await changeProfile(file, store, {
+    action: change.action,
+    userId: change.user,
+    userRoleId: receiver?.id ?? null,
+    profile: change.profile,
+    caller,
+  });
+  if (!result.done) throw new ProfileRefused(result.status, result.message);
+  return { done: true };
+}
