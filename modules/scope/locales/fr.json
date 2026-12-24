@@ -50,5 +50,14 @@
     "tree": "Direction — Région Nord — Agence Lille",
     "camille": "Camille est dans « Agence Lille » : n : Agence Lille · n−1 : + Région Nord · n−2 : + Direction",
     "marc": "Marc est dans « Région Nord » : n+1 : + toutes les agences de la région"
+  },
+  "removal": {
+    "title": "Tous les droits se ferment",
+    "text": "Sans Portée, les droits de Permissions que Portée restreint se ferment : personne n'atteint ces lignes tant que les droits ne sont pas rouverts, table par table. Rien ne s'ouvre.",
+    "table": "Table",
+    "who": "Rôle ou profil",
+    "action": "Action",
+    "effect": "Effet",
+    "closed": "Fermé"
   }
 }
