@@ -1,33 +1,74 @@
 {
   "ui": 1,
   "id": "matrix",
-  "title": { "key": "matrix.title" },
+  "title": {
+    "key": "matrix.title"
+  },
   "at": "ui.project-page@1",
   "rank": 40,
   "body": [
-    { "type": "text", "text": { "key": "matrix.intro" } },
+    {
+      "type": "text",
+      "text": {
+        "key": "matrix.intro"
+      }
+    },
     {
       "type": "table",
-      "rows": { "tool": "tables" },
-      "rowTitle": { "key": "matrix.table" },
+      "rows": {
+        "tool": "tables"
+      },
+      "rowTitle": {
+        "key": "matrix.table"
+      },
       "columns": [
         {
           "type": "column",
-          "each": { "document": "permissions.json", "path": "roles", "key": "id", "title": "name" },
+          "each": {
+            "document": "permissions.json",
+            "path": "roles",
+            "key": "id",
+            "title": "name"
+          },
+          "extend": {
+            "at": "permissions#matrix.row@1"
+          },
           "cells": [
             {
               "type": "field",
               "document": "permissions.json",
               "path": "rules.{row}.{column}.{field}",
               "key": "read",
-              "label": { "key": "action.read" },
+              "label": {
+                "key": "action.read"
+              },
               "control": "choice",
               "icon": "eye",
-              "extend": { "at": "permissions#matrix.cell@1" },
+              "extend": {
+                "at": "permissions#matrix.cell@1"
+              },
               "options": [
-                { "value": "none", "label": { "key": "verdict.none" }, "state": "none" },
-                { "value": "denied", "label": { "key": "verdict.denied" }, "state": "denied" },
-                { "value": "granted", "label": { "key": "verdict.granted" }, "tone": "success" }
+                {
+                  "value": "none",
+                  "label": {
+                    "key": "verdict.none"
+                  },
+                  "state": "none"
+                },
+                {
+                  "value": "denied",
+                  "label": {
+                    "key": "verdict.denied"
+                  },
+                  "state": "denied"
+                },
+                {
+                  "value": "granted",
+                  "label": {
+                    "key": "verdict.granted"
+                  },
+                  "tone": "success"
+                }
               ]
             },
             {
@@ -35,14 +76,36 @@
               "document": "permissions.json",
               "path": "rules.{row}.{column}.{field}",
               "key": "create",
-              "label": { "key": "action.create" },
+              "label": {
+                "key": "action.create"
+              },
               "control": "choice",
               "icon": "plus",
-              "extend": { "at": "permissions#matrix.cell@1" },
+              "extend": {
+                "at": "permissions#matrix.cell@1"
+              },
               "options": [
-                { "value": "none", "label": { "key": "verdict.none" }, "state": "none" },
-                { "value": "denied", "label": { "key": "verdict.denied" }, "state": "denied" },
-                { "value": "granted", "label": { "key": "verdict.granted" }, "tone": "success" }
+                {
+                  "value": "none",
+                  "label": {
+                    "key": "verdict.none"
+                  },
+                  "state": "none"
+                },
+                {
+                  "value": "denied",
+                  "label": {
+                    "key": "verdict.denied"
+                  },
+                  "state": "denied"
+                },
+                {
+                  "value": "granted",
+                  "label": {
+                    "key": "verdict.granted"
+                  },
+                  "tone": "success"
+                }
               ]
             },
             {
@@ -50,14 +113,36 @@
               "document": "permissions.json",
               "path": "rules.{row}.{column}.{field}",
               "key": "update",
-              "label": { "key": "action.update" },
+              "label": {
+                "key": "action.update"
+              },
               "control": "choice",
               "icon": "pencil",
-              "extend": { "at": "permissions#matrix.cell@1" },
+              "extend": {
+                "at": "permissions#matrix.cell@1"
+              },
               "options": [
-                { "value": "none", "label": { "key": "verdict.none" }, "state": "none" },
-                { "value": "denied", "label": { "key": "verdict.denied" }, "state": "denied" },
-                { "value": "granted", "label": { "key": "verdict.granted" }, "tone": "success" }
+                {
+                  "value": "none",
+                  "label": {
+                    "key": "verdict.none"
+                  },
+                  "state": "none"
+                },
+                {
+                  "value": "denied",
+                  "label": {
+                    "key": "verdict.denied"
+                  },
+                  "state": "denied"
+                },
+                {
+                  "value": "granted",
+                  "label": {
+                    "key": "verdict.granted"
+                  },
+                  "tone": "success"
+                }
               ]
             },
             {
@@ -65,23 +150,57 @@
               "document": "permissions.json",
               "path": "rules.{row}.{column}.{field}",
               "key": "delete",
-              "label": { "key": "action.delete" },
+              "label": {
+                "key": "action.delete"
+              },
               "control": "choice",
               "icon": "trash",
-              "extend": { "at": "permissions#matrix.cell@1" },
+              "extend": {
+                "at": "permissions#matrix.cell@1"
+              },
               "options": [
-                { "value": "none", "label": { "key": "verdict.none" }, "state": "none" },
-                { "value": "denied", "label": { "key": "verdict.denied" }, "state": "denied" },
-                { "value": "granted", "label": { "key": "verdict.granted" }, "tone": "success" }
+                {
+                  "value": "none",
+                  "label": {
+                    "key": "verdict.none"
+                  },
+                  "state": "none"
+                },
+                {
+                  "value": "denied",
+                  "label": {
+                    "key": "verdict.denied"
+                  },
+                  "state": "denied"
+                },
+                {
+                  "value": "granted",
+                  "label": {
+                    "key": "verdict.granted"
+                  },
+                  "tone": "success"
+                }
               ]
             }
           ]
         },
-        { "type": "slot", "at": "permissions#matrix.column@1" }
+        {
+          "type": "slot",
+          "at": "permissions#matrix.column@1"
+        }
       ],
       "legend": [
-        { "text": { "key": "legend.none" } },
-        { "text": { "key": "legend.denied" }, "tone": "danger" }
+        {
+          "text": {
+            "key": "legend.none"
+          }
+        },
+        {
+          "text": {
+            "key": "legend.denied"
+          },
+          "tone": "danger"
+        }
       ]
     }
   ]
