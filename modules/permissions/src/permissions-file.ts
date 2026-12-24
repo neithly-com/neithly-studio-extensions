@@ -8,7 +8,6 @@ export interface RoleEntry {
   /** Readable, and the one the code of the project uses: it may be renamed. */
   name: string;
   system?: boolean;
-  rights?: Record<string, Action[]>;
   /**
    * Where the role stands in the tree of the roles (the id of the role above it). Admin is the root
    * and has none. A role gives and takes away the roles placed below it, never its own nor one above
@@ -17,6 +16,10 @@ export interface RoleEntry {
   parent?: string;
 }
 
+/** What the rules say of one action: granted, or refused (a refusal wins over the profiles). */
+export type Verdict = "granted" | "denied";
+export type Rules = Record<string, Record<string, Partial<Record<Action, Verdict>>>>;
+
 /** `data/permissions.json`, as read: the roles always hold Admin, whatever the file says. */
 export interface Permissions {
   version: 1;
@@ -24,6 +27,12 @@ export interface Permissions {
   defaultRole: string;
   tables: string[];
   roles: RoleEntry[];
+  /**
+   * The rights, by table, then role id, then action: `rules.clients.r_mgr.read = "granted"`. A
+   * missing entry is no verdict. An id that is no role grants nothing (the check of the project
+   * says it).
+   */
+  rules: Rules;
 }
 
 export const ADMIN_ID = "r_admin";
@@ -62,28 +71,38 @@ export function readPermissions(text: string): { permissions: Permissions } | { 
         problems.push(`role ${entry.id}: its name is missing or not a name`);
         continue;
       }
-      const rights: Record<string, Action[]> = {};
-      if (entry.rights !== undefined) {
-        const given = entry.rights;
-        if (!isObject(given)) problems.push(`role ${entry.id}: rights must be an object`);
-        else {
-          for (const [table, actions] of Object.entries(given)) {
-            const ok =
-              Array.isArray(actions) && actions.every((a) => (ACTIONS as readonly unknown[]).includes(a));
-            if (!ok) problems.push(`role ${entry.id}: the rights on ${table} are not read, create, update or delete`);
-            else if (tables && !(raw.tables as string[]).includes(table)) {
-              problems.push(`role ${entry.id}: ${table} is not a protected table`);
-            } else rights[table] = [...new Set(actions as Action[])];
-          }
-        }
-      }
       roles.push({
         id: entry.id,
         name: entry.name,
         ...(entry.system === true && { system: true }),
-        ...(Object.keys(rights).length > 0 && { rights }),
         ...(typeof entry.parent === "string" && { parent: entry.parent }),
       });
+    }
+  }
+  const rules: Rules = {};
+  if (raw.rules !== undefined) {
+    if (!isObject(raw.rules)) problems.push("rules must be an object");
+    else {
+      for (const [table, byRole] of Object.entries(raw.rules)) {
+        if (tables && !(raw.tables as string[]).includes(table)) {
+          problems.push(`rules: ${table} is not a protected table`);
+        } else if (!isObject(byRole)) problems.push(`rules.${table} must be an object`);
+        else {
+          for (const [role, byAction] of Object.entries(byRole)) {
+            if (!isObject(byAction)) {
+              problems.push(`rules.${table}.${role} must be an object`);
+              continue;
+            }
+            for (const [action, verdict] of Object.entries(byAction)) {
+              if (!(ACTIONS as readonly string[]).includes(action)) {
+                problems.push(`rules.${table}.${role}: ${action} is not read, create, update or delete`);
+              } else if (verdict !== "granted" && verdict !== "denied") {
+                problems.push(`rules.${table}.${role}.${action} must be "granted" or "denied"`);
+              } else ((rules[table] ??= {})[role] ??= {})[action as Action] = verdict;
+            }
+          }
+        }
+      }
     }
   }
   const ids = roles.map((role) => role.id);
@@ -126,6 +145,7 @@ export function readPermissions(text: string): { permissions: Permissions } | { 
       defaultRole: raw.defaultRole as string,
       tables: raw.tables as string[],
       roles,
+      rules,
     },
   };
 }
@@ -139,4 +159,26 @@ export function isBelow(roles: readonly RoleEntry[], id: string, above: string):
     at = roles.find((role) => role.id === at)?.parent;
   }
   return false;
+}
+
+/**
+ * The file without the role `id`: the roles below it move up under its parent, and its entries in
+ * `rules` go with it, so no id is left in the file that is no role. Admin and the default role are
+ * never removed here (the default one is replaced first, by its own screen).
+ */
+export function withoutRole(file: Permissions, id: string): Permissions {
+  const gone = file.roles.find((role) => role.id === id);
+  if (!gone || id === ADMIN_ID || id === file.defaultRole) return file;
+  const rules: Rules = {};
+  for (const [table, byRole] of Object.entries(file.rules)) {
+    const { [id]: _removed, ...kept } = byRole;
+    if (Object.keys(kept).length > 0) rules[table] = kept;
+  }
+  return {
+    ...file,
+    rules,
+    roles: file.roles
+      .filter((role) => role.id !== id)
+      .map((role) => (role.parent === id ? { ...role, parent: gone.parent } : role)),
+  };
 }
