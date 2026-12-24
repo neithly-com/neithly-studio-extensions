@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "id": "p_delivery_lead",
+      "name": "Delivery lead",
+      "autoGive": false,
+      "givenByRoles": ["r_manager"],
+      "rights": { "deliveries": ["read", "create", "update"] }
+    },
+    {
+      "id": "p_courier",
+      "name": "Courier",
+      "parent": "p_delivery_lead",
+      "autoGive": true,
+      "availableFor": ["r_manager", "r_support"],
+      "givenByRoles": [],
+      "rights": { "deliveries": ["read", "update"] }
+    },
+    {
+      "id": "p_driver",
+      "name": "Driver",
+      "parent": "p_delivery_lead",
+      "autoGive": false,
+      "givenByRoles": [],
+      "rights": { "deliveries": ["read"] }
+    },
+    {
+      "id": "p_seller",
+      "name": "Seller",
+      "autoGive": false,
+      "givenByRoles": ["r_manager"],
+      "rights": { "orders": ["read", "create", "update"], "customers": ["read"] }
+    },
+    {
+      "id": "p_accounting",
+      "name": "Accounting",
+      "autoGive": false,
+      "givenByRoles": ["r_manager"],
+      "rights": { "invoices": ["read", "create", "update"], "orders": ["read"] }
+    }
+  ]
+}

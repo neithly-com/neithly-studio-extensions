@@ -187,3 +187,15 @@ test("a profile that does not exist is refused and nothing is written", async ()
   assert.deepEqual(result, { done: false, status: 404, message: "No profile Ghost" });
   assert.deepEqual(log, []);
 });
+
+test("the demo profiles of the shared project are a valid file", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const demo = JSON.parse(await readFile(new URL("../examples/demo-profiles.json", import.meta.url), "utf8"));
+  const read = readProfiles(demo);
+  assert.ok(read.ok, read.ok ? "" : read.errors.join("; "));
+  const courier = read.file.profiles.find((profile) => profile.name === "Courier");
+  assert.deepEqual(courier?.availableFor, ["r_manager", "r_support"]);
+  assert.equal(courier?.autoGive, true);
+  assert.equal(isBelow(read.file.profiles, "p_courier", "p_delivery_lead"), true);
+  assert.equal(isBelow(read.file.profiles, "p_driver", "p_delivery_lead"), true);
+});
