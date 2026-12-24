@@ -14,7 +14,7 @@ import { scopeGroupPaths } from "../src/group-paths.table.ts";
 import { scopeGroups } from "../src/groups.table.ts";
 import { scopeUserGroups } from "../src/user-groups.table.ts";
 import { groupAdmin, TreeRefused } from "../src/group-admin.ts";
-import { missingIndexes } from "../src/index-check.ts";
+import { missingIndexes, warnMissingIndexes } from "../src/index-check.ts";
 import type { Action, Question } from "../src/resolve.ts";
 import { rowInDecisionByName } from "../src/in-scope.ts";
 import { conditionOf, filterServiceFor, resolverFor, rowInDecision, valuesInDecision } from "../src/scope.ts";
@@ -438,4 +438,13 @@ test("the block 'row in scope': a table known by name only, one query by primary
   assert.equal(await byName("ada", 999999), false);
   // A name that is not an identifier never reaches the database as SQL.
   await assert.rejects(rowInDecisionByName(db as never, "orders; drop table orders", { kind: "all" }, "1"));
+});
+
+test("the warning at start names a big table with no index, and never throws", async () => {
+  const messages: string[] = [];
+  const bigOnly = { ...settings, tables: { orders: settings.tables.orders! } };
+  await warnMissingIndexes(db as never, bigOnly, (message) => messages.push(message));
+  // The test tables are small: nothing to say, and no error either.
+  assert.deepEqual(messages, []);
+  await assert.doesNotReject(warnMissingIndexes({} as never, bigOnly, () => {}));
 });

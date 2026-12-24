@@ -43,3 +43,19 @@ export async function missingIndexes(
     rows: Number(row.rows),
   }));
 }
+
+/**
+ * Says in the log, once at start, each protected table that is big and has no index on its scope
+ * column. It only warns and never throws: a database that cannot answer must not stop the application.
+ */
+export async function warnMissingIndexes(db: Db, settings: ScopeSettings, warn: (message: string) => void) {
+  try {
+    for (const one of await missingIndexes(db, settings)) {
+      warn(
+        `Scope: ${one.tableName}.${one.column} has about ${one.rows} rows and no index: reading by scope will be slow. Add an index on that column.`,
+      );
+    }
+  } catch {
+    // The estimate is a help, not a gate.
+  }
+}

@@ -1,6 +1,7 @@
 import { defineProvider } from "@repo/extension-sdk";
 
 import { dbOf } from "./context";
+import { warnMissingIndexes } from "./index-check";
 import { filterServiceFor, resolverFor } from "./scope";
 import { scopeData } from "./scope-data";
 
@@ -14,6 +15,10 @@ export default defineProvider({
   name: "scope",
   build: (context) => {
     const db = dbOf(context);
+    // In production only: Dev and the tests have small tables, and the estimate is the database's.
+    if (process.env.NODE_ENV === "production") {
+      void warnMissingIndexes(db, scopeData(), (message) => console.warn(message));
+    }
     return {
       scopeOf: async (question: Parameters<ReturnType<typeof resolverFor>>[0] & { grantedBy?: unknown }) => {
         const settings = scopeData();
