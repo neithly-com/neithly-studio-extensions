@@ -1,62 +1,68 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { changeProfile, type ProfileCatalogue, type ProfileHolders } from "./change-profile.ts";
+import { type Caller, changeProfile, type ProfileCatalogue, type ProfileHolders } from "./change-profile.ts";
 
 const catalogue: ProfileCatalogue = {
   find: async (name) =>
-    name === "Subscriber" ? { autoGrant: true } : name === "Courier" ? { autoGrant: false } : null,
+    name === "Subscriber"
+      ? { id: "p_sub", autoGrant: true }
+      : name === "Courier"
+        ? { id: "p_cou", autoGrant: false }
+        : null,
 };
 
 function holders() {
   const log: string[] = [];
   const store: ProfileHolders = {
-    add: async (user, profile) => void log.push(`add ${user} ${profile}`),
-    remove: async (user, profile) => void log.push(`remove ${user} ${profile}`),
+    add: async (user, id) => void log.push(`add ${user} ${id}`),
+    remove: async (user, id) => void log.push(`remove ${user} ${id}`),
   };
   return { store, log };
 }
 
-test("a profile marked automatic can be given with no one signed in", async () => {
+const manager: Caller = { id: "max", isAdmin: false, canGive: ["p_cou"] };
+const admin: Caller = { id: "ada", isAdmin: true, canGive: [] };
+
+const run = (caller: Caller | null, profile: string, action: "give" | "take" = "give", userId = "lea") => {
   const { store, log } = holders();
-  const result = await changeProfile(catalogue, store, {
-    action: "give",
-    userId: "lea",
-    profile: "Subscriber",
-    callerId: null,
-  });
-  assert.deepEqual(result, { done: true });
-  assert.deepEqual(log, ["add lea Subscriber"]);
+  return changeProfile(catalogue, store, { action, userId, profile, caller }).then((result) => ({ result, log }));
+};
+
+test("a signed-in role that lists the profile can give and take it away", async () => {
+  assert.deepEqual((await run(manager, "Courier")).log, ["add lea p_cou"]);
+  assert.deepEqual((await run(manager, "Courier", "take")).log, ["remove lea p_cou"]);
 });
 
-test("the same rule holds with a signed-in person", async () => {
-  const { store, log } = holders();
-  await changeProfile(catalogue, store, { action: "take", userId: "lea", profile: "Subscriber", callerId: "ada" });
-  assert.deepEqual(log, ["remove lea Subscriber"]);
+test("a role that does not list the profile is refused, even if the profile is automatic", async () => {
+  const { result, log } = await run(manager, "Subscriber");
+  assert.equal(result.done, false);
+  assert.equal(!result.done && result.status, 403);
+  assert.deepEqual(log, []);
 });
 
-test("a profile not marked automatic is refused, for giving and taking, whoever asks", async () => {
-  for (const action of ["give", "take"] as const) {
-    for (const callerId of [null, "ada"]) {
-      const { store, log } = holders();
-      const result = await changeProfile(catalogue, store, { action, userId: "lea", profile: "Courier", callerId });
-      assert.equal(result.done, false);
-      assert.equal(!result.done && result.status, 403);
-      assert.deepEqual(log, []);
-    }
+test("the Admin of the application can give any profile", async () => {
+  assert.deepEqual((await run(admin, "Courier")).log, ["add lea p_cou"]);
+});
+
+test("a signed-in person never changes their own profiles, Admin included", async () => {
+  for (const caller of [manager, admin]) {
+    const { result, log } = await run(caller, "Courier", "give", caller.id);
+    assert.equal(result.done, false);
+    assert.deepEqual(log, []);
   }
 });
 
-test("a person cannot change their own profiles", async () => {
-  const { store, log } = holders();
-  const result = await changeProfile(catalogue, store, { action: "give", userId: "ada", profile: "Subscriber", callerId: "ada" });
+test("with no one signed in, only a profile marked automatic can be changed", async () => {
+  assert.deepEqual((await run(null, "Subscriber")).log, ["add lea p_sub"]);
+  const { result, log } = await run(null, "Courier");
   assert.equal(result.done, false);
+  assert.equal(!result.done && result.status, 403);
   assert.deepEqual(log, []);
 });
 
 test("a profile that does not exist is refused and nothing is written", async () => {
-  const { store, log } = holders();
-  const result = await changeProfile(catalogue, store, { action: "give", userId: "lea", profile: "Ghost", callerId: null });
+  const { result, log } = await run(admin, "Ghost");
   assert.deepEqual(result, { done: false, status: 404, message: "No profile Ghost" });
   assert.deepEqual(log, []);
 });

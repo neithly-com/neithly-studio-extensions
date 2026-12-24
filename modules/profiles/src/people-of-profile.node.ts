@@ -1,7 +1,7 @@
 import { defineNode } from "@repo/extension-sdk";
 import { z } from "zod";
 
-import { dbOf } from "./context";
+import { dbOf, profilesOf } from "./context";
 import { drizzleStore } from "./drizzle-store";
 import { peopleOfProfile } from "./profiles-of";
 
@@ -17,6 +17,6 @@ export default defineNode({
   input: z.object({ profile: z.string() }),
   output: z.object({ users: z.array(z.string()) }),
   run: async ({ profile }, context) => ({
-    users: await peopleOfProfile(drizzleStore(dbOf(context)), profile),
+    users: await peopleOfProfile(drizzleStore(dbOf(context)), profilesOf(context), profile),
   }),
 });

@@ -10,26 +10,26 @@ type Db = PgAsyncDatabase<NodePgQueryResultHKT>;
 
 /** Who has which profile. Which profiles exist is the file `data/profiles.json`, not the database. */
 export const drizzleStore = (db: Db): ProfilesStore & ProfileHolders => ({
-  async profileNamesOf(userId) {
+  async profileIdsOf(userId) {
     const rows = await db
-      .select({ name: profilesUserProfiles.profileName })
+      .select({ id: profilesUserProfiles.profileId })
       .from(profilesUserProfiles)
       .where(eq(profilesUserProfiles.userId, userId));
-    return rows.map((row) => row.name);
+    return rows.map((row) => row.id);
   },
-  async peopleOf(profileName) {
+  async peopleOf(profileId) {
     const rows = await db
       .select({ userId: profilesUserProfiles.userId })
       .from(profilesUserProfiles)
-      .where(eq(profilesUserProfiles.profileName, profileName));
+      .where(eq(profilesUserProfiles.profileId, profileId));
     return rows.map((row) => row.userId);
   },
-  async add(userId, profile) {
-    await db.insert(profilesUserProfiles).values({ userId, profileName: profile }).onConflictDoNothing();
+  async add(userId, profileId) {
+    await db.insert(profilesUserProfiles).values({ userId, profileId }).onConflictDoNothing();
   },
-  async remove(userId, profile) {
+  async remove(userId, profileId) {
     await db
       .delete(profilesUserProfiles)
-      .where(and(eq(profilesUserProfiles.userId, userId), eq(profilesUserProfiles.profileName, profile)));
+      .where(and(eq(profilesUserProfiles.userId, userId), eq(profilesUserProfiles.profileId, profileId)));
   },
 });

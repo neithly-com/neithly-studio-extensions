@@ -6,10 +6,10 @@ import { activeProfiles, catalogueOf, profileGrants, readProfiles } from "./prof
 
 const valid = {
   version: 1,
-  profiles: {
-    Seller: { autoGive: false, rights: { orders: ["read", "create"] } },
-    Subscriber: { autoGive: true, rights: {} },
-  },
+  profiles: [
+    { id: "p_seller", name: "Seller", autoGive: false, rights: { orders: ["read", "create"] } },
+    { id: "p_sub", name: "Subscriber", autoGive: true, rights: {} },
+  ],
 };
 
 function fileOf(document: unknown) {
@@ -25,13 +25,18 @@ test("a valid file is read", () => {
 test("an invalid file is refused whole, with the path of each problem", () => {
   const result = readProfiles({
     version: 2,
-    profiles: { Seller: { autoGive: "yes", rights: { orders: ["fly"] } }, "": {} },
+    profiles: [
+      { id: "p_a", name: "Seller", autoGive: "yes", rights: { orders: ["fly"] } },
+      { id: "p_a", name: "Seller", autoGive: false, rights: {} },
+    ],
   });
   assert.equal(result.ok, false);
-  const errors = result.ok ? [] : result.errors.join("\n");
+  const errors = result.ok ? "" : result.errors.join("\n");
   assert.match(errors, /version must be 1/);
-  assert.match(errors, /profiles\.Seller\.autoGive/);
-  assert.match(errors, /profiles\.Seller\.rights\.orders/);
+  assert.match(errors, /profiles\.0\.autoGive/);
+  assert.match(errors, /profiles\.0\.rights\.orders/);
+  assert.match(errors, /profiles\.1\.id p_a is used twice/);
+  assert.match(errors, /profiles\.1\.name Seller is used twice/);
 });
 
 test("not an object is refused", () => {
@@ -41,20 +46,20 @@ test("not an object is refused", () => {
 
 test("the grants of the profiles a person holds feed the rule", () => {
   const file = fileOf(valid);
-  assert.deepEqual(profileGrants(file, ["Seller", "Subscriber"], "orders", "create"), [true, false]);
-  assert.equal(decide(undefined, profileGrants(file, ["Seller"], "orders", "create")), true);
-  assert.equal(decide(undefined, profileGrants(file, ["Seller"], "orders", "delete")), false);
+  assert.deepEqual(profileGrants(file, ["p_seller", "p_sub"], "orders", "create"), [true, false]);
+  assert.equal(decide(undefined, profileGrants(file, ["p_seller"], "orders", "create")), true);
+  assert.equal(decide(undefined, profileGrants(file, ["p_seller"], "orders", "delete")), false);
 });
 
 test("a profile removed from the file keeps its row but gives nothing", () => {
-  const file = fileOf({ version: 1, profiles: { Subscriber: { autoGive: true, rights: {} } } });
-  assert.deepEqual(activeProfiles(file, ["Seller", "Subscriber"]), ["Subscriber"]);
-  assert.deepEqual(profileGrants(file, ["Seller"], "orders", "read"), []);
+  const file = fileOf({ version: 1, profiles: [{ id: "p_sub", name: "Subscriber", autoGive: true, rights: {} }] });
+  assert.deepEqual(activeProfiles(file, ["p_seller", "p_sub"]).map((p) => p.name), ["Subscriber"]);
+  assert.deepEqual(profileGrants(file, ["p_seller"], "orders", "read"), []);
 });
 
-test("the catalogue knows autoGive and unknown profiles", async () => {
+test("the catalogue knows the id, autoGive and unknown profiles", async () => {
   const catalogue = catalogueOf(fileOf(valid));
-  assert.deepEqual(await catalogue.find("Subscriber"), { autoGrant: true });
-  assert.deepEqual(await catalogue.find("Seller"), { autoGrant: false });
+  assert.deepEqual(await catalogue.find("Subscriber"), { id: "p_sub", autoGrant: true });
+  assert.deepEqual(await catalogue.find("Seller"), { id: "p_seller", autoGrant: false });
   assert.equal(await catalogue.find("Ghost"), null);
 });

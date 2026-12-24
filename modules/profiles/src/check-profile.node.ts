@@ -1,7 +1,7 @@
 import { defineNode } from "@repo/extension-sdk";
 import { z } from "zod";
 
-import { dbOf } from "./context";
+import { dbOf, profilesOf } from "./context";
 import { drizzleStore } from "./drizzle-store";
 import { hasProfile } from "./profiles-of";
 
@@ -17,6 +17,6 @@ export default defineNode({
   input: z.object({ user: z.string(), profile: z.string() }),
   output: z.object({ hasProfile: z.boolean() }),
   run: async ({ user, profile }, context) => ({
-    hasProfile: await hasProfile(drizzleStore(dbOf(context)), user, profile),
+    hasProfile: await hasProfile(drizzleStore(dbOf(context)), profilesOf(context), user, profile),
   }),
 });
