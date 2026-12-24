@@ -55,8 +55,9 @@ export function unknownPermissions(rules: NamedRules, used: readonly string[]): 
 }
 
 /**
- * The permissions the code asks for with `can(name, user)` and no `{ id }` on a table that has a
- * scope: it answers whether the person holds the permission somewhere, not on that row.
+ * The calls `can(name, user)` with no `{ id }`, and the routes `@Requires(name)` with no `idParam`,
+ * on a permission that has a table: a grant limited to some rows refuses them, so the author meant
+ * `canSome` or forgot the id. Reported by name, sorted, once.
  */
 export function callsWithoutRow(
   rules: NamedRules,

@@ -18,10 +18,13 @@ export default defineNode({
     permission: z.string(),
     id: z.string().optional(),
     required: z.boolean().optional(),
+    /** For a menu or a button: held over some rows, never to allow an action. */
+    anyRow: z.boolean().optional(),
   }),
   output: z.object({ allowed: z.boolean() }),
-  run: async ({ user, permission, id, required }, context) => {
-    const { can, assertCan } = namedPermissionsOf(context.services);
+  run: async ({ user, permission, id, required, anyRow }, context) => {
+    const { can, canSome, assertCan } = namedPermissionsOf(context.services);
+    if (anyRow) return { allowed: await canSome(permission, user) };
     if (required) {
       await assertCan(permission, user, { id });
       return { allowed: true };

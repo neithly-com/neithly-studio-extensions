@@ -78,3 +78,16 @@ test("with Scope, the row is read once by its key", async () => {
   });
   assert.equal(queries.length, 1);
 });
+
+test("with anyRow, a menu learns the person holds it over some rows without a row", async () => {
+  const context = {
+    services: {
+      ...services([]),
+      scope: { filterFor: ({ userId }: { userId: string }) => ({ kind: "own", column: "owner_id", userId }) },
+    },
+  };
+  assert.deepEqual(await node.run({ user: "ada", permission: "orders.cancel", anyRow: true }, context), {
+    allowed: true,
+  });
+  assert.deepEqual(await node.run({ user: "ada", permission: "orders.cancel" }, context), { allowed: false });
+});

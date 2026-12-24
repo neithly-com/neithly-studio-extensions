@@ -14,18 +14,23 @@ import {
 import { Reflector } from "@nestjs/core";
 
 import { PermissionRefused } from "./errors";
-import { refusalOf } from "./require-check";
+import { refusalOf, type Requirement } from "./require-check";
 import type { NamedPermissions } from "./service";
 
 /** Where the module of this extension provides the functions; absent, every `@Requires` refuses. */
 export const NAMED_PERMISSIONS = Symbol.for("neithly.named-permissions");
 const REQUIRED = "neithly:required-permissions";
+const ID_PARAM = "neithly:required-permissions-id-param";
 
 /**
- * Lets a signed-in person in if they hold any of the permissions the route names. Put it after
- * `@ForUser()`, which says who is calling; without a caller the route answers 401. The check is of
- * the permission alone (any row): a route that acts on one row calls `assertCan(name, user, { id })`.
- * Closed by construction: no service, an unknown permission, or an error all refuse.
+ * Lets a signed-in person in if they hold the permission. One name in the simple form;
+ * `{ any: [...] }` when one of several suffices, `{ all: [...] }` when every one is needed. Put it
+ * after `@ForUser()`, which says who is calling; without a caller the route answers 401.
+ *
+ * A permission limited to some rows (own, group) needs the row: say where its id is,
+ * `@Requires("orders.cancel", { idParam: "id" })` reads `request.params.id`. Without it, a limited
+ * grant refuses, and `check` reports the route. Closed by construction: no service, an unknown
+ * permission, a missing id or an error all refuse.
  */
 @Injectable()
 export class RequiresGuard implements CanActivate {
@@ -35,25 +40,30 @@ export class RequiresGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext) {
-    const names = this.reflector.getAllAndOverride<readonly string[] | undefined>(REQUIRED, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    if (!names || names.length === 0) throw new ForbiddenException("This route needs a permission");
-    const { currentUser } = context.switchToHttp().getRequest<{ currentUser?: { id: string } }>();
-    const refusal = await refusalOf(this.service, names, currentUser);
+    const targets = [context.getHandler(), context.getClass()];
+    const requirement = this.reflector.getAllAndOverride<Requirement | undefined>(REQUIRED, targets);
+    if (!requirement) throw new ForbiddenException("This route needs a permission");
+    const idParam = this.reflector.getAllAndOverride<string | undefined>(ID_PARAM, targets);
+    const request = context.switchToHttp().getRequest<{
+      currentUser?: { id: string };
+      params?: Record<string, string | undefined>;
+    }>();
+    const id = idParam === undefined ? undefined : request.params?.[idParam];
+    const refusal = await refusalOf(this.service, requirement, request.currentUser, id);
     if (refusal === undefined) return true;
     throw refusal === 401
       ? new UnauthorizedException("This route needs a signed-in user")
-      : new ForbiddenException(
-          refusal === 403 ? `This route needs the permission ${names.join(" or ")}` : refusal,
-        );
+      : new ForbiddenException(refusal === 403 ? "This route needs a permission you do not have" : refusal);
   }
 }
 
-/** `@Requires("orders.cancel")`, or several names when any one suffices. */
-export const Requires = (...names: [string, ...string[]]) =>
-  applyDecorators(SetMetadata(REQUIRED, names), UseGuards(RequiresGuard));
+/** `@Requires("orders.cancel", { idParam: "id" })`, or `@Requires({ any: ["a.b", "c.d"] })`. */
+export const Requires = (requirement: Requirement, options: { idParam?: string } = {}) =>
+  applyDecorators(
+    SetMetadata(REQUIRED, requirement),
+    SetMetadata(ID_PARAM, options.idParam),
+    UseGuards(RequiresGuard),
+  );
 
 /** An error of `assertCan` as the HTTP exception of its status, for a route that calls it. */
 export function httpError(error: unknown): unknown {

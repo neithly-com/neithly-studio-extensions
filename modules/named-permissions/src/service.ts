@@ -51,27 +51,44 @@ export function createNamedPermissions(deps: NamedDeps) {
   }
 
   /**
-   * Whether a person holds the permission. With `{ id }` and a permission that has a table, the row
-   * must also be inside their scope (one query by primary key). Without `id`, it answers whether
-   * they hold it over some rows at all: the check of the project warns on such a call when the
-   * table has a scope.
+   * Whether a person holds the permission over that row. When the grant is limited to some rows
+   * (`own`, `group`) the `id` is required: a call without it answers no, and says why once, so a
+   * forgotten `id` can never let someone act on any row. For a menu or a button, `canSome`.
    */
   async function can(name: string, person: Person, options: { id?: string } = {}) {
     const userId = idOf(person);
     const access = await accessOf(name, userId);
     if (access.kind === "none") return false;
-    if (access.kind === "all" || options.id === undefined) return true;
+    if (access.kind === "all") return true;
+    if (options.id === undefined) {
+      if (!warned.has(`id:${name}`)) {
+        warned.add(`id:${name}`);
+        console.warn(`Named permissions: ${name} is limited to some rows, so can() needs { id }; it answers no without.`);
+      }
+      return false;
+    }
     const table = deps.rules().permissions.find((each) => each.name === name)?.table;
     if (table === undefined) return false;
     const filter = await filterOf(name, userId, access);
     return filter.kind === "none" ? false : deps.rowInScope(table, options.id, filter);
   }
 
-  /** Like `can`, but throws: 403 without the permission, 404 for a row out of reach (it is not confirmed to exist). */
+  /** Whether the person holds the permission over at least some rows: for a menu or a button, never to allow an action. */
+  async function canSome(name: string, person: Person) {
+    return (await filterOf(name, idOf(person), await accessOf(name, idOf(person)))).kind !== "none";
+  }
+
+  /**
+   * Like `can`, but throws: 403 without the permission (or without the `id` a limited grant needs,
+   * with a sentence that says so), 404 for a row out of reach (not confirmed to exist).
+   */
   async function assertCan(name: string, person: Person, options: { id?: string } = {}) {
     const userId = idOf(person);
     const access = await accessOf(name, userId);
     if (access.kind === "none") throw new PermissionRefused(403, `This needs the permission ${name}`);
+    if (access.kind === "scoped" && options.id === undefined) {
+      throw new PermissionRefused(403, `${name} is limited to some rows: pass the id of the row`);
+    }
     if (!(await can(name, person, options))) throw new PermissionRefused(404, "Not found");
   }
 
@@ -81,6 +98,6 @@ export function createNamedPermissions(deps: NamedDeps) {
     return filterOf(name, userId, await accessOf(name, userId));
   }
 
-  return { can, assertCan, scopeFor };
+  return { can, canSome, assertCan, scopeFor };
 }
 export type NamedPermissions = ReturnType<typeof createNamedPermissions>;

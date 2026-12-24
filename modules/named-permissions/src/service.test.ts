@@ -9,6 +9,8 @@ import "../../../scripts/provider-stubs.ts";
 const { PermissionRefused } = await import("./errors.ts");
 const { createNamedPermissions } = await import("./service.ts");
 
+console.warn = () => {};
+
 
 const rules: NamedRules = {
   version: 1,
@@ -53,7 +55,7 @@ function make(withScope = true) {
   });
 }
 
-test("can: the permission alone, without a row", async () => {
+test("can: a permission with no limit needs no row", async () => {
   const { can } = make();
   assert.equal(await can("invoices.export", "ada"), true);
   assert.equal(await can("invoices.export", { id: "bob" }), false);
@@ -135,4 +137,23 @@ test("an error reading the role is not an answer: it propagates, nothing is allo
     rowInScope: async () => true,
   });
   await assert.rejects(can("invoices.export", "ada"), /db down/);
+});
+
+test("a limited grant refuses can() without an id: a forgotten id never opens any row", async () => {
+  const { can, assertCan } = make();
+  assert.equal(await can("orders.cancel", "ada"), false);
+  assert.equal(asked.length, 0);
+  await assert.rejects(
+    assertCan("orders.cancel", "ada"),
+    (e) => e instanceof PermissionRefused && e.status === 403 && /pass the id/.test(e.message),
+  );
+});
+
+test("canSome says whether the permission is held over some rows, for a menu", async () => {
+  const { canSome } = make();
+  assert.equal(await canSome("orders.cancel", "ada"), true);
+  assert.equal(await canSome("orders.cancel", "bob"), true);
+  assert.equal(await canSome("orders.cancel", "nobody"), false);
+  assert.equal(await canSome("orders.destroy", "root"), false);
+  assert.equal(await canSome("orders.cancel", "root"), true);
 });
