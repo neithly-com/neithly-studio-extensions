@@ -1,0 +1,32 @@
+{
+  "plan": 1,
+  "settings": {},
+  "operations": [
+    {
+      "op": "files",
+      "paths": [
+        "data/named-permissions.json",
+        "src/check.ts",
+        "src/context.ts",
+        "src/decide.ts",
+        "src/errors.ts",
+        "src/from-services.ts",
+        "src/require-check.ts",
+        "src/requires.ts",
+        "src/rules.ts",
+        "src/scope.ts",
+        "src/service.ts"
+      ]
+    },
+    {
+      "op": "node",
+      "file": "src/check-permission.node.ts",
+      "category": "auth"
+    },
+    {
+      "op": "hook",
+      "at": "nestjs.imports@1",
+      "file": "src/named-permissions.hook.ts"
+    }
+  ]
+}

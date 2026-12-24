@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+
+import "../../../scripts/provider-stubs.ts";
+
+const dir = mkdtempSync(join(tmpdir(), "named-permissions-"));
+const file = join(dir, "named-permissions.json");
+writeFileSync(
+  file,
+  JSON.stringify({
+    version: 1,
+    permissions: [
+      { id: "p1", name: "orders.cancel", table: "orders" },
+      { id: "p2", name: "invoices.export" },
+    ],
+    roles: { r_manager: { p2: { allow: true }, p1: { allow: true, scope: "own" } } },
+    profiles: {},
+  }),
+);
+process.env.NAMED_PERMISSIONS_FILE = file;
+
+const node = (await import("./check-permission.node.ts")).default as unknown as {
+  run: (input: Record<string, unknown>, context: { services: Record<string, unknown> }) => Promise<unknown>;
+};
+
+const queries: unknown[] = [];
+const services = (rows: unknown[]) => ({
+  db: { execute: async (query: unknown) => (queries.push(query), { rows }) },
+  permissions: {
+    roleRefOf: async (id: string) => (id === "ada" ? { id: "r_manager", bypass: false } : null),
+  },
+});
+
+test("the block answers whether the person holds the permission", async () => {
+  const context = { services: services([]) };
+  assert.deepEqual(await node.run({ user: "ada", permission: "invoices.export" }, context), { allowed: true });
+  assert.deepEqual(await node.run({ user: "bob", permission: "invoices.export" }, context), { allowed: false });
+});
+
+test("an unknown permission answers no", async () => {
+  const context = { services: services([]) };
+  assert.deepEqual(await node.run({ user: "ada", permission: "orders.destroy" }, context), { allowed: false });
+});
+
+test("with required on, a person without it stops the run with a 403", async () => {
+  const context = { services: services([]) };
+  await assert.rejects(
+    node.run({ user: "bob", permission: "invoices.export", required: true }, context),
+    (error: Error & { status?: number }) => error.status === 403,
+  );
+  assert.deepEqual(await node.run({ user: "ada", permission: "invoices.export", required: true }, context), {
+    allowed: true,
+  });
+});
+
+test("a scoped permission with no Scope installed refuses, and reads no row", async () => {
+  queries.length = 0;
+  const context = { services: services([{ one: 1 }]) };
+  assert.deepEqual(await node.run({ user: "ada", permission: "orders.cancel", id: "o1" }, context), {
+    allowed: false,
+  });
+  assert.equal(queries.length, 0);
+});
+
+test("with Scope, the row is read once by its key", async () => {
+  queries.length = 0;
+  const context = {
+    services: {
+      ...services([{ one: 1 }]),
+      scope: { filterFor: ({ userId }: { userId: string }) => ({ kind: "own", column: "owner_id", userId }) },
+    },
+  };
+  assert.deepEqual(await node.run({ user: "ada", permission: "orders.cancel", id: "o1" }, context), {
+    allowed: true,
+  });
+  assert.equal(queries.length, 1);
+});
