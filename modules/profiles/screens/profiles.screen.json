@@ -8,13 +8,6 @@
   "rank": 60,
   "body": [
     {
-      "type": "heading",
-      "text": {
-        "key": "page.heading"
-      },
-      "level": 1
-    },
-    {
       "type": "text",
       "text": {
         "key": "page.intro"

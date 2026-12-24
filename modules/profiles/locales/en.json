@@ -18,16 +18,15 @@
   },
   "page": {
     "title": "Profiles",
-    "heading": "Profiles",
     "intro": "A person has one role and may have several profiles. A profile gives and takes away the profiles under it.",
-    "rule": "The role wins on a table and an action. When the role says nothing, the rights of the profiles add up."
+    "rule": "The role wins on a table and an action. When the role says nothing, the rights of the profiles add up. A profile with no role ticked in \"Available for\" is open to every role."
   },
   "profile": {
     "add": "Add a profile",
     "name": "Name",
     "autoGive": "Can be given automatically",
-    "availableFor": "Available for roles (none ticked: every role)",
-    "givenByRoles": "Given by roles",
+    "availableFor": "Available for",
+    "givenByRoles": "Given by",
     "remove": "Remove",
     "removeTitle": "Remove this profile?",
     "removeBody": "Its rights are removed and the profiles under it move up one place. People who held it lose its rights: the role decides again, and nothing opens.",
