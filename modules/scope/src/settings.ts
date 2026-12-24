@@ -1,6 +1,6 @@
 import { MAX_LEVELS } from "./groups";
 import { isIdentifier } from "./identifier";
-import type { Action, ProtectedTable, Rule, RuleScope } from "./resolve";
+import type { Action, Holder, ProtectedTable, Rule, RuleScope } from "./resolve";
 
 /**
  * `data/scope.json`: the rules of Scope, a file of the project like those of the core, so that they go
@@ -24,6 +24,11 @@ export type ScopeSettings = {
   /** By role name, then table: the scope of the line (`row`) and of each action. */
   rules: Record<string, Record<string, Partial<Record<"row" | Action, { scope: RuleScope; levels?: number }>>>>;
 };
+
+type RulesByHolder = Record<
+  string,
+  Record<string, Partial<Record<"row" | Action, { scope: RuleScope; levels?: number }>>>
+>;
 
 export const NO_GROUPS: GroupSettings = {
   source: "none",
@@ -61,7 +66,11 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
  * when the core's file is at hand, adds a line for a rule of a role that does not exist. Used before
  * a screen writes the file, by the check of the project, and at start (a bad file refuses to start).
  */
-export function settingsProblems(doc: unknown, roleIds?: readonly string[]): string[] {
+export function settingsProblems(
+  doc: unknown,
+  roleIds?: readonly string[],
+  profileIds?: readonly string[],
+): string[] {
   if (!isObject(doc)) return ["The document is not an object"];
   const problems: string[] = [];
   if (doc["version"] !== 1) problems.push("version: must be 1");
@@ -96,38 +105,43 @@ export function settingsProblems(doc: unknown, roleIds?: readonly string[]): str
       tableColumns[name] = { ownerColumn: isIdentifier(owner) ? owner : null, groupColumn: isIdentifier(group) ? group : null };
     }
   }
-  const rules = doc["rules"];
-  if (!isObject(rules)) problems.push("rules: missing");
-  else {
-    for (const [role, byTable] of Object.entries(rules)) {
-      if (roleIds !== undefined && !roleIds.includes(role)) problems.push(`rules.${role}: no such role id`);
+  const checkRules = (name: "rules" | "profileRules", known: readonly string[] | undefined, what: string) => {
+    const rules = doc[name];
+    if (!isObject(rules)) {
+      // Older files have no profileRules: none is no rule, which is closed.
+      if (name === "rules" || rules !== undefined) problems.push(`${name}: missing`);
+      return;
+    }
+    for (const [holder, byTable] of Object.entries(rules)) {
+      if (known !== undefined && !known.includes(holder)) problems.push(`${name}.${holder}: no such ${what} id`);
       if (!isObject(byTable)) {
-        problems.push(`rules.${role}: an object by table`);
+        problems.push(`${name}.${holder}: an object by table`);
         continue;
       }
       for (const [table, byAction] of Object.entries(byTable)) {
         const columns = tableColumns[table];
-        if (columns === undefined) problems.push(`rules.${role}.${table}: the table is not in "tables"`);
+        if (columns === undefined) problems.push(`${name}.${holder}.${table}: the table is not in "tables"`);
         if (!isObject(byAction)) {
-          problems.push(`rules.${role}.${table}: an object by action`);
+          problems.push(`${name}.${holder}.${table}: an object by action`);
           continue;
         }
         for (const [action, one] of Object.entries(byAction)) {
-          const where = `rules.${role}.${table}.${action}`;
+          const where = `${name}.${holder}.${table}.${action}`;
           if (!isObject(one)) {
             problems.push(`${where}: an object with a scope`);
             continue;
           }
-          const levels = one["levels"] ?? 0;
           const refusal = checkRule(
-            { action: action as Rule["action"], scope: one["scope"] as RuleScope, levels: levels as number },
+            { action: action as Rule["action"], scope: one["scope"] as RuleScope, levels: (one["levels"] ?? 0) as number },
             { groupsOn, ownerColumn: columns?.ownerColumn ?? null, groupColumn: columns?.groupColumn ?? null },
           );
           if (refusal !== null) problems.push(`${where}: ${refusal}`);
         }
       }
     }
-  }
+  };
+  checkRules("rules", roleIds, "role");
+  checkRules("profileRules", profileIds, "profile");
   return problems;
 }
 
@@ -141,12 +155,13 @@ export function parseSettings(source: string): ScopeSettings {
   }
   const problems = settingsProblems(doc);
   if (problems.length > 0) throw new Error(`data/scope.json is not valid: ${problems.join("; ")}`);
-  return doc as ScopeSettings;
+  const settings = doc as ScopeSettings;
+  return { ...settings, profileRules: settings.profileRules ?? {} };
 }
 
 /** The rules of a role on a table, as the resolver reads them. */
-export function rulesOf(settings: ScopeSettings, roleId: string, table: string): Rule[] {
-  const byAction = settings.rules[roleId]?.[table] ?? {};
+export function rulesOf(settings: ScopeSettings, who: Holder, table: string): Rule[] {
+  const byAction = (who.kind === "role" ? settings.rules : settings.profileRules)[who.id]?.[table] ?? {};
   return Object.entries(byAction).map(([action, one]) => ({
     action: action as Rule["action"],
     scope: one.scope,

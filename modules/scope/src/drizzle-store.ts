@@ -11,7 +11,7 @@ import { scopeUserGroups } from "./user-groups.table";
 /** The rules come from `data/scope.json`, read once at start; the groups and their members from the database. */
 export const drizzleStore = (db: Db, settings: ScopeSettings): ScopeStore => ({
   protectedTable: (tableName) => settings.tables[tableName] ?? null,
-  rulesOf: (roleId, tableName) => rulesOf(settings, roleId, tableName),
+  rulesOf: (who, tableName) => rulesOf(settings, who, tableName),
 
   async visibleGroups(userId, levels) {
     const { groups } = settings;

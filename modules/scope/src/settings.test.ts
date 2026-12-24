@@ -43,11 +43,11 @@ const sound = () => ({
 test("a sound document has no problem, and its rules read back", () => {
   assert.deepEqual(settingsProblems(sound()), []);
   const settings = parseSettings(JSON.stringify(sound()));
-  assert.deepEqual(rulesOf(settings, "r_seller", "orders"), [
+  assert.deepEqual(rulesOf(settings, { kind: "role", id: "r_seller" }, "orders"), [
     { action: "row", scope: "own", levels: 0 },
     { action: "read", scope: "group", levels: 2 },
   ]);
-  assert.deepEqual(rulesOf(settings, "r_nobody", "orders"), []);
+  assert.deepEqual(rulesOf(settings, { kind: "role", id: "r_nobody" }, "orders"), []);
 });
 
 test("each fault of a document is named with its path", () => {
@@ -85,4 +85,20 @@ test("a file that is not valid refuses to be read: the application will not star
   assert.throws(() => parseSettings("{"), /not valid JSON/);
   assert.throws(() => parseSettings("[]"), /not an object/);
   assert.throws(() => parseSettings(JSON.stringify({ ...sound(), tables: 3 })), /tables: missing/);
+});
+
+test("profile rules are checked like role rules, apart, and an older file without them is read as none", () => {
+  const doc = sound() as Record<string, any>;
+  assert.deepEqual(settingsProblems(doc), []);
+  assert.deepEqual(parseSettings(JSON.stringify(doc)).profileRules, {});
+  doc.profileRules = { p_courier: { orders: { read: { scope: "group", levels: 9 } }, ghosts: { row: { scope: "all" } } } };
+  const lines = settingsProblems(doc, undefined, ["p_seller"]);
+  assert.ok(lines.some((line) => line.includes("profileRules.p_courier.orders.read: levels")));
+  assert.ok(lines.some((line) => line.includes("profileRules.p_courier.ghosts: the table is not in")));
+  assert.ok(lines.some((line) => line.includes("profileRules.p_courier: no such profile id")));
+  const good = sound() as Record<string, any>;
+  good.profileRules = { p_courier: { orders: { row: { scope: "own" } } } };
+  assert.deepEqual(rulesOf(parseSettings(JSON.stringify(good)), { kind: "profile", id: "p_courier" }, "orders"), [
+    { action: "row", scope: "own", levels: 0 },
+  ]);
 });

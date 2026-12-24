@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { allowsRow, decide, type ProtectedTable, type Question, type Rule, type ScopeStore } from "./resolve.ts";
+import { allowsRow, decide, union, type ProtectedTable, type Question, type Rule, type ScopeStore } from "./resolve.ts";
 
 type World = {
   tables?: Record<string, ProtectedTable>;
@@ -15,7 +15,7 @@ function storeOf(world: World) {
   const asked: number[] = [];
   const store: ScopeStore = {
     protectedTable: (name) => world.tables?.[name] ?? null,
-    rulesOf: (role, table) => world.rules?.[`${role}:${table}`] ?? [],
+    rulesOf: (who, table) => world.rules?.[`${who.id}:${table}`] ?? [],
     visibleGroups: async (_, levels) => {
       asked.push(levels);
       return (world.groups?.[String(levels)] ?? []).map(String);
@@ -118,4 +118,46 @@ test("the rows to create or to change into must be inside the decision", () => {
   assert.equal(allowsRow(group, { team_id: null }), false);
   assert.equal(allowsRow({ kind: "none" }, { owner_id: "ada" }), false);
   assert.equal(allowsRow({ kind: "all" }, {}), true);
+});
+
+const profiles = (...profileIds: string[]) => ({ grantedBy: { by: "profiles", profileIds } }) as const;
+
+test("a right from a profile takes the scope the profile writes, never the role's", async () => {
+  const world = base([{ action: "row", scope: "all", levels: 0 }], {
+    rules: { "r_seller:orders": [{ action: "row", scope: "all", levels: 0 }], "p_courier:orders": [{ action: "row", scope: "own", levels: 0 }] },
+  });
+  assert.deepEqual(await decideFor(world), { kind: "all" });
+  assert.deepEqual(await decideFor(world, profiles("p_courier")), { kind: "own", column: "owner_id", userId: "ada" });
+});
+
+test("a profile with no rule for the table gives the right and no row: closed, never the role's scope", async () => {
+  const world = base([{ action: "row", scope: "all", levels: 0 }]);
+  assert.deepEqual(await decideFor(world, profiles("p_courier")), { kind: "none" });
+  assert.deepEqual(await decideFor(world, profiles()), { kind: "none" });
+});
+
+test("the scopes of several profiles add up, and all absorbs the rest", async () => {
+  const rules = {
+    "p_a:orders": [{ action: "row", scope: "own", levels: 0 }] as Rule[],
+    "p_b:orders": [{ action: "row", scope: "group", levels: 0 }] as Rule[],
+    "p_c:orders": [{ action: "row", scope: "all", levels: 0 }] as Rule[],
+  };
+  const world = base([], { rules, groups: { "0": ["lille"] } });
+  assert.deepEqual(await decideFor(world, profiles("p_a", "p_b")), {
+    kind: "any",
+    of: [
+      { kind: "own", column: "owner_id", userId: "ada" },
+      { kind: "group", column: "team_id", groups: ["lille"] },
+    ],
+  });
+  assert.deepEqual(await decideFor(world, profiles("p_a", "p_c")), { kind: "all" });
+  assert.deepEqual(await decideFor(world, profiles("p_a", "p_unknown")), { kind: "own", column: "owner_id", userId: "ada" });
+});
+
+test("union of nothing is nothing, and the rows to write must fit one of the scopes", () => {
+  assert.deepEqual(union([]), { kind: "none" });
+  const any = { kind: "any", of: [{ kind: "own", column: "owner_id", userId: "ada" }, { kind: "group", column: "team_id", groups: ["a"] }] } as const;
+  assert.equal(allowsRow(any, { owner_id: "ada", team_id: "z" }), true);
+  assert.equal(allowsRow(any, { owner_id: "bob", team_id: "a" }), true);
+  assert.equal(allowsRow(any, { owner_id: "bob", team_id: "z" }), false);
 });

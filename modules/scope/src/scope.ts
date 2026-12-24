@@ -1,4 +1,4 @@
-import { and, eq, inArray, getTableColumns, getTableName, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, or, getTableColumns, getTableName, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 
 import type { Db } from "./context";
@@ -24,6 +24,8 @@ export function conditionOf(table: AnyPgTable, decision: Decision): SQL {
       return eq(columnOf(table, decision.column), decision.userId);
     case "group":
       return inArray(columnOf(table, decision.column), [...decision.groups]);
+    case "any":
+      return or(...decision.of.map((one) => conditionOf(table, one)))!;
   }
 }
 

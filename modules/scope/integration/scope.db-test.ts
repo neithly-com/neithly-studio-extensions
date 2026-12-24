@@ -17,6 +17,7 @@ import { groupAdmin, TreeRefused } from "../src/group-admin.ts";
 import { missingIndexes } from "../src/index-check.ts";
 import type { Action, Question } from "../src/resolve.ts";
 import { conditionOf, resolverFor, rowInDecision, valuesInDecision } from "../src/scope.ts";
+import { decide as decideRight, type RoleVerdict } from "../../profiles/src/decide.ts";
 import { parseSettings, settingsProblems } from "../src/settings.ts";
 
 const orders = snakeCase.table("orders", {
@@ -327,4 +328,92 @@ test("a big table with no index on its scope column is reported, one with an ind
   assert.deepEqual(await missingIndexes(db as never, settings, 1000), []);
   // Small tables are not asked for one.
   assert.deepEqual(await missingIndexes(db as never, settings), []);
+});
+
+// ----- Scope with Profiles: a profile grants, the role wins, then the scope filters the rows -----
+
+/**
+ * What the core does with the two extensions: the role's verdict for (table, action) if it writes one,
+ * else the profiles' grants (`decide` of Profiles); then Scope says which rows, from the role's rules
+ * when the role granted, from the rules of the granting profiles when profiles did.
+ */
+const verdicts: Record<string, Record<string, RoleVerdict>> = {
+  r_clerk: { "orders:read": undefined, "orders:update": undefined, "orders:delete": "deny" },
+  r_sales: { "orders:read": "allow", "orders:update": "allow" },
+};
+const grants: Record<string, Record<string, boolean>> = {
+  p_seller: { "orders:read": true, "orders:update": false },
+  p_courier: { "orders:read": true, "orders:update": true },
+  p_bare: { "orders:read": true },
+};
+async function rowsOf(user: string, role: string, profileIds: string[], action: Action) {
+  const key = `orders:${action}`;
+  const verdict = verdicts[role]?.[key];
+  const granting = profileIds.filter((id) => grants[id]?.[key] === true);
+  if (!decideRight(verdict, profileIds.map((id) => grants[id]?.[key] === true))) return "refused" as const;
+  const grantedBy = verdict !== undefined ? ({ by: "role" } as const) : ({ by: "profiles", profileIds: granting } as const);
+  const decision = await resolve({ userId: user, roleId: role, table: "orders", action, bypass: false, grantedBy });
+  return titlesOf(conditionOf(orders, decision));
+}
+const withProfiles = () => {
+  const doc = settingsDoc();
+  doc.rules.r_clerk = { orders: { row: { scope: "all" } } }; // would open everything if it leaked to profiles
+  doc.rules.r_sales = { orders: { row: { scope: "own" } } };
+  doc.profileRules = {
+    p_seller: { orders: { row: { scope: "own" } } },
+    p_courier: { orders: { row: { scope: "group", levels: 0 } } },
+    p_bare: {},
+  };
+  use(doc);
+};
+
+test("with profiles: the role does not decide, so the profiles do, and the rows are those of THEIR scopes", async () => {
+  withProfiles();
+  try {
+    await db.insert(scopeUserGroups).values({ userId: "pat", groupId: "lille" });
+    // pat is a Clerk (the role writes nothing on read) with the Seller (own) and Courier (group) profiles.
+    // Owner "pat" has no row: only the group of pat adds rows, and the clerk's `all` never leaks in.
+    assert.deepEqual(await rowsOf("pat", "r_clerk", ["p_seller", "p_courier"], "read"), ["ada-lille", "bob-lille"]);
+    await db.insert(orders).values({ title: "pat-own", ownerId: "pat", teamId: "south" });
+    assert.deepEqual(await rowsOf("pat", "r_clerk", ["p_seller", "p_courier"], "read"), ["ada-lille", "bob-lille", "pat-own"]);
+    // Only the Courier grants update, so only its scope (the group) applies: pat-own is not updatable.
+    assert.deepEqual(await rowsOf("pat", "r_clerk", ["p_seller", "p_courier"], "update"), ["ada-lille", "bob-lille"]);
+    await db.delete(orders).where(eq(orders.title, "pat-own"));
+  } finally {
+    await db.delete(scopeUserGroups).where(eq(scopeUserGroups.userId, "pat"));
+    use(settingsDoc());
+  }
+});
+
+test("with profiles: the role wins even when a profile is wider, and a deny stays a deny", async () => {
+  withProfiles();
+  try {
+    await db.insert(scopeUserGroups).values({ userId: "pat", groupId: "lille" });
+    // The Sales role allows read: its scope (own) applies, the Courier's group scope is not read at all.
+    assert.deepEqual(await rowsOf("pat", "r_sales", ["p_courier"], "read"), []);
+    await db.insert(orders).values({ title: "pat-own", ownerId: "pat", teamId: "south" });
+    assert.deepEqual(await rowsOf("pat", "r_sales", ["p_courier"], "read"), ["pat-own"]);
+    // The role denies delete: no profile can open it.
+    assert.equal(await rowsOf("pat", "r_clerk", ["p_courier"], "delete"), "refused");
+    await db.delete(orders).where(eq(orders.title, "pat-own"));
+  } finally {
+    await db.delete(scopeUserGroups).where(eq(scopeUserGroups.userId, "pat"));
+    use(settingsDoc());
+  }
+});
+
+test("with profiles: a profile with no scope rule grants the right and no row; no profile, no row", async () => {
+  withProfiles();
+  try {
+    assert.deepEqual(await rowsOf("pat", "r_clerk", ["p_bare"], "read"), []);
+    assert.equal(await rowsOf("pat", "r_clerk", [], "read"), "refused");
+    // Taking the profile away only closes: the rows of the other profile remain, nothing is added.
+    await db.insert(scopeUserGroups).values({ userId: "pat", groupId: "lille" });
+    const both = await rowsOf("pat", "r_clerk", ["p_courier", "p_bare"], "read");
+    const one = await rowsOf("pat", "r_clerk", ["p_courier"], "read");
+    assert.deepEqual(both, one);
+  } finally {
+    await db.delete(scopeUserGroups).where(eq(scopeUserGroups.userId, "pat"));
+    use(settingsDoc());
+  }
 });

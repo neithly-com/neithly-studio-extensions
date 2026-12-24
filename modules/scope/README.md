@@ -18,6 +18,7 @@ their tree and their members (`scope_groups`, `scope_group_paths`, `scope_user_g
   "version": 1,
   "groups": { "source": "table", "peopleTable": null, "peopleIdColumn": null, "peopleGroupColumn": null, "hierarchical": true },
   "tables": { "orders": { "ownerColumn": "owner_id", "groupColumn": "team_id" } },
+  "profileRules": { "p_courier": { "orders": { "row": { "scope": "group" } } } },
   "rules": {
     "r_manager": { "orders": { "row": { "scope": "group", "levels": 1 }, "read": { "scope": "all" } } },
     "r_seller": { "orders": { "row": { "scope": "own" } } }
@@ -42,6 +43,20 @@ with its path; the screens call it before they write the file. A person with no 
 rule, has no row. The core works out whether the person is an Admin and whether "Admin passes over" is on,
 and hands Scope `bypass`: Scope never reads the roles itself.
 
+## With Profiles
+
+A person has one role and may have several profiles (ADR 0092). The role wins: when it writes a verdict for
+the table and the action, its scope is the one. When it writes none, the profiles decide, and the scope of
+the right is the one **the profiles write** (`profileRules`, by profile id, in the same file), never the
+role's. Rules to keep nothing from opening by surprise:
+
+- a profile with no rule for the table grants the right and **no row**: closed, like a role with none;
+- the scopes of several profiles **add up** (their rows are those of any of them; `all` absorbs the rest),
+  as their rights do, so taking a profile away can only close;
+- only the profiles whose grant counted are asked: a profile that grants nothing for this action adds nothing.
+
+The core passes `grantedBy: { by: "role" }` or `{ by: "profiles", profileIds }` with the question.
+
 ## Where the groups come from
 
 `groups.source` in the file: no group (and "group" is not offered); a **column of the table of the
@@ -56,7 +71,7 @@ n±x is one indexed read.
 The core exports the three functions an application calls, the same with or without Scope, all
 asynchronous: `scoped(table, user, action = "read")`, `inScope(table, user, action, id)` and
 `canWrite(table, user, action, values)`. Scope fills the hook `permissions.scope@1` with
-`resolverFor(db, settings)`: `resolve({ userId, roleId, table, action, bypass })` gives `all`, `none`,
+`resolverFor(db, settings)`: `resolve({ userId, roleId, table, action, bypass, grantedBy })` gives `all`, `none`,
 `own(column, userId)` or `group(column, groups)`. `conditionOf`, `rowInDecision` and `valuesInDecision`
 turn that answer into the condition of a query, the check of one row and the check of the values of a
 write: the core builds its functions with them.
