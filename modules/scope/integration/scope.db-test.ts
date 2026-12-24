@@ -4,24 +4,20 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, getTableName, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { pgTable, snakeCase, text, uuid } from "drizzle-orm/pg-core";
+import { snakeCase, text, uuid } from "drizzle-orm/pg-core";
 import { pushSchema } from "drizzle-kit/api-postgres";
 import pg from "pg";
 
-import { permissionsRoles } from "../../permissions/src/roles.table.ts";
-import { permissionsUserRoles } from "../../permissions/src/user-roles.table.ts";
-import { scopeConfig } from "../src/config.table.ts";
 import { scopeGroupPaths } from "../src/group-paths.table.ts";
 import { scopeGroups } from "../src/groups.table.ts";
-import { scopeRules } from "../src/rules.table.ts";
-import { scopeTables } from "../src/tables-protected.table.ts";
 import { scopeUserGroups } from "../src/user-groups.table.ts";
 import { groupAdmin, TreeRefused } from "../src/group-admin.ts";
 import { missingIndexes } from "../src/index-check.ts";
-import { RuleRefused, rulesAdmin } from "../src/rules-admin.ts";
-import { scopeFor } from "../src/scope.ts";
+import type { Action, Question } from "../src/resolve.ts";
+import { conditionOf, resolverFor, rowInDecision, valuesInDecision } from "../src/scope.ts";
+import { parseSettings, settingsProblems } from "../src/settings.ts";
 
 const orders = snakeCase.table("orders", {
   id: uuid().primaryKey().defaultRandom(),
@@ -40,9 +36,6 @@ const pool = new pg.Pool({ connectionString: withDatabase(url, databaseName), ma
 // An idle connection cut by the drop of the database at the end is not an error of a test.
 pool.on("error", () => {});
 const db = drizzle({ client: pool });
-const scope = scopeFor(db as never);
-const groups = groupAdmin(db as never);
-const rules = rulesAdmin(db as never);
 
 function withDatabase(connection: string, name: string) {
   const parsed = new URL(connection);
@@ -50,31 +43,58 @@ function withDatabase(connection: string, name: string) {
   return parsed.toString();
 }
 
-const ids: Record<string, string> = {};
+/** The roles of the people, by the id of the file of the core: the core gives this and the bypass. */
+const roleOf: Record<string, string | null> = {
+  ada: "r_seller", bob: "r_seller", cat: "r_manager", dan: "r_supervisor", eve: "r_nothing", root: "r_admin", hal: "r_seller", gil: "r_nothing", fay: "r_seller", stranger: null,
+};
+const settingsDoc = (): Record<string, any> => ({
+  version: 1,
+  groups: { source: "table", peopleTable: null, peopleIdColumn: null, peopleGroupColumn: null, hierarchical: true },
+  tables: { orders: { ownerColumn: "owner_id", groupColumn: "team_id" } },
+  rules: {
+    r_seller: { orders: { row: { scope: "own" } } },
+    // The Manager reads the whole table but changes only what is in the group, with a level below.
+    r_manager: { orders: { row: { scope: "group", levels: 1 }, read: { scope: "all" } } },
+    r_supervisor: { orders: { row: { scope: "group", levels: -1 } } },
+    r_nothing: {},
+  },
+});
+let settings = parseSettings(JSON.stringify(settingsDoc()));
+let adminBypass = true;
+let resolve = resolverFor(db as never, settings);
+const use = (doc: Record<string, any>) => {
+  settings = parseSettings(JSON.stringify(doc));
+  resolve = resolverFor(db as never, settings);
+};
+const question = (user: string, table: string, action: Action): Question => ({
+  userId: user,
+  roleId: roleOf[user] ?? null,
+  table,
+  action,
+  bypass: adminBypass && roleOf[user] === "r_admin",
+});
+/** What the core builds over the answer of the hook: the same three functions, asynchronous. */
+const scope = {
+  scoped: async (table: any, user: { id: string }, action: Action = "read") =>
+    conditionOf(table, await resolve(question(user.id, getTableName(table), action))),
+  scopeOf: async (table: any, user: { id: string }, action: Action = "read") =>
+    (await resolve(question(user.id, getTableName(table), action))).kind,
+  inScope: async (table: any, user: { id: string }, action: Action, id: string) =>
+    rowInDecision(db as never, table, await resolve(question(user.id, getTableName(table), action)), id),
+  canWrite: async (table: any, user: { id: string }, action: "create" | "update", values: Record<string, unknown>) =>
+    valuesInDecision(table, await resolve(question(user.id, getTableName(table), action)), action, values),
+};
+const groups = groupAdmin(db as never);
 const titlesOf = async (where: ReturnType<typeof sql>) =>
   (await db.select({ title: orders.title }).from(orders).where(where).orderBy(orders.title)).map((r) => r.title);
 
 before(async () => {
   await admin.query(`create database ${databaseName}`);
-  const schema = { permissionsRoles, permissionsUserRoles, scopeConfig, scopeGroups, scopeGroupPaths, scopeUserGroups, scopeRules, scopeTables, orders, people };
+  const schema = { scopeGroups, scopeGroupPaths, scopeUserGroups, orders, people };
   const { apply } = await pushSchema(schema, db as never);
   await apply();
-  const roles = await db
-    .insert(permissionsRoles)
-    .values([
-      { name: "Admin", system: true },
-      { name: "Seller" },
-      { name: "Manager" },
-      { name: "Supervisor" },
-      { name: "Nothing" },
-    ])
-    .returning();
-  for (const role of roles) ids[role.name] = role.id;
-  const roleOf = { ada: "Seller", bob: "Seller", cat: "Manager", dan: "Supervisor", eve: "Nothing", root: "Admin" };
-  await db.insert(permissionsUserRoles).values(Object.entries(roleOf).map(([userId, name]) => ({ userId, roleId: ids[name]! })));
 
   // Direction > North > Lille, Paris; Lille > Sales.
-  await db.insert(scopeConfig).values({ groupSource: "table", hierarchical: true });
   await groups.createGroup("dir", "Direction");
   await groups.createGroup("north", "North", "dir");
   await groups.createGroup("lille", "Lille", "north");
@@ -88,13 +108,6 @@ before(async () => {
     { userId: "dan", groupId: "lille" },
     { userId: "dan", groupId: "south" }, // several groups for one person
   ]);
-
-  await rules.protectTable("orders", "owner_id", "team_id");
-  await rules.saveRule(ids["Seller"]!, "orders", { action: "row", scope: "own", levels: 0 });
-  // The Manager sees the whole table but changes only what is in the group, with its sub-groups.
-  await rules.saveRule(ids["Manager"]!, "orders", { action: "row", scope: "group", levels: 1 });
-  await rules.saveRule(ids["Manager"]!, "orders", { action: "read", scope: "all", levels: 0 });
-  await rules.saveRule(ids["Supervisor"]!, "orders", { action: "row", scope: "group", levels: -1 });
 
   await db.insert(orders).values([
     { title: "ada-lille", ownerId: "ada", teamId: "lille" },
@@ -204,12 +217,35 @@ test("a table that is not protected is not narrowed; an Admin passes over the ru
   assert.equal(await scope.scopeOf(orders, { id: "root" }, "delete"), "all");
 });
 
-test("a rule that cannot work is refused when saved", async () => {
-  await assert.rejects(rules.saveRule(ids["Seller"]!, "orders", { action: "row", scope: "group", levels: 4 }), RuleRefused);
-  await assert.rejects(rules.saveRule(ids["Seller"]!, "invoices", { action: "row", scope: "all", levels: 0 }), RuleRefused);
-  await assert.rejects(rules.protectTable('orders"; drop table orders; --', null, null), RuleRefused);
-  const rows = await db.select().from(scopeRules).where(eq(scopeRules.roleId, ids["Seller"]!));
-  assert.equal(rows.length, 1);
+test("Admin passes over the rules with the option on; with it off it follows them like anyone", async () => {
+  assert.equal(await scope.scopeOf(orders, { id: "root" }, "update"), "all");
+  adminBypass = false;
+  try {
+    // The Admin has no rule of its own in the file: with no bypass it reaches no row, never more.
+    assert.deepEqual(await titlesOf(await scope.scoped(orders, { id: "root" }, "read")), []);
+    const doc = settingsDoc();
+    doc.rules.r_admin = { orders: { row: { scope: "own" } } };
+    use(doc);
+    assert.equal(await scope.scopeOf(orders, { id: "root" }, "update"), "own");
+  } finally {
+    adminBypass = true;
+    use(settingsDoc());
+  }
+  assert.equal(await scope.scopeOf(orders, { id: "root" }, "update"), "all");
+});
+
+test("a document that cannot work is refused: nothing starts on it, nothing is opened by it", async () => {
+  const doc = settingsDoc();
+  doc.rules.r_seller.orders.read = { scope: "group", levels: 4 };
+  doc.tables['orders"; drop table orders; --'] = { ownerColumn: "owner_id" };
+  assert.ok(settingsProblems(doc).length >= 2);
+  assert.throws(() => parseSettings(JSON.stringify(doc)), /not valid/);
+  // The application keeps no earlier answer: a role the file no longer names has no row.
+  const gone = settingsDoc();
+  delete gone.rules.r_seller;
+  use(gone);
+  assert.deepEqual(await titlesOf(await scope.scoped(orders, { id: "ada" })), []);
+  use(settingsDoc());
 });
 
 test("moving a group changes who sees what, at once", async () => {
@@ -234,8 +270,9 @@ test("the tree refuses a cycle and a tree that is too tall, and keeps what it ha
   );
   // A person at the root still sees n+3 and no more, however tall the tree below.
   await db.insert(scopeUserGroups).values({ userId: "hal", groupId: "dir" });
-  await db.insert(permissionsUserRoles).values({ userId: "hal", roleId: ids["Seller"]! });
-  await rules.saveRule(ids["Seller"]!, "orders", { action: "read", scope: "group", levels: 3 });
+  const wide = settingsDoc();
+  wide.rules.r_seller.orders.read = { scope: "group", levels: 3 };
+  use(wide);
   await db.insert(orders).values([
     { title: "d-sales", ownerId: "q", teamId: "sales" },
     { title: "d-deep4", ownerId: "q", teamId: "deep4" },
@@ -243,7 +280,7 @@ test("the tree refuses a cycle and a tree that is too tall, and keeps what it ha
   const seen = await titlesOf(await scope.scoped(orders, { id: "hal" }));
   assert.ok(seen.includes("d-sales") && !seen.includes("d-deep4"));
   await db.delete(scopeUserGroups).where(eq(scopeUserGroups.userId, "hal"));
-  await rules.saveRule(ids["Seller"]!, "orders", { action: "read", scope: "own", levels: 0 });
+  use(settingsDoc());
   await db.delete(orders).where(sql`title in ('d-sales','d-deep4')`);
   await assert.rejects(groups.deleteGroup("north"), (e) => e instanceof TreeRefused && e.reason === "has-children");
   const [{ n }] = (await db.execute(sql`select count(*)::int as n from scope_group_paths`)).rows as { n: number }[];
@@ -260,18 +297,21 @@ test("two moves at once that would make a cycle together: one is refused", async
 });
 
 test("the groups can come from a column of the table of the people", async () => {
-  await db.insert(people).values([{ id: "fay", teamId: "lille" }]);
-  await db.insert(permissionsUserRoles).values({ userId: "fay", roleId: ids["Seller"]! });
-  await rules.saveRule(ids["Nothing"]!, "orders", { action: "row", scope: "group", levels: 0 });
-  await db.insert(permissionsUserRoles).values({ userId: "gil", roleId: ids["Nothing"]! });
-  await db.update(scopeConfig).set({ groupSource: "column", peopleTable: "employees", peopleIdColumn: "id", peopleGroupColumn: "team_id" });
-  await db.insert(people).values({ id: "gil", teamId: "paris" });
+  await db.insert(people).values([{ id: "gil", teamId: "paris" }]);
+  const doc = settingsDoc();
+  doc.groups = { source: "column", peopleTable: "employees", peopleIdColumn: "id", peopleGroupColumn: "team_id", hierarchical: true };
+  doc.rules.r_nothing = { orders: { row: { scope: "group", levels: 0 } } };
+  use(doc);
   assert.deepEqual(await titlesOf(await scope.scoped(orders, { id: "gil" })), ["bob-paris"]);
-  // A name that is not a plain identifier is never put in a query.
-  await db.update(scopeConfig).set({ peopleTable: 'employees"; drop table orders; --' });
+  // A name that is not a plain identifier never reaches a query: the document is refused, and a
+  // settings object built by hand is refused where it is used.
+  doc.groups.peopleTable = 'employees"; drop table orders; --';
+  assert.throws(() => parseSettings(JSON.stringify(doc)), /peopleTable/);
+  settings = doc as never;
+  resolve = resolverFor(db as never, settings);
   await assert.rejects(scope.scoped(orders, { id: "gil" }));
   assert.ok((await all()) > 0);
-  await db.update(scopeConfig).set({ groupSource: "table", peopleTable: null, peopleIdColumn: null, peopleGroupColumn: null });
+  use(settingsDoc());
 });
 
 test("a big table with no index on its scope column is reported, one with an index is not", async () => {
@@ -279,10 +319,12 @@ test("a big table with no index on its scope column is reported, one with an ind
   await db.execute(sql`insert into big (owner_id, team_id) select 'u' || (i % 500), 't' || (i % 50) from generate_series(1, 5000) i`);
   await db.execute(sql`create index on big (team_id, id)`);
   await db.execute(sql`analyze big`);
-  await rules.protectTable("big", "owner_id", "team_id");
-  assert.deepEqual(await missingIndexes(db as never, 1000), [{ tableName: "big", column: "owner_id", rows: 5000 }]);
+  const doc = settingsDoc();
+  doc.tables.big = { ownerColumn: "owner_id", groupColumn: "team_id" };
+  use(doc);
+  assert.deepEqual(await missingIndexes(db as never, settings, 1000), [{ tableName: "big", column: "owner_id", rows: 5000 }]);
   await db.execute(sql`create index on big (owner_id)`);
-  assert.deepEqual(await missingIndexes(db as never, 1000), []);
+  assert.deepEqual(await missingIndexes(db as never, settings, 1000), []);
   // Small tables are not asked for one.
-  assert.deepEqual(await missingIndexes(db as never), []);
+  assert.deepEqual(await missingIndexes(db as never, settings), []);
 });

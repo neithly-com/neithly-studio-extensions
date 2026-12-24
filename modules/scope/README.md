@@ -5,11 +5,31 @@ the permission extensions (ADR 0092 of `neithly-com/neithly-studio`) and needs t
 whose roles it reads. It never opens more than the core allows: a table that Scope protects is closed to
 a role with no rule on it, and removing Scope closes, never opens.
 
+## Where the rules live
+
+`data/scope.json` is a **file of the project**, like the one of the core: versioned with the code, it goes
+from Dev to Production by a merge. It is read at start; a file that is invalid or missing refuses to start the
+application, and nothing is ever opened by an error. Roles are keyed by their **stable id** in
+`data/permissions.json` (`r_7k2f`), so a renamed role loses no one. The database keeps only the groups,
+their tree and their members (`scope_groups`, `scope_group_paths`, `scope_user_groups`).
+
+```json
+{
+  "version": 1,
+  "groups": { "source": "table", "peopleTable": null, "peopleIdColumn": null, "peopleGroupColumn": null, "hierarchical": true },
+  "tables": { "orders": { "ownerColumn": "owner_id", "groupColumn": "team_id" } },
+  "rules": {
+    "r_manager": { "orders": { "row": { "scope": "group", "levels": 1 }, "read": { "scope": "all" } } },
+    "r_seller": { "orders": { "row": { "scope": "own" } } }
+  }
+}
+```
+
 ## How a rule reads
 
-A rule is made for a **role** on a **protected table**:
+A rule is made for a **role** on a **protected table** (one listed in `tables`):
 
-- the scope of the **line** (`row`): `all`, `group` or `own`;
+- the scope of the line (`row`): `all`, `group` or `own`;
 - optionally one scope per **action** (`read`, `create`, `update`, `delete`), which wins over the line.
   Without its own, an action takes the scope of the line. Nothing written is closed.
 - With `group`, the **levels** (at most 3): `0` is their own group (**n**), `+x` their group and the
@@ -17,36 +37,38 @@ A rule is made for a **role** on a **protected table**:
   (**n−x**).
 
 A protected table says whose a row is: an **owner column** (the id of the person) and/or a **group
-column**. A scope the table cannot say is refused when the rule is saved, and closed if it got there
-anyway. An Admin (a system role) passes over the rules. A person with no role has no row.
+column**. `settingsProblems` refuses a rule the table or the groups cannot carry out, and names each fault
+with its path; the screens call it before they write the file. A person with no role, or a role with no
+rule, has no row. The core works out whether the person is an Admin and whether "Admin passes over" is on,
+and hands Scope `bypass`: Scope never reads the roles itself.
 
 ## Where the groups come from
 
-`scope_config` says so, once: no group (and "group" is not offered); a **column of the table of the
+`groups.source` in the file: no group (and "group" is not offered); a **column of the table of the
 people** (`peopleTable`, `peopleIdColumn`, `peopleGroupColumn`); or **a table of groups**
-(`scope_user_groups`, several groups for a person). With the hierarchy on, a group may have a parent
-(`scope_groups.parent_id`): no cycle, at most 10 levels below a root (the rules still ask for n±x up to 3), checked in a transaction under a
-lock. The package keeps a table of paths (`scope_group_paths`), so that n±x is one indexed read.
+(`scope_user_groups`, several groups for a person). With `hierarchical`, a group may have a parent
+(`scope_groups.parent_id`): no cycle, at most 10 levels below a root (the rules still ask for n±x up to 3),
+checked in a transaction under a lock. The package keeps a table of paths (`scope_group_paths`), so that
+n±x is one indexed read.
 
 ## In code
 
+The core exports the three functions an application calls, the same with or without Scope, all
+asynchronous: `scoped(table, user, action = "read")`, `inScope(table, user, action, id)` and
+`canWrite(table, user, action, values)`. Scope fills the hook `permissions.scope@1` with
+`resolverFor(db, settings)`: `resolve({ userId, roleId, table, action, bypass })` gives `all`, `none`,
+`own(column, userId)` or `group(column, groups)`. `conditionOf`, `rowInDecision` and `valuesInDecision`
+turn that answer into the condition of a query, the check of one row and the check of the values of a
+write: the core builds its functions with them.
+
 ```ts
-import { scopeFor } from "./scope";
-
-const scope = scopeFor(db);
-const mine = await db.select().from(orders).where(await scope.scoped(orders, user)); // read
-await db.update(orders).set(patch).where(and(eq(orders.id, id), await scope.scoped(orders, user, "update")));
-if (!(await scope.inScope(orders, user, "delete", id))) throw new NotFoundException();
-if (!(await scope.canWrite(orders, user, "create", { ownerId: user.id, title }))) throw new ForbiddenException();
+await db.update(orders).set(patch).where(and(eq(orders.id, id), await scoped(orders, user, "update")));
 ```
-
-`scoped` is asynchronous (the groups of a person come from the database, once per call), unlike the
-`scoped` of the core. `scopeOf` says `all`, `group`, `own` or `none`.
 
 ## Speed
 
 Measured on PostgreSQL 16, 2 and 10 million rows (and, for a tree 10 levels deep of 2 047 groups and 20 481 paths on 2 million rows: the groups of a person in 0.05 to 0.07 ms, a page of 50 in 0.3 ms with an index, an exact count of 14 600 rows in 56 ms): with the scope column indexed a page costs under 7 ms;
-without an index "their own" takes 283 ms a page at 2 million rows. `missingIndexes(db)` lists the
+without an index "their own" takes 283 ms a page at 2 million rows. `missingIndexes(db, settings)` lists the
 protected tables of 100 000 rows or more whose scope column starts no index, for the check of the project.
 The groups are resolved once per request (0.08 ms) from the table of paths: never by a recursion at each
 call, which measured three times slower.
@@ -60,9 +82,10 @@ that a row out of scope is not read, not changed and not deleted.
 ## Screens
 
 `screens/scope.screen.json` (the page "Scope": where the groups come from and the hierarchy) with its
-texts by key in `locales/en.json` and `locales/fr.json` (ADR 0090). It writes the document
-`data/scope.json`. **Not wired yet:** the rules and the groups live in the tables above, and the
-vocabulary `ui@1` has no matrix or table editor, so the choice of a scope per role, table and action
-(the pastilles of the mockups) is not drawable yet. See the PR.
+texts by key in `locales/en.json` and `locales/fr.json` (ADR 0090). It writes the groups part of
+`data/scope.json`. The matrix cells (a scope per role, table and action, the pastilles of the mockups)
+wait for the matrix component of the screens format.
 
-Status: the data, the rules, the queries and the settings page. The flowchart blocks and the profiles' side come next.
+Status: the rules file, the resolver, the groups and their tree, the queries and the settings page. The
+hook is not wired yet (the core declares `permissions.scope@1`); the flowchart blocks and the profiles'
+side come next.

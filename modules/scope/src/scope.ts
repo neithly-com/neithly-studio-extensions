@@ -3,10 +3,8 @@ import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 
 import type { Db } from "./context";
 import { drizzleStore } from "./drizzle-store";
-import { type Action, allowsRow, type Decision, decide } from "./resolve";
-
-/** Who asks: the person, as the guard gives them (`CurrentUser`). */
-export type Person = { id: string };
+import { allowsRow, type Decision, decide, type Question } from "./resolve";
+import type { ScopeSettings } from "./settings";
 
 const columnOf = (table: AnyPgTable, name: string): AnyPgColumn => {
   const found = Object.values(getTableColumns(table)).find((column) => column.name === name);
@@ -30,60 +28,46 @@ export function conditionOf(table: AnyPgTable, decision: Decision): SQL {
 }
 
 /**
- * The functions of Scope, over the database of the application. `scoped` is asynchronous: the groups
- * of a person come from the database, once per call.
- *
- * ```ts
- * const scope = scopeFor(db);
- * const mine = await db.select().from(orders).where(await scope.scoped(orders, user));
- * await db.update(orders).set(patch).where(and(eq(orders.id, id), await scope.scoped(orders, user, "update")));
- * ```
+ * The hook `permissions.scope@1` the core asks (ADR 0092): what the person reaches of the table for
+ * this action. The core works out `bypass` and the role, and builds `scoped`, `inScope` and `canWrite`
+ * over the answer with the two helpers below.
  */
-export function scopeFor(db: Db) {
-  const store = drizzleStore(db);
-  const decision = (table: AnyPgTable, user: Person, action: Action) =>
-    decide(store, user.id, getTableName(table), action);
-  return {
-    /** All, the group, the person's own or nothing: what the person reaches of the table for this action. */
-    scopeOf: async (table: AnyPgTable, user: Person, action: Action = "read") =>
-      (await decision(table, user, action)).kind,
-    /** The condition to add to a query so that it touches only the rows in scope. */
-    scoped: async (table: AnyPgTable, user: Person, action: Action = "read") =>
-      conditionOf(table, await decision(table, user, action)),
-    /** Whether one row is in scope: one query by primary key, with the condition. */
-    inScope: async (table: AnyPgTable, user: Person, action: Action, id: string | number) => {
-      const found = await decision(table, user, action);
-      if (found.kind === "all") return true;
-      if (found.kind === "none") return false;
-      const key = Object.values(getTableColumns(table)).find((column) => column.primary);
-      if (key === undefined) throw new Error(`Scope: ${getTableName(table)} has no primary key`);
-      const [row] = await db
-        .select({ one: sql<number>`1` })
-        .from(table)
-        .where(and(eq(key, id), conditionOf(table, found)))
-        .limit(1);
-      return row !== undefined;
-    },
-    /**
-     * Whether a row to create, or the new values of one that changes, are inside the scope. The values
-     * are named as the columns of the table are in the code. An update that does not touch the column
-     * that says whose a row is leaves the row where it was, which the condition of the update already
-     * checked.
-     */
-    canWrite: async (
-      table: AnyPgTable,
-      user: Person,
-      action: "create" | "update",
-      values: Record<string, unknown>,
-    ) => {
-      const found = await decision(table, user, action);
-      if (found.kind === "all" || found.kind === "none") return found.kind === "all";
-      const byName: Record<string, unknown> = {};
-      for (const [key, column] of Object.entries(getTableColumns(table))) {
-        if (key in values) byName[column.name] = values[key];
-      }
-      if (action === "update" && !(found.column in byName)) return true;
-      return allowsRow(found, byName);
-    },
-  };
+export function resolverFor(db: Db, settings: ScopeSettings) {
+  const store = drizzleStore(db, settings);
+  return (question: Question) => decide(store, question);
+}
+
+/** Whether one row is in the decision: one query by primary key, with its condition. */
+export async function rowInDecision(db: Db, table: AnyPgTable, decision: Decision, id: string | number) {
+  if (decision.kind === "all") return true;
+  if (decision.kind === "none") return false;
+  const key = Object.values(getTableColumns(table)).find((column) => column.primary);
+  if (key === undefined) throw new Error(`Scope: ${getTableName(table)} has no primary key`);
+  const [row] = await db
+    .select({ one: sql<number>`1` })
+    .from(table)
+    .where(and(eq(key, id), conditionOf(table, decision)))
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * Whether the values of a row to create, or the new values of one that changes, are inside the
+ * decision. Values are named as the columns are in the code. An update that does not touch the
+ * column that says whose a row is leaves the row where it was, which the condition of the update
+ * already checked.
+ */
+export function valuesInDecision(
+  table: AnyPgTable,
+  decision: Decision,
+  action: "create" | "update",
+  values: Record<string, unknown>,
+): boolean {
+  if (decision.kind === "all" || decision.kind === "none") return decision.kind === "all";
+  const byName: Record<string, unknown> = {};
+  for (const [key, column] of Object.entries(getTableColumns(table))) {
+    if (key in values) byName[column.name] = values[key];
+  }
+  if (action === "update" && !(decision.column in byName)) return true;
+  return allowsRow(decision, byName);
 }

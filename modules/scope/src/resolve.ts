@@ -13,19 +13,26 @@ export type Rule = {
 };
 
 export type ProtectedTable = { ownerColumn: string | null; groupColumn: string | null };
-export type Role = { id: string; system: boolean };
 
-/** What the answer needs of the database. */
+/** What the answer needs of the settings file and of the database. */
 export interface ScopeStore {
   /** The protected table, or null when Scope does not protect it. */
-  protectedTable(tableName: string): Promise<ProtectedTable | null>;
-  /** The one role of the person, or null. */
-  roleOf(userId: string): Promise<Role | null>;
-  /** The rules of a role on a table. */
-  rulesOf(roleId: string, tableName: string): Promise<Rule[]>;
+  protectedTable(tableName: string): ProtectedTable | null;
+  /** The rules of a role, by its stable id (`r_7k2f`, the id of the file of the core), on a table. */
+  rulesOf(roleId: string, tableName: string): Rule[];
   /** The ids of the groups the person sees: their own and the levels asked, once for the request. */
   visibleGroups(userId: string, levels: number): Promise<string[]>;
 }
+
+/** Who asks, and what for. `bypass` is worked out by the Permissions core: an Admin, and the option on. */
+export type Question = {
+  userId: string;
+  /** The one role of the person, by its id in `data/permissions.json`; null when they have none. */
+  roleId: string | null;
+  table: string;
+  action: Action;
+  bypass: boolean;
+};
 
 /** Which rows of a table a person reaches for an action. Anything not said is `none`: closed. */
 export type Decision =
@@ -39,21 +46,15 @@ const NONE: Decision = { kind: "none" };
 /**
  * The scope of an action wins over the scope of the line; without one the action takes the line's.
  * A protected table with no rule for the role, no role, a scope the table cannot express (no owner
- * column, no group column) or no group to see: none. An Admin (a system role) passes over every
- * rule.
+ * column, no group column) or no group to see: none. `bypass` passes over every rule.
  */
-export async function decide(
-  store: ScopeStore,
-  userId: string,
-  tableName: string,
-  action: Action,
-): Promise<Decision> {
-  const table = await store.protectedTable(tableName);
+export async function decide(store: ScopeStore, question: Question): Promise<Decision> {
+  const { userId, roleId, table: tableName, action } = question;
+  const table = store.protectedTable(tableName);
   if (table === null) return { kind: "all" };
-  const role = await store.roleOf(userId);
-  if (role === null) return NONE;
-  if (role.system) return { kind: "all" };
-  const rules = await store.rulesOf(role.id, tableName);
+  if (question.bypass) return { kind: "all" };
+  if (roleId === null) return NONE;
+  const rules = store.rulesOf(roleId, tableName);
   const rule = rules.find((it) => it.action === action) ?? rules.find((it) => it.action === "row");
   if (rule === undefined) return NONE;
   if (rule.scope === "all") return { kind: "all" };

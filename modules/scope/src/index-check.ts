@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import type { Db } from "./context";
+import type { ScopeSettings } from "./settings";
 
 export type MissingIndex = { tableName: string; column: string; rows: number };
 
@@ -13,10 +14,18 @@ export const INDEX_FROM_ROWS = 100_000;
  * with). The check of the project turns each into a message. The rows are the estimate of the
  * database, which is what it plans with and costs nothing to read.
  */
-export async function missingIndexes(db: Db, fromRows = INDEX_FROM_ROWS): Promise<MissingIndex[]> {
+export async function missingIndexes(
+  db: Db,
+  settings: ScopeSettings,
+  fromRows = INDEX_FROM_ROWS,
+): Promise<MissingIndex[]> {
+  const protectedTables = Object.entries(settings.tables).map(
+    ([name, columns]) => sql`(${name}, ${columns.ownerColumn}, ${columns.groupColumn})`,
+  );
+  if (protectedTables.length === 0) return [];
   const result = await db.execute(sql`
     select t.table_name as "tableName", c.column_name as "column", cls.reltuples::bigint as rows
-    from scope_tables t
+    from (values ${sql.join(protectedTables, sql`, `)}) as t(table_name, owner_column, group_column)
     join pg_class cls on cls.relname = t.table_name and cls.relkind = 'r'
       and cls.relnamespace = (select oid from pg_namespace where nspname = current_schema())
     cross join lateral (values (t.owner_column), (t.group_column)) as c(column_name)
