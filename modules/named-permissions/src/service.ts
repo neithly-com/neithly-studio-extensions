@@ -10,7 +10,7 @@ export interface NamedDeps {
   /** The role (by stable id) and profiles of a person, from Permissions and Profiles when installed. */
   subjectOf(userId: string): Promise<Subject>;
   /** Present when Scope is installed. */
-  scope?: ScopeSource;
+  scope?: ScopeSource | undefined;
   /** True when the row of `table` with that primary key is inside the filter: one query by key. */
   rowInScope(table: string, id: string, filter: ScopeFilter): Promise<boolean>;
 }
@@ -55,7 +55,7 @@ export function createNamedPermissions(deps: NamedDeps) {
    * (`own`, `group`) the `id` is required: a call without it answers no, and says why once, so a
    * forgotten `id` can never let someone act on any row. For a menu or a button, `canSome`.
    */
-  async function can(name: string, person: Person, options: { id?: string } = {}) {
+  async function can(name: string, person: Person, options: { id?: string | undefined } = {}) {
     const userId = idOf(person);
     const access = await accessOf(name, userId);
     if (access.kind === "none") return false;
@@ -82,7 +82,7 @@ export function createNamedPermissions(deps: NamedDeps) {
    * Like `can`, but throws: 403 without the permission (or without the `id` a limited grant needs,
    * with a sentence that says so), 404 for a row out of reach (not confirmed to exist).
    */
-  async function assertCan(name: string, person: Person, options: { id?: string } = {}) {
+  async function assertCan(name: string, person: Person, options: { id?: string | undefined } = {}) {
     const userId = idOf(person);
     const access = await accessOf(name, userId);
     if (access.kind === "none") throw new PermissionRefused(403, `This needs the permission ${name}`);

@@ -5,6 +5,7 @@
     {
       "op": "files",
       "paths": [
+        "named-permissions.document.json",
         "data/named-permissions.json",
         "src/check.ts",
         "src/context.ts",

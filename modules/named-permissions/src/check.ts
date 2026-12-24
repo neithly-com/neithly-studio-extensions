@@ -33,7 +33,7 @@ export function checkRules(rules: NamedRules, known: Known): string[] {
         problems.push(`The ${kind} ${holder} no longer exists: its grants are ignored`);
       }
       for (const [permissionId, grant] of Object.entries(grants)) {
-        const scope = "scope" in grant ? grant.scope : undefined;
+        const scope = (grant as { scope?: string }).scope;
         if ((scope === "own" || scope === "group") && !known.scopeInstalled) {
           problems.push(
             `${names(permissionId)} for the ${kind} ${holder} has the scope ${scope}, which needs the Scope extension: it refuses until it is installed`,
