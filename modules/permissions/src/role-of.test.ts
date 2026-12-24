@@ -225,3 +225,10 @@ test("the rows of a raw query are read from the array of the driver of Drizzle 1
   assert.deepEqual(rowsOf([{ n: 2 }]), [{ n: 2 }]);
   assert.deepEqual(rowsOf({ rows: [{ n: 3 }] }), [{ n: 3 }]);
 });
+
+test("the file of the package comes with the code, and a path of the environment replaces it", async () => {
+  const { permissionsData } = await import("./permissions-data.ts");
+  const shipped = permissionsData();
+  assert.equal(shipped.defaultRole, "r_user");
+  assert.ok(shipped.roles.some((role) => role.id === "r_admin"));
+});
