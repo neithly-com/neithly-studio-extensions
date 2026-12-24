@@ -1,0 +1,24 @@
+{
+  "plan": 1,
+  "settings": {},
+  "operations": [
+    {
+      "op": "files",
+      "paths": [
+        "src/context.ts",
+        "src/drizzle-store.ts",
+        "src/has-profile.node.ts",
+        "src/people-of-profile.node.ts",
+        "src/profile-rights.table.ts",
+        "src/profiles-of.ts",
+        "src/profiles.table.ts",
+        "src/user-profiles.table.ts"
+      ]
+    },
+    { "op": "table", "name": "profiles_profiles", "file": "src/profiles.table.ts" },
+    { "op": "table", "name": "profiles_rights", "file": "src/profile-rights.table.ts" },
+    { "op": "table", "name": "profiles_user_profiles", "file": "src/user-profiles.table.ts" },
+    { "op": "node", "file": "src/has-profile.node.ts", "category": "auth" },
+    { "op": "node", "file": "src/people-of-profile.node.ts", "category": "auth" }
+  ]
+}
