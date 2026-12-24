@@ -24,13 +24,17 @@
   "permissions": {
     "tables": [
       "profiles_user_profiles"
+    ],
+    "hooks": [
+      "api.person-created@1"
     ]
   },
   "docs": {
     "readme": "README.md"
   },
   "engines": {
-    "plan": "1"
+    "plan": "1",
+    "neithly-studio": ">=2026.12.25"
   },
   "requires": [
     {

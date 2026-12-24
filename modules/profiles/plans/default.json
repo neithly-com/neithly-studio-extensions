@@ -7,15 +7,18 @@
       "paths": [
         "data/profiles.json",
         "documents/profiles.document.json",
+        "examples/demo-profiles.json",
         "locales/en.json",
         "locales/fr.json",
         "screens/profile-columns.screen.json",
         "screens/profiles.screen.json",
         "src/check-profile.node.ts",
         "src/context.ts",
+        "src/decide.ts",
         "src/drizzle-store.ts",
         "src/give-profile.node.ts",
         "src/people-of-profile.node.ts",
+        "src/person-created.hook.ts",
         "src/profiles-file.ts",
         "src/profiles-of.ts",
         "src/profiles.service.ts",
@@ -35,12 +38,12 @@
     },
     {
       "op": "node",
-      "file": "src/people-of-profile.node.ts",
+      "file": "src/give-profile.node.ts",
       "category": "auth"
     },
     {
       "op": "node",
-      "file": "src/give-profile.node.ts",
+      "file": "src/people-of-profile.node.ts",
       "category": "auth"
     },
     {
@@ -49,10 +52,9 @@
       "category": "auth"
     },
     {
-      "op": "provider",
-      "kind": "service",
-      "name": "profiles",
-      "file": "src/profiles.service.ts"
+      "op": "hook",
+      "at": "api.person-created@1",
+      "file": "src/person-created.hook.ts"
     }
   ]
 }
