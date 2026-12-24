@@ -28,7 +28,7 @@ const node = (await import("./check-permission.node.ts")).default as unknown as 
 
 const queries: unknown[] = [];
 const services = (rows: unknown[]) => ({
-  db: { execute: async (query: unknown) => (queries.push(query), { rows }) },
+  db: { $client: { query: async (text: string, values: unknown[]) => (queries.push({ text, values }), { rows }) } },
   permissions: {
     roleRefOf: async (id: string) => (id === "ada" ? { id: "r_manager", bypass: false } : null),
   },
@@ -92,13 +92,17 @@ test("with anyRow, a menu learns the person holds it over some rows without a ro
   assert.deepEqual(await node.run({ user: "ada", permission: "orders.cancel" }, context), { allowed: false });
 });
 
-test("the row query answers as the array of rows too, as the driver of Drizzle 1.0 gives it", async () => {
+test("the row query is one parameterised read by primary key", async () => {
+  queries.length = 0;
   const context = {
     services: {
-      db: { execute: async () => [{ one: 1 }] },
+      db: { $client: { query: async (text: string, values: unknown[]) => (queries.push({ text, values }), { rows: [{ one: 1 }] }) } },
       permissions: { roleRefOf: async () => ({ id: "r_manager", bypass: false }) },
       scope: { filterFor: ({ userId }: { userId: string }) => ({ kind: "own", column: "owner_id", userId }) },
     },
   };
   assert.deepEqual(await node.run({ user: "ada", permission: "orders.cancel", id: "o1" }, context), { allowed: true });
+  const [asked] = queries as { text: string; values: unknown[] }[];
+  assert.match(asked!.text, /^select 1 from "orders" where "orders"\.id = \$1 and "orders"\."owner_id" = \$2 limit 1$/);
+  assert.deepEqual(asked!.values, ["o1", "ada"]);
 });
