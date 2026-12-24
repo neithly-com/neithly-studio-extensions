@@ -1,0 +1,39 @@
+{
+  "plan": 1,
+  "settings": {},
+  "operations": [
+    {
+      "op": "files",
+      "paths": [
+        "src/context.ts",
+        "src/drizzle-store.ts",
+        "src/rights.table.ts",
+        "src/role-of.ts",
+        "src/roles.provider.ts",
+        "src/roles.table.ts",
+        "src/user-roles.table.ts"
+      ]
+    },
+    {
+      "op": "table",
+      "name": "permissions_rights",
+      "file": "src/rights.table.ts"
+    },
+    {
+      "op": "table",
+      "name": "permissions_roles",
+      "file": "src/roles.table.ts"
+    },
+    {
+      "op": "table",
+      "name": "permissions_user_roles",
+      "file": "src/user-roles.table.ts"
+    },
+    {
+      "op": "provider",
+      "kind": "roles",
+      "name": "permissions",
+      "file": "src/roles.provider.ts"
+    }
+  ]
+}
