@@ -15,11 +15,6 @@ export interface RoleEntry {
    * it or on another branch. It changes no right on the data: nothing is inherited.
    */
   parent?: string;
-  /**
-   * The profiles (`p_…`) a person of this role may give to someone, or take away. Empty unless
-   * written; Admin may give any. It says nothing of what a profile allows.
-   */
-  canGive?: string[];
 }
 
 /** `data/permissions.json`, as read: the roles always hold Admin, whatever the file says. */
@@ -67,14 +62,6 @@ export function readPermissions(text: string): { permissions: Permissions } | { 
         problems.push(`role ${entry.id}: its name is missing or not a name`);
         continue;
       }
-      let canGive: string[] | undefined;
-      if (entry.canGive !== undefined) {
-        const ok =
-          Array.isArray(entry.canGive) &&
-          entry.canGive.every((id) => typeof id === "string" && /^p_[a-z0-9_]{1,40}$/.test(id));
-        if (!ok) problems.push(`role ${entry.id}: canGive is a list of profile ids (p_…)`);
-        else canGive = [...new Set(entry.canGive as string[])];
-      }
       const rights: Record<string, Action[]> = {};
       if (entry.rights !== undefined) {
         const given = entry.rights;
@@ -96,7 +83,6 @@ export function readPermissions(text: string): { permissions: Permissions } | { 
         ...(entry.system === true && { system: true }),
         ...(Object.keys(rights).length > 0 && { rights }),
         ...(typeof entry.parent === "string" && { parent: entry.parent }),
-        ...(canGive && canGive.length > 0 && { canGive }),
       });
     }
   }

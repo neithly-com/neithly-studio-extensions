@@ -71,7 +71,6 @@ test("the file refuses a default role that is Admin, a duplicate id and a missin
   assert.ok("problems" in bad((v) => ((v.roles as { parent?: string }[])[2]!.parent = "r_ghost")));
   // Two roles under each other make a cycle.
   assert.ok("problems" in bad((v) => ((v.roles as { parent?: string }[])[2]!.parent = "r_sup")));
-  assert.ok("problems" in bad((v) => ((v.roles as { canGive?: string[] }[])[2]!.canGive = ["r_admin"])));
   assert.ok("problems" in readPermissions("{"));
 });
 
