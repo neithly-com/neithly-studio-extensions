@@ -76,6 +76,8 @@ export function valuesInDecision(
   values: Record<string, unknown>,
 ): boolean {
   if (decision.kind === "all" || decision.kind === "none") return decision.kind === "all";
+  // Several profiles add up: one of them is enough.
+  if (decision.kind === "any") return decision.of.some((one) => valuesInDecision(table, one, action, values));
   const byName: Record<string, unknown> = {};
   for (const [key, column] of Object.entries(getTableColumns(table))) {
     if (key in values) byName[column.name] = values[key];

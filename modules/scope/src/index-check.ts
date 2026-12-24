@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import type { Db } from "./context";
+import { rowsOf } from "./rows";
 import type { ScopeSettings } from "./settings";
 
 export type MissingIndex = { tableName: string; column: string; rows: number };
@@ -37,7 +38,7 @@ export async function missingIndexes(
         where i.indrelid = cls.oid and a.attname = c.column_name and i.indisvalid and i.indpred is null
       )
     order by 1, 2`);
-  return (result.rows as { tableName: string; column: string; rows: string | number }[]).map((row) => ({
+  return rowsOf<{ tableName: string; column: string; rows: string | number }>(result).map((row) => ({
     ...row,
     rows: Number(row.rows),
   }));

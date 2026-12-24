@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 
 import type { Db } from "./context";
+import { rowsOf } from "./rows";
 import { assertIdentifier } from "./identifier";
 import type { Decision } from "./resolve";
 
@@ -39,11 +40,11 @@ export async function rowInDecisionByName(db: Db, tableName: string, decision: D
     from pg_index i
     join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
     where i.indrelid = ${`public.${table}`}::regclass and i.indisprimary`);
-  const rows = keys.rows as { name: string }[];
+  const rows = rowsOf<{ name: string }>(keys);
   if (rows.length !== 1) return false;
   const key = assertIdentifier(rows[0]!.name, "column");
   const found = await db.execute(sql`
     select 1 from ${sql.identifier(table)}
     where ${sql.identifier(key)}::text = ${id} and ${conditionByName(decision)} limit 1`);
-  return found.rows.length > 0;
+  return rowsOf(found).length > 0;
 }

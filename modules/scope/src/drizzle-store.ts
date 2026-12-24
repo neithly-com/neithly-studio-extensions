@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { type Db } from "./context";
+import { rowsOf } from "./rows";
 import { scopeGroupPaths } from "./group-paths.table";
 import { MAX_LEVELS } from "./groups";
 import { assertIdentifier } from "./identifier";
@@ -54,5 +55,5 @@ async function groupsOf(
     select ${sql.identifier(groupColumn)}::text as id
     from ${sql.identifier(table)}
     where ${sql.identifier(idColumn)}::text = ${userId} and ${sql.identifier(groupColumn)} is not null`);
-  return (result.rows as { id: string }[]).map((row) => row.id);
+  return rowsOf<{ id: string }>(result).map((row) => row.id);
 }

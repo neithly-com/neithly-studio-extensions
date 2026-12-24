@@ -21,8 +21,10 @@ export type ScopeSettings = {
   groups: GroupSettings;
   /** The protected tables, and the columns that say whose a row is. */
   tables: Record<string, ProtectedTable>;
-  /** By role name, then table: the scope of the line (`row`) and of each action. */
-  rules: Record<string, Record<string, Partial<Record<"row" | Action, { scope: RuleScope; levels?: number }>>>>;
+  /** By table, then role id, then action. */
+  rules: RulesByTable;
+  /** The same for the rights a profile gives; none is no rule, which is closed. */
+  profileRules: RulesByTable;
 };
 
 /**
@@ -172,7 +174,7 @@ export function parseSettings(source: string): ScopeSettings {
   }
   const problems = settingsProblems(doc);
   if (problems.length > 0) throw new Error(`data/scope.json is not valid: ${problems.join("; ")}`);
-  const settings = doc as ScopeSettings;
+  const settings = doc as Omit<ScopeSettings, "profileRules"> & { profileRules?: RulesByTable };
   return { ...settings, profileRules: settings.profileRules ?? {} };
 }
 

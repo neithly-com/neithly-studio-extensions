@@ -25,6 +25,7 @@
         "src/person-created.hook.ts",
         "src/resolve.ts",
         "src/row-in-scope.node.ts",
+        "src/rows.ts",
         "src/scope-data.ts",
         "src/scope.provider.ts",
         "src/scope.ts",
