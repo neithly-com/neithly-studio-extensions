@@ -219,3 +219,9 @@ test("removing a role moves its children up, and takes its rules with it", () =>
   assert.equal(withoutRole(withRules.permissions, "r_admin"), withRules.permissions);
   assert.equal(withoutRole(withRules.permissions, "r_user"), withRules.permissions);
 });
+
+test("the rows of a raw query are read from the array of the driver of Drizzle 1.0 or from { rows }", async () => {
+  const { rowsOf } = await import("./drizzle-store.ts");
+  assert.deepEqual(rowsOf([{ n: 2 }]), [{ n: 2 }]);
+  assert.deepEqual(rowsOf({ rows: [{ n: 3 }] }), [{ n: 3 }]);
+});

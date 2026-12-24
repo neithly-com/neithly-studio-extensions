@@ -13,6 +13,14 @@ const COPY = "copy-auth-users-roles";
 /** Once per process: asked at the first question, and the database remembers it for good. */
 let copied: Promise<void> | undefined;
 
+/**
+ * The rows of a raw query. The node-postgres driver of Drizzle 1.0 gives the array itself, older
+ * drivers gave `{ rows }`: both are read, so that a change of driver does not close the application.
+ */
+export function rowsOf<Row>(result: unknown): Row[] {
+  return (Array.isArray(result) ? result : (result as { rows: Row[] }).rows) as Row[];
+}
+
 export const drizzleStore = (db: Db): RolesStore => ({
   copyOldRolesOnce(idOfName) {
     // One transaction, and one winner when two starts race: only the one that writes the marker
@@ -28,7 +36,7 @@ export const drizzleStore = (db: Db): RolesStore => ({
         const old = await tx.execute(
           sql`select id, role from auth_users where role is not null`,
         );
-        for (const row of old.rows as { id: string; role: string }[]) {
+        for (const row of rowsOf<{ id: string; role: string }>(old)) {
           const roleId = idOfName(row.role);
           // A name the file does not have: the person has the default role, nothing opens.
           if (roleId === undefined) continue;
@@ -56,7 +64,7 @@ export const drizzleStore = (db: Db): RolesStore => ({
     const result = await db.execute(
       sql`select count(*)::int as n from permissions_user_roles where role_id = ${roleId}`,
     );
-    return (result.rows as { n: number }[])[0]?.n ?? 0;
+    return rowsOf<{ n: number }>(result)[0]?.n ?? 0;
   },
   async writeRoleId(userId, roleId) {
     if (roleId === null) {
