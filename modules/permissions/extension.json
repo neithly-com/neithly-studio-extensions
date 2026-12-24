@@ -39,6 +39,6 @@
   "engines": {
     "plan": "1",
     "ui": "1",
-    "neithly-studio": ">=2026.12.24"
+    "neithly-studio": ">=2026.12.25"
   }
 }
