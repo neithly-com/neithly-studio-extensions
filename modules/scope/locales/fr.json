@@ -10,7 +10,9 @@
     "peopleTable": "Table des personnes",
     "peopleIdColumn": "Colonne de l'identifiant",
     "peopleGroupColumn": "Colonne du groupe",
-    "columnHint": "Pour une colonne de la table des personnes. Le groupe d'une ligne est une colonne de chaque table, choisie table par table."
+    "columnHint": "Pour une colonne de la table des personnes. Le groupe d'une ligne est une colonne de chaque table, choisie table par table.",
+    "columnCard": "Le groupe d'une personne est une colonne de la table des personnes.",
+    "tableCard": "Une table de groupes : plusieurs groupes par personne."
   },
   "tree": {
     "heading": "La hiérarchie des groupes",
@@ -42,5 +44,11 @@
   "row": {
     "title": "Portée de la ligne",
     "label": "Lignes de toute la ligne"
+  },
+  "example": {
+    "heading": "Ce que ça donne",
+    "tree": "Direction — Région Nord — Agence Lille",
+    "camille": "Camille est dans « Agence Lille » : n : Agence Lille · n−1 : + Région Nord · n−2 : + Direction",
+    "marc": "Marc est dans « Région Nord » : n+1 : + toutes les agences de la région"
   }
 }

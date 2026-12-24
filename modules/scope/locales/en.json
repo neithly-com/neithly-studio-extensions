@@ -10,7 +10,9 @@
     "peopleTable": "Table of the people",
     "peopleIdColumn": "Id column",
     "peopleGroupColumn": "Group column",
-    "columnHint": "Used with a column of the table of the people. The group of a row is a column of each table, chosen per table."
+    "columnHint": "Used with a column of the table of the people. The group of a row is a column of each table, chosen per table.",
+    "columnCard": "The group of a person is a column of the table of the people.",
+    "tableCard": "A table of groups: several groups per person."
   },
   "tree": {
     "heading": "The hierarchy of the groups",
@@ -42,5 +44,11 @@
   "row": {
     "title": "Scope of the line",
     "label": "Rows of the line"
+  },
+  "example": {
+    "heading": "What it gives",
+    "tree": "Direction — North region — Lille agency",
+    "camille": "Camille is in \"Lille agency\": n: Lille agency · n−1: + North region · n−2: + Direction",
+    "marc": "Marc is in \"North region\": n+1: + all the agencies of the region"
   }
 }
