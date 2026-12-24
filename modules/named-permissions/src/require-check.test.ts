@@ -34,7 +34,7 @@ test("a limited grant refuses a route that does not say where the id is", async 
   const limited = service(["orders.cancel"], ["orders.cancel"]);
   assert.match(String(await refusalOf(limited, "orders.cancel", ada)), /pass the id/);
   assert.equal(await refusalOf(limited, "orders.cancel", ada, "o1"), undefined);
-  assert.equal(await refusalOf(limited, "orders.cancel", ada, "o2"), "Not found");
+  assert.equal(await refusalOf(limited, "orders.cancel", ada, "o2"), 404);
 });
 
 test("without a caller the route answers 401", async () => {
@@ -53,4 +53,12 @@ test("a failure to read the rules is an error, and lets nothing in", async () =>
     },
   };
   await assert.rejects(refusalOf(broken, "orders.cancel", ada), /db down/);
+});
+
+test("a row out of reach answers 404 as assertCan does, a missing right 403", async () => {
+  assert.equal(await refusalOf(service(["orders.cancel"], ["orders.cancel"]), "orders.cancel", ada, "o2"), 404);
+  assert.equal(await refusalOf(service([]), "orders.cancel", ada, "o1"), "This needs the permission orders.cancel");
+  // any: one limited permission that misses the row is a 404 even when another is simply not held
+  assert.equal(await refusalOf(service(["b.y"], ["b.y"]), { any: ["a.x", "b.y"] }, ada, "o2"), 404);
+  assert.equal(await refusalOf(service(["b.y"], ["b.y"]), { all: ["b.y", "a.x"] }, ada, "o2"), 404);
 });

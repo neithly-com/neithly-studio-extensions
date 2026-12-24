@@ -44,7 +44,7 @@ Admin, gives a right.
 @ForUser()
 @Requires("orders.cancel")
 async cancel(@Param("id") id: string, @Caller() user: CurrentUser) {
-  await assertCan("orders.cancel", user, { id }); // 403 without it, 404 for a row out of reach
+  await assertCan("orders.cancel", user, { id }); // 403 without it, 404 for a row out of reach (a `@Requires` route answers the same)
   return this.workflows.run(CancelOrderWorkflow, { id }, user);
 }
 ```

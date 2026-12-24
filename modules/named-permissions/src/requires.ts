@@ -51,6 +51,7 @@ export class RequiresGuard implements CanActivate {
     const id = idParam === undefined ? undefined : request.params?.[idParam];
     const refusal = await refusalOf(this.service, requirement, request.currentUser, id);
     if (refusal === undefined) return true;
+    if (refusal === 404) throw new NotFoundException("Not found");
     throw refusal === 401
       ? new UnauthorizedException("This route needs a signed-in user")
       : new ForbiddenException(refusal === 403 ? "This route needs a permission you do not have" : refusal);
