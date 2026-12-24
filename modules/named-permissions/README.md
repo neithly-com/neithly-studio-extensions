@@ -40,9 +40,10 @@ Admin, gives a right.
 ## In code
 
 ```ts
+// `@Requires` and `@ForUser()` work in either order.
 @Post("/orders/:id/cancel")
 @ForUser()
-@Requires("orders.cancel")
+@Requires("orders.cancel", { idParam: "id" })
 async cancel(@Param("id") id: string, @Caller() user: CurrentUser) {
   await assertCan("orders.cancel", user, { id }); // 403 without it, 404 for a row out of reach (a `@Requires` route answers the same)
   return this.workflows.run(CancelOrderWorkflow, { id }, user);

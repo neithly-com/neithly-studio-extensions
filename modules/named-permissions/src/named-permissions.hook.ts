@@ -4,7 +4,7 @@ import { Global, Module } from "@nestjs/common";
 import { loadRules } from "./context";
 import { namedPermissionsOf } from "./from-services";
 import { shareNamedPermissions } from "./registry";
-import { NAMED_PERMISSIONS, RequiresGuard } from "./requires";
+import { NAMED_PERMISSIONS, RequiresInterceptor } from "./requires";
 
 /** What the module of extensions lends by name, read when asked: use `services.db` at the call. */
 const EXTENSION_SERVICES = Symbol.for("nocode.extension-services");
@@ -26,7 +26,7 @@ interface Users {
 @Global()
 @Module({
   providers: [
-    RequiresGuard,
+    RequiresInterceptor,
     {
       provide: NAMED_PERMISSIONS,
       inject: [EXTENSION_SERVICES, { token: EXTENSION_USERS, optional: true }],
@@ -55,7 +55,7 @@ interface Users {
       },
     },
   ],
-  exports: [NAMED_PERMISSIONS, RequiresGuard],
+  exports: [NAMED_PERMISSIONS, RequiresInterceptor],
 })
 export class NamedPermissionsModule {}
 

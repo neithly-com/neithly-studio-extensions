@@ -89,7 +89,7 @@ jobs:
       - name: Test each module
         run: |
           shopt -s nullglob globstar
-          tests=(modules/*/src/**/*.test.ts)
+          tests=(modules/*/src/**/*.test.ts scripts/*.test.ts)
           [ ${#tests[@]} -eq 0 ] || node --test "${tests[@]}"
 
   # The tool's own check of an extension: a plan that is not what `extension.ts` builds, a hook the
