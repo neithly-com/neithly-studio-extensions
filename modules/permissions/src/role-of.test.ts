@@ -30,8 +30,6 @@ function storeOf(given: Record<string, string>) {
   const writes: string[] = [];
   const store: RolesStore = {
     copyOldRolesOnce: async () => {},
-  wasSeen: async () => false,
-  markSeen: async () => {},
     roleIdOf: async (id) => given[id] ?? null,
     countWithRole: async (roleId) => Object.values(given).filter((id) => id === roleId).length,
     writeRoleId: async (id, roleId) => {
@@ -147,8 +145,6 @@ test("the last Admin is never taken away", async () => {
 test("an error of the store is not hidden: the application takes it as no role", async () => {
   const store: RolesStore = {
     copyOldRolesOnce: async () => {},
-  wasSeen: async () => false,
-  markSeen: async () => {},
     roleIdOf: async () => {
       throw new Error("down");
     },

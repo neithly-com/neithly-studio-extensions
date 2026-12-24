@@ -8,10 +8,6 @@ export interface RolesStore {
   roleIdOf(userId: string): Promise<string | null>;
   /** How many people have the role of that id, by their row. */
   countWithRole(roleId: string): Promise<number>;
-  /** Whether an extension that narrows the rights (`scope`) was ever seen installed here. */
-  wasSeen(name: string): Promise<boolean>;
-  /** Remembers it for good, so that its removal never opens what it limited (ADR 0092). */
-  markSeen(name: string): Promise<void>;
   /** Writes the id of the role of a person, or deletes it with null. */
   writeRoleId(userId: string, roleId: string | null): Promise<void>;
 }

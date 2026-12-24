@@ -25,10 +25,11 @@ export interface Permissions {
   version: 1;
   adminBypass: boolean;
   /**
-   * Set by a person who read the list of what the removal of Scope closed, once they chose to leave
-   * the rights as they are: without it, rights stay closed when Scope was installed and is gone.
+   * Written when Scope is installed (ADR 0092): the rights of this file were made to be narrowed by
+   * it. A file that says so and no Scope to answer closes every right, on every database, since
+   * the mark is versioned with the rules. Taking the mark off accepts that Scope is gone.
    */
-  scopeRemovalAccepted: boolean;
+  scoped: boolean;
   defaultRole: string;
   tables: string[];
   roles: RoleEntry[];
@@ -149,7 +150,7 @@ export function readPermissions(text: string): { permissions: Permissions } | { 
     permissions: {
       version: 1,
       adminBypass: raw.adminBypass as boolean,
-      scopeRemovalAccepted: raw.scopeRemovalAccepted === true,
+      scoped: raw.scoped === true,
       defaultRole: raw.defaultRole as string,
       tables: raw.tables as string[],
       roles,

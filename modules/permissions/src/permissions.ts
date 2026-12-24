@@ -23,14 +23,6 @@ export function createPermissions(
   return buildPermissions({
     file: permissionsData,
     store: () => drizzleStore(db),
-    scopeWasInstalled: async () => {
-      const store = drizzleStore(db);
-      if (use(SCOPE) !== undefined) {
-        await store.markSeen("scope");
-        return false;
-      }
-      return store.wasSeen("scope");
-    },
     services: () => ({
       profiles: use(PROFILES) as Services["profiles"],
       scope: use(SCOPE) as Services["scope"],

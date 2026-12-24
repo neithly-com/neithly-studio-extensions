@@ -52,20 +52,6 @@ export const drizzleStore = (db: Db): RolesStore => ({
       });
     return copied;
   },
-  async wasSeen(name) {
-    const [row] = await db
-      .select({ name: permissionsDone.name })
-      .from(permissionsDone)
-      .where(eq(permissionsDone.name, `seen:${name}`))
-      .limit(1);
-    return row !== undefined;
-  },
-  async markSeen(name) {
-    await db
-      .insert(permissionsDone)
-      .values({ name: `seen:${name}` })
-      .onConflictDoNothing();
-  },
   async roleIdOf(userId) {
     const [row] = await db
       .select({ roleId: permissionsUserRoles.roleId })

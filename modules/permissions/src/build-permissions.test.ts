@@ -11,7 +11,7 @@ const { buildPermissions } = await import("./build-permissions.ts");
 const file: Permissions = {
   version: 1,
   adminBypass: true,
-  scopeRemovalAccepted: false,
+  scoped: false,
   defaultRole: "r_user",
   tables: ["orders"],
   roles: [
@@ -23,8 +23,6 @@ const file: Permissions = {
 const roles: Record<string, string> = { ada: "r_admin" };
 const store: RolesStore = {
   copyOldRolesOnce: async () => {},
-  wasSeen: async () => false,
-  markSeen: async () => {},
   roleIdOf: async (id) => roles[id] ?? null,
   countWithRole: async () => 1,
   writeRoleId: async () => {},
