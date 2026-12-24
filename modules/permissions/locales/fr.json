@@ -22,7 +22,8 @@
   "tabs": {
     "label": "Sections",
     "rights": "Droits",
-    "roles": "Rôles"
+    "roles": "Rôles",
+    "preview": "Aperçu"
   },
   "roles": {
     "system": "Système",
@@ -30,5 +31,15 @@
     "add": "Ajouter un rôle",
     "new": "Nouveau rôle",
     "intro": "Un rôle ne donne et ne retire que les rôles placés sous lui. Le rôle par défaut est à part : qui peut donner un rôle peut y déplacer une personne, ou l’en sortir."
+  },
+  "preview": {
+    "intro": "Le droit le plus fort de chaque rôle sur chaque table, de rien jusqu'à supprimer. Pour changer un droit, passez par l'onglet Droits."
+  },
+  "heat": {
+    "none": "Aucun droit",
+    "read": "Lire",
+    "create": "Créer",
+    "update": "Modifier",
+    "delete": "Supprimer"
   }
 }
