@@ -2,6 +2,7 @@ import { defineProvider } from "@repo/extension-sdk";
 
 import { dbOf } from "./context";
 import { drizzleStore } from "./drizzle-store";
+import { permissionsData } from "./permissions-data";
 import { giveRole, roleOf } from "./role-of";
 
 /**
@@ -11,6 +12,7 @@ import { giveRole, roleOf } from "./role-of";
 export default defineProvider({
   kind: "roles",
   name: "permissions",
-  roleOf: (userId, context) => roleOf(drizzleStore(dbOf(context)), userId),
-  setRole: (userId, role, context) => giveRole(drizzleStore(dbOf(context)), userId, role),
+  roleOf: (userId, context) => roleOf(permissionsData(), drizzleStore(dbOf(context)), userId),
+  setRole: (userId, role, context) =>
+    giveRole(permissionsData(), drizzleStore(dbOf(context)), userId, role),
 });

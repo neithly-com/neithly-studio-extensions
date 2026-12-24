@@ -1,74 +1,156 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { giveRole, type RolesStore, roleOf } from "./role-of.ts";
+import "../../../scripts/provider-stubs.ts";
+import type { RolesStore } from "./role-of.ts";
 
-/** A store held in memory: the people with a role, the default one, and who came after the install. */
-function storeOf(given: Record<string, string>, standard: string | null = "User") {
-  const calls: string[] = [];
+// After the stubs: a static import would be resolved before them, and the files name each other without `.ts`.
+const { readPermissions } = await import("./permissions-file.ts");
+const { giveRole, giveRoleAs, roleOf } = await import("./role-of.ts");
+
+const FILE = JSON.stringify({
+  version: 1,
+  adminBypass: true,
+  defaultRole: "r_user",
+  tables: ["clients"],
+  roles: [
+    { id: "r_admin", name: "Admin", system: true },
+    { id: "r_user", name: "User" },
+    { id: "r_mgr", name: "Manager" },
+    { id: "r_sup", name: "Support", parent: "r_mgr" },
+    { id: "r_other", name: "Other" },
+  ],
+});
+const parsed = readPermissions(FILE);
+assert.ok("permissions" in parsed);
+const file = parsed.permissions;
+
+/** A store in memory: the role id of each person, and what was written. */
+function storeOf(given: Record<string, string>) {
+  const writes: string[] = [];
   const store: RolesStore = {
-    ensureDefaults: async () => void calls.push("ensure"),
-    roleNameOf: async (id) => given[id] ?? null,
-    defaultRoleName: async () => standard,
-    roleExists: async (name) => ["Admin", "User", "Manager"].includes(name),
-    writeRole: async (id, name) => {
-      calls.push(`write ${id} ${name}`);
-      if (name === null) delete given[id];
-      else given[id] = name;
+    copyOldRolesOnce: async () => {},
+    roleIdOf: async (id) => given[id] ?? null,
+    countWithRole: async (roleId) => Object.values(given).filter((id) => id === roleId).length,
+    writeRoleId: async (id, roleId) => {
+      writes.push(`${id}:${roleId}`);
+      if (roleId === null) delete given[id];
+      else given[id] = roleId;
     },
   };
-  return { store, calls };
+  return { store, writes };
 }
 
-test("a person with a role has that role", async () => {
-  const { store } = storeOf({ ada: "Manager" });
-  assert.equal(await roleOf(store, "ada"), "Manager");
+test("the role of a person is the one they were given, by name", async () => {
+  assert.equal(await roleOf(file, storeOf({ ada: "r_mgr" }).store, "ada"), "Manager");
 });
 
-test("a person without a row has the default role, whenever they came", async () => {
-  const { store } = storeOf({});
-  assert.equal(await roleOf(store, "lea"), "User");
+test("a person with no row has the default role, never Admin", async () => {
+  assert.equal(await roleOf(file, storeOf({}).store, "lea"), "User");
 });
 
-test("the default role is never one a person did not have: here it is not Admin", async () => {
-  const { store } = storeOf({ ada: "Admin" });
-  assert.equal(await roleOf(store, "bob"), "User");
+test("a role taken out of the file gives its people nothing: they have the default role", async () => {
+  assert.equal(await roleOf(file, storeOf({ ada: "r_gone" }).store, "ada"), "User");
 });
 
-test("there is no role when there is no default role", async () => {
-  const { store } = storeOf({}, null);
-  assert.equal(await roleOf(store, "lea"), null);
+test("a rename loses no one: the database holds the id", async () => {
+  const renamed = readPermissions(FILE.replace('"Manager"', '"Boss"'));
+  assert.ok("permissions" in renamed);
+  assert.equal(await roleOf(renamed.permissions, storeOf({ ada: "r_mgr" }).store, "ada"), "Boss");
 });
 
-test("the defaults are made before the first answer", async () => {
-  const { store, calls } = storeOf({ ada: "Manager" });
-  await roleOf(store, "ada");
-  assert.deepEqual(calls, ["ensure"]);
+test("the file refuses a default role that is Admin, a duplicate id and a missing default", () => {
+  const bad = (change: (value: Record<string, unknown>) => void) => {
+    const value = JSON.parse(FILE);
+    change(value);
+    return readPermissions(JSON.stringify(value));
+  };
+  assert.ok("problems" in bad((v) => (v.defaultRole = "r_admin")));
+  assert.ok("problems" in bad((v) => (v.defaultRole = "r_nope")));
+  assert.ok("problems" in bad((v) => ((v.roles as unknown[])[3] = { id: "r_user", name: "Other" })));
+  assert.ok("problems" in bad((v) => ((v.roles as { parent?: string }[])[2]!.parent = "r_ghost")));
+  // Two roles under each other make a cycle.
+  assert.ok("problems" in bad((v) => ((v.roles as { parent?: string }[])[2]!.parent = "r_sup")));
+  assert.ok("problems" in bad((v) => ((v.roles as { canGive?: string[] }[])[2]!.canGive = ["r_admin"])));
+  assert.ok("problems" in readPermissions("{"));
+});
+
+test("a file without Admin is completed, never refused for it", () => {
+  const value = JSON.parse(FILE);
+  value.roles = value.roles.filter((role: { id: string }) => role.id !== "r_admin");
+  const read = readPermissions(JSON.stringify(value));
+  assert.ok("permissions" in read);
+  assert.equal(read.permissions.roles[0]?.id, "r_admin");
+});
+
+test("the admin API gives a role by name, and refuses one the file does not have", async () => {
+  const { store, writes } = storeOf({});
+  await giveRole(file, store, "ada", "Support");
+  assert.deepEqual(writes, ["ada:r_sup"]);
+  await assert.rejects(giveRole(file, store, "ada", "Nope"), /No role Nope/);
+  assert.equal(writes.length, 1);
+});
+
+test("giving a role: no one without a caller", async () => {
+  const { store, writes } = storeOf({});
+  await assert.rejects(giveRoleAs(file, store, null, "bob", "Support"), /without a signed-in/);
+  assert.deepEqual(writes, []);
+});
+
+test("giving a role: no one changes their own", async () => {
+  const { store } = storeOf({ ada: "r_mgr" });
+  await assert.rejects(giveRoleAs(file, store, { id: "ada" }, "ada", "Support"), /own role/);
+});
+
+test("giving a role: only a role placed below the caller's", async () => {
+  const { store, writes } = storeOf({ ada: "r_mgr" });
+  await giveRoleAs(file, store, { id: "ada" }, "bob", "Support");
+  assert.deepEqual(writes, ["bob:r_sup"]);
+  const none = storeOf({ ada: "r_sup" });
+  await assert.rejects(giveRoleAs(file, none.store, { id: "ada" }, "bob", "Manager"), /may not give/);
+  assert.deepEqual(none.writes, []);
+  // Neither its own role, nor one on another branch.
+  await assert.rejects(giveRoleAs(file, store, { id: "ada" }, "bob", "Manager"), /may not give/);
+  await assert.rejects(giveRoleAs(file, store, { id: "ada" }, "bob", "Other"), /may not give/);
+  assert.deepEqual(writes, ["bob:r_sup"]);
+});
+
+test("giving a role: Admin is given by an Admin alone, even if a role could give anything else", async () => {
+  const manager = storeOf({ ada: "r_mgr" });
+  await assert.rejects(giveRoleAs(file, manager.store, { id: "ada" }, "bob", "Admin"), /Admin alone/);
+  const admin = storeOf({ ada: "r_admin" });
+  await giveRoleAs(file, admin.store, { id: "ada" }, "bob", "Admin");
+  assert.deepEqual(admin.writes, ["bob:r_admin"]);
+});
+
+test("giving a role replaces the old one: the caller must be able to take that one away", async () => {
+  // A Support may not demote a Manager: that role is above it.
+  const { store, writes } = storeOf({ ada: "r_sup", bob: "r_mgr" });
+  await assert.rejects(giveRoleAs(file, store, { id: "ada" }, "bob", "Support"), /may not/);
+  assert.deepEqual(writes, []);
+  const demote = storeOf({ ada: "r_mgr", bob: "r_admin", cy: "r_admin" });
+  await assert.rejects(giveRoleAs(file, demote.store, { id: "ada" }, "bob", "Support"), /take away Admin/);
+});
+
+test("the last Admin is never taken away", async () => {
+  const { store, writes } = storeOf({ ada: "r_admin", bob: "r_admin" });
+  await giveRoleAs(file, store, { id: "ada" }, "bob", "User");
+  assert.deepEqual(writes, ["bob:r_user"]);
+  // A count that says one, whatever the rows: the guard holds on its own.
+  const alone = storeOf({ ada: "r_admin", bob: "r_admin" });
+  alone.store.countWithRole = async () => 1;
+  await assert.rejects(giveRoleAs(file, alone.store, { id: "ada" }, "bob", "User"), /last Admin/);
+  assert.deepEqual(alone.writes, []);
 });
 
 test("an error of the store is not hidden: the application takes it as no role", async () => {
   const store: RolesStore = {
-    ensureDefaults: async () => {},
-    roleNameOf: async () => {
+    copyOldRolesOnce: async () => {},
+    roleIdOf: async () => {
       throw new Error("down");
     },
-    defaultRoleName: async () => "User",
-    roleExists: async () => true,
-    writeRole: async () => {},
+    countWithRole: async () => 0,
+    writeRoleId: async () => {},
   };
-  await assert.rejects(roleOf(store, "ada"), /down/);
-});
-
-test("giving a role writes it; a role that does not exist is refused and nothing is written", async () => {
-  const { store, calls } = storeOf({});
-  await giveRole(store, "ada", "Manager");
-  assert.equal(await roleOf(store, "ada"), "Manager");
-  await assert.rejects(giveRole(store, "bob", "Nope"), /No role Nope/);
-  assert.equal(calls.filter((call) => call.startsWith("write")).length, 1);
-});
-
-test("taking the role away gives the default role back, never Admin", async () => {
-  const { store } = storeOf({ ada: "Admin" });
-  await giveRole(store, "ada", null);
-  assert.equal(await roleOf(store, "ada"), "User");
+  await assert.rejects(roleOf(file, store, "ada"), /down/);
 });
