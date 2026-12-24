@@ -22,6 +22,7 @@
         "src/index-check.ts",
         "src/resolve.ts",
         "src/scope.ts",
+        "src/scope.provider.ts",
         "src/settings.ts",
         "src/user-groups.table.ts"
       ]
