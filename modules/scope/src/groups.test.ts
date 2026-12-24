@@ -18,6 +18,7 @@ const pairs = (parents: Parents) =>
     .sort();
 
 test("each group is its own ancestor at 0, and every ancestor has its distance", () => {
+  // `sales` is three levels below `dir`, within the ten.
   assert.deepEqual(pairs(tree()), [
     "dir>dir:0", "dir>lille:2", "dir>north:1", "dir>paris:2", "dir>sales:3",
     "lille>lille:0", "lille>sales:1",
@@ -50,15 +51,16 @@ test("a move that keeps the tree within the depth is allowed, even to become a r
   assert.equal(checkMove(tree(), "lille", null), null);
 });
 
-test("a move that makes the tree taller than the limit is refused", () => {
-  const tall = tree();
-  assert.equal(MAX_DEPTH, 3);
-  // sales is at distance 3 from dir: a child of sales would be 4.
-  tall.set("extra", null);
-  assert.equal(checkMove(tall, "extra", "sales"), "too-deep");
-  // Moving north (with lille and sales below) under a new root deepens the whole branch.
-  tall.set("holding", null);
-  assert.equal(checkMove(tall, "dir", "holding"), "too-deep");
+test("a move that makes the tree taller than the limit is refused, one at the limit is not", () => {
+  assert.equal(MAX_DEPTH, 10);
+  // A chain g0 > g1 > ... > g10: ten levels below its root, the most there can be.
+  const chain: Parents = new Map(Array.from({ length: 11 }, (_, i) => [`g${i}`, i === 0 ? null : `g${i - 1}`]));
+  assert.equal(checkMove(new Map(chain).set("x", null), "x", "g9"), null);
+  assert.equal(checkMove(new Map(chain).set("x", null), "x", "g10"), "too-deep");
+  // Moving a root with a branch below it under the end of the chain deepens the whole branch.
+  const branch = new Map(chain).set("r", null).set("r1", "r").set("r2", "r1");
+  assert.equal(checkMove(branch, "r", "g8"), "too-deep");
+  assert.equal(checkMove(branch, "r", "g7"), null);
 });
 
 test("unknown groups are refused", () => {

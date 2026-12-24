@@ -1,0 +1,9 @@
+{
+  "groups": {
+    "source": "none",
+    "peopleTable": "",
+    "peopleIdColumn": "id",
+    "peopleGroupColumn": "",
+    "hierarchical": false
+  }
+}

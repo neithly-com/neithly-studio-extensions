@@ -1,4 +1,4 @@
-import { MAX_DEPTH } from "./groups";
+import { MAX_LEVELS } from "./groups";
 import type { Rule } from "./resolve";
 
 export type RuleRefusal = "unknown-action" | "unknown-scope" | "levels" | "no-groups" | "no-column";
@@ -14,7 +14,7 @@ export function checkRule(
 ): RuleRefusal | null {
   if (!["row", "read", "create", "update", "delete"].includes(rule.action)) return "unknown-action";
   if (!["all", "group", "own"].includes(rule.scope)) return "unknown-scope";
-  if (!Number.isInteger(rule.levels) || Math.abs(rule.levels) > MAX_DEPTH) return "levels";
+  if (!Number.isInteger(rule.levels) || Math.abs(rule.levels) > MAX_LEVELS) return "levels";
   if (rule.scope !== "group" && rule.levels !== 0) return "levels";
   if (rule.scope === "group" && !context.groupsOn) return "no-groups";
   if (rule.scope === "group" && context.groupColumn === null) return "no-column";

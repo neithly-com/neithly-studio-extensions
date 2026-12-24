@@ -1,0 +1,21 @@
+{
+  "title": "Portée",
+  "intro": "Comment « les siens » et « le groupe » se calculent. Les lignes que chaque rôle atteint se règlent dans Permissions.",
+  "groups": {
+    "heading": "Les groupes",
+    "source": "D'où vient le groupe d'une personne ?",
+    "none": "Pas de groupe : les choix « groupe » n'apparaissent pas",
+    "column": "Une colonne de la table des personnes",
+    "table": "Une table de groupes, plusieurs groupes par personne",
+    "peopleTable": "Table des personnes",
+    "peopleIdColumn": "Colonne de l'identifiant",
+    "peopleGroupColumn": "Colonne du groupe",
+    "columnHint": "Pour une colonne de la table des personnes. Le groupe d'une ligne est une colonne de chaque table, choisie table par table."
+  },
+  "tree": {
+    "heading": "La hiérarchie des groupes",
+    "hierarchical": "Les groupes ont un parent (un groupe sans parent est une racine)",
+    "levels": "n est le groupe lui-même, n+x ajoute les sous-groupes jusqu'à x niveaux en dessous, n−x ajoute les groupes jusqu'à x niveaux au-dessus (x jusqu'à 3).",
+    "limits": "Un arbre a au plus 10 niveaux sous une racine. Un cycle est refusé."
+  }
+}

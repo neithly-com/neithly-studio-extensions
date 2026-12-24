@@ -37,6 +37,8 @@ const admin = new pg.Pool({ connectionString: url, max: 1 });
 const databaseName = `scope_it_${process.pid}`;
 // A database of its own: the schema is pushed into `public`, and dropped with the database.
 const pool = new pg.Pool({ connectionString: withDatabase(url, databaseName), max: 8 });
+// An idle connection cut by the drop of the database at the end is not an error of a test.
+pool.on("error", () => {});
 const db = drizzle({ client: pool });
 const scope = scopeFor(db as never);
 const groups = groupAdmin(db as never);
@@ -220,7 +222,29 @@ test("moving a group changes who sees what, at once", async () => {
 
 test("the tree refuses a cycle and a tree that is too tall, and keeps what it had", async () => {
   await assert.rejects(groups.moveGroup("dir", "sales"), (e) => e instanceof TreeRefused && e.reason === "cycle");
-  await assert.rejects(groups.createGroup("deep", "Deep", "sales"), (e) => e instanceof TreeRefused && e.reason === "too-deep");
+  // Ten levels below a root are allowed, the eleventh is refused with a message that says the limit.
+  let parent = "sales"; // dir > north > lille > sales: 3 levels
+  for (let level = 4; level <= 10; level++) {
+    await groups.createGroup(`deep${level}`, `Deep ${level}`, parent);
+    parent = `deep${level}`;
+  }
+  await assert.rejects(
+    groups.createGroup("deep11", "Deep 11", parent),
+    (e) => e instanceof TreeRefused && e.reason === "too-deep" && /at most 10 levels/.test(e.message),
+  );
+  // A person at the root still sees n+3 and no more, however tall the tree below.
+  await db.insert(scopeUserGroups).values({ userId: "hal", groupId: "dir" });
+  await db.insert(permissionsUserRoles).values({ userId: "hal", roleId: ids["Seller"]! });
+  await rules.saveRule(ids["Seller"]!, "orders", { action: "read", scope: "group", levels: 3 });
+  await db.insert(orders).values([
+    { title: "d-sales", ownerId: "q", teamId: "sales" },
+    { title: "d-deep4", ownerId: "q", teamId: "deep4" },
+  ]);
+  const seen = await titlesOf(await scope.scoped(orders, { id: "hal" }));
+  assert.ok(seen.includes("d-sales") && !seen.includes("d-deep4"));
+  await db.delete(scopeUserGroups).where(eq(scopeUserGroups.userId, "hal"));
+  await rules.saveRule(ids["Seller"]!, "orders", { action: "read", scope: "own", levels: 0 });
+  await db.delete(orders).where(sql`title in ('d-sales','d-deep4')`);
   await assert.rejects(groups.deleteGroup("north"), (e) => e instanceof TreeRefused && e.reason === "has-children");
   const [{ n }] = (await db.execute(sql`select count(*)::int as n from scope_group_paths`)).rows as { n: number }[];
   // 6 groups: 6 at 0, 5 at 1 (north, south, lille, paris, sales...), ... counted by the builder.

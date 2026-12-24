@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { type Db } from "./context";
 import { scopeConfig } from "./config.table";
 import { scopeGroupPaths } from "./group-paths.table";
-import { MAX_DEPTH } from "./groups";
+import { MAX_LEVELS } from "./groups";
 import { assertIdentifier } from "./identifier";
 import { type ProtectedTable, type Role, type Rule, type ScopeStore } from "./resolve";
 import { scopeRules } from "./rules.table";
@@ -41,7 +41,7 @@ export const drizzleStore = (db: Db): ScopeStore => ({
     if (config === undefined || config.groupSource === "none") return [];
     const own = await groupsOf(db, userId, config);
     if (own.length === 0 || levels === 0 || !config.hierarchical) return own;
-    const reach = Math.min(Math.abs(levels), MAX_DEPTH);
+    const reach = Math.min(Math.abs(levels), MAX_LEVELS);
     // One indexed read of the table of paths, once for the request: never a recursion at each call.
     const rows =
       levels > 0

@@ -25,7 +25,7 @@ anyway. An Admin (a system role) passes over the rules. A person with no role ha
 `scope_config` says so, once: no group (and "group" is not offered); a **column of the table of the
 people** (`peopleTable`, `peopleIdColumn`, `peopleGroupColumn`); or **a table of groups**
 (`scope_user_groups`, several groups for a person). With the hierarchy on, a group may have a parent
-(`scope_groups.parent_id`): no cycle, at most 3 levels below a root, checked in a transaction under a
+(`scope_groups.parent_id`): no cycle, at most 10 levels below a root (the rules still ask for n±x up to 3), checked in a transaction under a
 lock. The package keeps a table of paths (`scope_group_paths`), so that n±x is one indexed read.
 
 ## In code
@@ -45,7 +45,7 @@ if (!(await scope.canWrite(orders, user, "create", { ownerId: user.id, title }))
 
 ## Speed
 
-Measured on PostgreSQL 16, 2 and 10 million rows: with the scope column indexed a page costs under 7 ms;
+Measured on PostgreSQL 16, 2 and 10 million rows (and, for a tree 10 levels deep of 2 047 groups and 20 481 paths on 2 million rows: the groups of a person in 0.05 to 0.07 ms, a page of 50 in 0.3 ms with an index, an exact count of 14 600 rows in 56 ms): with the scope column indexed a page costs under 7 ms;
 without an index "their own" takes 283 ms a page at 2 million rows. `missingIndexes(db)` lists the
 protected tables of 100 000 rows or more whose scope column starts no index, for the check of the project.
 The groups are resolved once per request (0.08 ms) from the table of paths: never by a recursion at each
@@ -57,4 +57,12 @@ call, which measured three times slower.
 (`scripts/integration-setup.sh`, then `PGURL=… node --import ./scripts/resolve-ts.mjs --test …`): they prove
 that a row out of scope is not read, not changed and not deleted.
 
-Status: the data, the rules and the queries. The screen, the flowchart blocks and the profiles' side come next.
+## Screens
+
+`screens/scope.screen.json` (the page "Scope": where the groups come from and the hierarchy) with its
+texts by key in `locales/en.json` and `locales/fr.json` (ADR 0090). It writes the document
+`data/scope.json`. **Not wired yet:** the rules and the groups live in the tables above, and the
+vocabulary `ui@1` has no matrix or table editor, so the choice of a scope per role, table and action
+(the pastilles of the mockups) is not drawable yet. See the PR.
+
+Status: the data, the rules, the queries and the settings page. The flowchart blocks and the profiles' side come next.

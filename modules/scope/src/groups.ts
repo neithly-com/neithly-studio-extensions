@@ -1,7 +1,13 @@
 /** The tree of the groups: what is allowed in it, and the table of paths made from it. */
 
-/** The most levels between a group and one of its ancestors. Beyond, "n+x" would cost more than it is worth. */
-export const MAX_DEPTH = 3;
+/**
+ * The most levels between a root and a group below it (11 levels in all). The table of paths holds each
+ * pair once, so a deep tree costs rows, not time per request: measured with 10 levels below.
+ */
+export const MAX_DEPTH = 10;
+
+/** What a rule may ask of n+x and n-x: it widens by levels the person sees, not by the height of the tree. */
+export const MAX_LEVELS = 3;
 
 /** Each group and its parent, null for a root. */
 export type Parents = ReadonlyMap<string, string | null>;

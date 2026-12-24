@@ -1,0 +1,21 @@
+{
+  "title": "Scope",
+  "intro": "How \"their own\" and \"the group\" are worked out. The rows each role reaches are set in Permissions.",
+  "groups": {
+    "heading": "The groups",
+    "source": "Where does the group of a person come from?",
+    "none": "No group: the group choices are not offered",
+    "column": "A column of the table of the people",
+    "table": "A table of groups, several groups per person",
+    "peopleTable": "Table of the people",
+    "peopleIdColumn": "Id column",
+    "peopleGroupColumn": "Group column",
+    "columnHint": "Used with a column of the table of the people. The group of a row is a column of each table, chosen per table."
+  },
+  "tree": {
+    "heading": "The hierarchy of the groups",
+    "hierarchical": "Groups have a parent (a group with no parent is a root)",
+    "levels": "n is the group itself, n+x adds the sub-groups down to x levels below, n−x adds the groups up to x levels above (x up to 3).",
+    "limits": "A tree has at most 10 levels below a root. A cycle is refused."
+  }
+}

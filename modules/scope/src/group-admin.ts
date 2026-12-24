@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import type { Db } from "./context";
 import { scopeGroupPaths } from "./group-paths.table";
 import { scopeGroups } from "./groups.table";
-import { buildPaths, checkMove, type MoveRefusal, type Parents } from "./groups";
+import { buildPaths, checkMove, MAX_DEPTH, type MoveRefusal, type Parents } from "./groups";
 
 /** Held for the length of a change to the tree: two changes at once could each pass the check alone. */
 const TREE_LOCK = 1_935_001;
@@ -27,7 +27,11 @@ async function rebuildPaths(tx: Tx, parents: Parents) {
 export class TreeRefused extends Error {
   readonly reason: MoveRefusal | "exists" | "has-children";
   constructor(reason: MoveRefusal | "exists" | "has-children") {
-    super(`The group tree refuses this change: ${reason}`);
+    super(
+      reason === "too-deep"
+        ? `The group tree can have at most ${MAX_DEPTH} levels below a root: this change would make it taller`
+        : `The group tree refuses this change: ${reason}`,
+    );
     this.reason = reason;
   }
 }

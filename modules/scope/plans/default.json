@@ -5,6 +5,10 @@
     {
       "op": "files",
       "paths": [
+        "data/scope.json",
+        "locales/en.json",
+        "locales/fr.json",
+        "screens/scope.screen.json",
         "src/config.table.ts",
         "src/context.ts",
         "src/drizzle-store.ts",
