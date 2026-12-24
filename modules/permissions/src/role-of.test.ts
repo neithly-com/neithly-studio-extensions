@@ -340,3 +340,37 @@ test("more calls at once than connections do not starve the pool: the lock holde
   assert.ok(results.every((result) => result.status === "fulfilled"));
   assert.equal(pool.given["cy"], "r_sup");
 });
+
+test("a chain of three thousand roles is read at once, not in minutes", () => {
+  const roles = Array.from({ length: 3000 }, (_, at) => ({
+    id: `r_n${at}`,
+    name: `Role ${at}`,
+    parent: at === 0 ? "r_admin" : `r_n${at - 1}`,
+  }));
+  const started = Date.now();
+  const read = readPermissions(
+    JSON.stringify({
+      version: 1,
+      adminBypass: true,
+      defaultRole: "r_n0",
+      tables: [],
+      roles: [{ id: "r_admin", name: "Admin", system: true }, ...roles],
+    }),
+  );
+  assert.ok("permissions" in read);
+  assert.ok(Date.now() - started < 2000);
+  // And a cycle in it is still found, once the walk keeps what it has seen.
+  const cyclic = readPermissions(
+    JSON.stringify({
+      version: 1,
+      adminBypass: true,
+      defaultRole: "r_a",
+      tables: [],
+      roles: [
+        { id: "r_a", name: "A", parent: "r_b" },
+        { id: "r_b", name: "B", parent: "r_a" },
+      ],
+    }),
+  );
+  assert.ok("problems" in cyclic);
+});

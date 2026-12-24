@@ -77,7 +77,9 @@ export const drizzleStore = (db: Db): RolesStore => ({
     }),
   async countWithRole(roleId) {
     const result = await db.execute(
-      sql`select count(*)::int as n from permissions_user_roles where role_id = ${roleId}`,
+      // Only people who still exist: a row kept for a deleted account is not an Admin to count on.
+      sql`select count(*)::int as n from permissions_user_roles r
+          join auth_users u on u.id = r.user_id where r.role_id = ${roleId}`,
     );
     return rowsOf<{ n: number }>(result)[0]?.n ?? 0;
   },

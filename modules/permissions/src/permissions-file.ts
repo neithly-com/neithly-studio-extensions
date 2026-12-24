@@ -119,27 +119,31 @@ export function readPermissions(text: string): { permissions: Permissions } | { 
   if (new Set(names).size !== names.length) problems.push("two roles have the same name");
   // Admin always exists: a file that leaves it out is completed, never refused for it.
   if (!ids.includes(ADMIN_ID)) roles.unshift({ id: ADMIN_ID, name: "Admin", system: true });
-  // The tree: every role but Admin stands below another, by default below Admin; no cycle.
+  // The tree: every role but Admin stands below another, by default below Admin; no cycle. Looked up
+  // by id once, and a chain already walked is not walked again: a long chain stays linear.
+  const byId = new Map(roles.map((role) => [role.id, role]));
   for (const role of roles) {
     if (role.id === ADMIN_ID) {
       delete role.parent;
       continue;
     }
     role.parent ??= ADMIN_ID;
-    if (!roles.some((each) => each.id === role.parent)) {
+    if (!byId.has(role.parent)) {
       problems.push(`role ${role.id}: its parent ${role.parent} is not a role of the file`);
     }
   }
   if (problems.length === 0) {
+    const walked = new Set<string>();
     for (const role of roles) {
-      const seen = new Set<string>();
-      for (let at: RoleEntry | undefined = role; at?.parent; at = roles.find((r) => r.id === at?.parent)) {
-        if (seen.has(at.id)) {
+      const path = new Set<string>();
+      for (let at: RoleEntry | undefined = role; at?.parent && !walked.has(at.id); at = byId.get(at.parent)) {
+        if (path.has(at.id)) {
           problems.push(`the roles ${role.id} and ${at.id} stand under each other`);
           break;
         }
-        seen.add(at.id);
+        path.add(at.id);
       }
+      for (const id of path) walked.add(id);
     }
   }
   const standard = roles.find((role) => role.id === raw.defaultRole);
