@@ -1,0 +1,57 @@
+{
+  "plan": 1,
+  "settings": {},
+  "operations": [
+    {
+      "op": "files",
+      "paths": [
+        "src/config.table.ts",
+        "src/context.ts",
+        "src/drizzle-store.ts",
+        "src/group-admin.ts",
+        "src/group-paths.table.ts",
+        "src/groups.table.ts",
+        "src/groups.ts",
+        "src/identifier.ts",
+        "src/index-check.ts",
+        "src/resolve.ts",
+        "src/rules-admin.ts",
+        "src/rules-check.ts",
+        "src/rules.table.ts",
+        "src/scope.ts",
+        "src/tables-protected.table.ts",
+        "src/user-groups.table.ts"
+      ]
+    },
+    {
+      "op": "table",
+      "name": "scope_config",
+      "file": "src/config.table.ts"
+    },
+    {
+      "op": "table",
+      "name": "scope_group_paths",
+      "file": "src/group-paths.table.ts"
+    },
+    {
+      "op": "table",
+      "name": "scope_groups",
+      "file": "src/groups.table.ts"
+    },
+    {
+      "op": "table",
+      "name": "scope_rules",
+      "file": "src/rules.table.ts"
+    },
+    {
+      "op": "table",
+      "name": "scope_tables",
+      "file": "src/tables-protected.table.ts"
+    },
+    {
+      "op": "table",
+      "name": "scope_user_groups",
+      "file": "src/user-groups.table.ts"
+    }
+  ]
+}
