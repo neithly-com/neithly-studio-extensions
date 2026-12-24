@@ -25,6 +25,9 @@
     "tables": [],
     "screens": [
       "permissions#tabs.tab@1"
+    ],
+    "hooks": [
+      "nestjs.imports@1"
     ]
   },
   "docs": {
@@ -32,7 +35,8 @@
   },
   "engines": {
     "plan": "1",
-    "ui": "1"
+    "ui": "1",
+    "neithly-studio": ">=2026.12.25"
   },
   "requires": [
     {
