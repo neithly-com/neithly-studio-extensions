@@ -75,7 +75,12 @@ export async function giveRoleAs(
   if (mine.id !== ADMIN_ID) {
     // Only the roles placed below the caller's own, never its own, one above it or on another branch.
     if (next.id === ADMIN_ID) throw new Error("Admin is given by an Admin alone");
-    if (name !== null && !isBelow(file.roles, next.id, mine.id)) {
+    // The default role stands apart, at the bottom of the tree: everyone starts there, so a role
+    // that can give another can also move a person from it and back to it.
+    const givesAny = file.roles.some((role) => isBelow(file.roles, role.id, mine.id));
+    if (next.id === standard.id) {
+      if (!givesAny) throw new Error(`The role ${mine.name} gives no role`);
+    } else if (!isBelow(file.roles, next.id, mine.id)) {
       throw new Error(`The role ${mine.name} may not give ${next.name}: it is not below it`);
     }
     // Giving replaces: the one they have goes away, which the caller must be allowed too. The

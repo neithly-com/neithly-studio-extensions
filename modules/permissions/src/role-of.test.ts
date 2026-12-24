@@ -153,3 +153,20 @@ test("an error of the store is not hidden: the application takes it as no role",
   };
   await assert.rejects(roleOf(file, store, "ada"), /down/);
 });
+
+test("the default role stands apart: a role that gives another moves a person from it and back", async () => {
+  // Everyone starts as User, which is not below Manager, yet a Manager names a Support and undoes it.
+  const { store, writes } = storeOf({ ada: "r_mgr" });
+  await giveRoleAs(file, store, { id: "ada" }, "bob", "Support");
+  await giveRoleAs(file, store, { id: "ada" }, "bob", "User");
+  await giveRoleAs(file, store, { id: "ada" }, "bob", "Support");
+  await giveRoleAs(file, store, { id: "ada" }, "bob", null);
+  assert.deepEqual(writes, ["bob:r_sup", "bob:r_user", "bob:r_sup", "bob:null"]);
+});
+
+test("the default role is given only by a role that can give another one", async () => {
+  // Support has nothing below it: it gives no role, not even the default one.
+  const { store, writes } = storeOf({ ada: "r_sup" });
+  await assert.rejects(giveRoleAs(file, store, { id: "ada" }, "bob", "User"), /gives no role/);
+  assert.deepEqual(writes, []);
+});
