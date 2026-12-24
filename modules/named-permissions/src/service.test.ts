@@ -157,3 +157,15 @@ test("canSome says whether the permission is held over some rows, for a menu", a
   assert.equal(await canSome("orders.destroy", "root"), false);
   assert.equal(await canSome("orders.cancel", "root"), true);
 });
+
+test("a scope that answers a shape nobody knows closes the row, never opens it", async () => {
+  const { createNamedPermissions } = await import("./service.ts");
+  const service = createNamedPermissions({
+    rules: () => ({ version: 1, permissions: [{ id: "p1", name: "orders.cancel", table: "orders" }], roles: { r_a: { p1: "own" } }, profiles: {} }) as never,
+    subjectOf: async () => ({ role: { id: "r_a", bypass: false }, profileIds: [] }),
+    scope: { filterFor: async () => ({ kind: "weird" }) as never },
+    rowInScope: async () => true,
+  });
+  assert.equal(await service.can("orders.cancel", "u", { id: "1" }), false);
+  assert.equal(await service.canSome("orders.cancel", "u"), false);
+});

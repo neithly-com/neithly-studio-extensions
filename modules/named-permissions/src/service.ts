@@ -1,7 +1,7 @@
 import { type Access, decide, type Subject } from "./decide";
 import { PermissionRefused } from "./errors";
 import type { NamedRules } from "./rules";
-import { anyOf, type ScopeFilter, type ScopeSource } from "./scope";
+import { anyOf, isFilter, type ScopeFilter, type ScopeSource } from "./scope";
 
 /** What the service needs from the application and from the sibling extensions. */
 export interface NamedDeps {
@@ -47,7 +47,7 @@ export function createNamedPermissions(deps: NamedDeps) {
       access.scopes.map((scope) => deps.scope!.filterFor({ userId, table, scope })),
     );
     // A scope that cannot say closes: it is left out, never read as "all".
-    return anyOf(leaves.map((leaf) => leaf ?? { kind: "none" as const }));
+    return anyOf(leaves.map((leaf) => (isFilter(leaf) ? leaf : { kind: "none" as const })));
   }
 
   /**
