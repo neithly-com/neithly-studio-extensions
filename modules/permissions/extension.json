@@ -28,6 +28,9 @@
     ],
     "screens": [
       "ui.project-page@1"
+    ],
+    "hooks": [
+      "api.person-created@1"
     ]
   },
   "docs": {
@@ -35,6 +38,7 @@
   },
   "engines": {
     "plan": "1",
-    "ui": "1"
+    "ui": "1",
+    "neithly-studio": ">=2026.12.24"
   }
 }

@@ -5,7 +5,7 @@ import { registerHooks } from "node:module";
 
 const STUBS: Record<string, string> = {
   "@repo/extension-sdk":
-    "export const [defineProvider, defineRoute, defineTable, privateColumn] = Array(4).fill((it) => it);",
+    "export const [defineProvider, defineRoute, defineTable, privateColumn, defineHook] = Array(5).fill((it) => it);",
   // Only built, never run: a route's schemas are read by the tool, not by the tests.
   zod: `
     const chain = new Proxy(function () {}, { get: (_, key) => (key === "then" ? undefined : chain), apply: () => chain });

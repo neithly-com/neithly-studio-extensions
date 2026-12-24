@@ -374,3 +374,18 @@ test("a chain of three thousand roles is read at once, not in minutes", () => {
   );
   assert.ok("problems" in cyclic);
 });
+
+test("a person made again has the role kept under their id cleared, before their call goes on", async () => {
+  const { default: hook } = await import("./person-created.hook.ts");
+  assert.equal(hook.at, "api.person-created@1");
+  let deleted = 0;
+  const db = {
+    delete: () => ({
+      where: async () => {
+        deleted += 1;
+      },
+    }),
+  };
+  await hook.run({ id: "ada", provider: "basic", name: null }, { services: { db } } as never);
+  assert.equal(deleted, 1);
+});
