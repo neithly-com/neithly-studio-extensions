@@ -16,7 +16,7 @@ interface Services {
   /** Permissions core: the role of a person by stable id, and whether Admin passes every rule. */
   permissions?: { roleRefOf(userId: string): Promise<{ id: string; bypass: boolean } | null> };
   /** Profiles: the ids of the profiles a person holds. */
-  profiles?: { profileIdsOf(userId: string): Promise<string[]> };
+  profiles?: { profileIdsOf(userId: string, roleId: string | null): Promise<string[]> };
   /** Scope. */
   scope?: ScopeSource;
 }
@@ -56,10 +56,9 @@ export function namedPermissionsOf(services: Record<string, unknown>, rules?: ()
     rules: rules ?? rulesOnce,
     scope,
     async subjectOf(userId): Promise<Subject> {
-      const [role, profileIds] = await Promise.all([
-        permissions?.roleRefOf(userId) ?? null,
-        profiles?.profileIdsOf(userId) ?? [],
-      ]);
+      // The role first: Profiles counts a profile only when it is open to the role of the person.
+      const role = (await permissions?.roleRefOf(userId)) ?? null;
+      const profileIds = (await profiles?.profileIdsOf(userId, role?.id ?? null)) ?? [];
       return { role, profileIds };
     },
     async rowInScope(table, id, filter) {
