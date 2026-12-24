@@ -8,200 +8,526 @@
   "rank": 40,
   "body": [
     {
-      "type": "text",
-      "text": {
-        "key": "matrix.intro"
-      }
-    },
-    {
-      "type": "table",
-      "rows": {
-        "tool": "tables"
+      "type": "tabs",
+      "label": {
+        "key": "tabs.label"
       },
-      "rowTitle": {
-        "key": "matrix.table"
-      },
-      "columns": [
+      "tabs": [
         {
-          "type": "column",
-          "each": {
-            "document": "permissions.json",
-            "path": "roles",
-            "key": "id",
-            "title": "name"
+          "id": "rights",
+          "label": {
+            "key": "tabs.rights"
           },
-          "extend": {
-            "at": "permissions#matrix.row@1"
-          },
-          "cells": [
+          "body": [
             {
-              "type": "field",
-              "document": "permissions.json",
-              "path": "rules.{row}.{column}.{field}",
-              "key": "read",
-              "label": {
-                "key": "action.read"
-              },
-              "control": "choice",
-              "icon": "eye",
-              "extend": {
-                "at": "permissions#matrix.cell@1"
-              },
-              "options": [
-                {
-                  "value": "none",
-                  "label": {
-                    "key": "verdict.none"
-                  },
-                  "state": "none"
-                },
-                {
-                  "value": "denied",
-                  "label": {
-                    "key": "verdict.denied"
-                  },
-                  "state": "denied"
-                },
-                {
-                  "value": "granted",
-                  "label": {
-                    "key": "verdict.granted"
-                  },
-                  "tone": "success"
-                }
-              ]
+              "type": "text",
+              "text": {
+                "key": "matrix.intro"
+              }
             },
             {
-              "type": "field",
-              "document": "permissions.json",
-              "path": "rules.{row}.{column}.{field}",
-              "key": "create",
-              "label": {
-                "key": "action.create"
+              "type": "table",
+              "rows": {
+                "tool": "tables"
               },
-              "control": "choice",
-              "icon": "plus",
-              "extend": {
-                "at": "permissions#matrix.cell@1"
+              "rowTitle": {
+                "key": "matrix.table"
               },
-              "options": [
+              "columns": [
                 {
-                  "value": "none",
-                  "label": {
-                    "key": "verdict.none"
+                  "type": "column",
+                  "each": {
+                    "document": "permissions.json",
+                    "path": "roles",
+                    "key": "id",
+                    "title": "name",
+                    "badges": [
+                      {
+                        "when": "system",
+                        "text": {
+                          "key": "roles.system"
+                        }
+                      }
+                    ]
                   },
-                  "state": "none"
+                  "extend": {
+                    "at": "permissions#matrix.row@1"
+                  },
+                  "cells": [
+                    {
+                      "type": "field",
+                      "document": "permissions.json",
+                      "path": "rules.{row}.{column}.{field}",
+                      "key": "read",
+                      "label": {
+                        "key": "action.read"
+                      },
+                      "control": "choice",
+                      "icon": "eye",
+                      "extend": {
+                        "at": "permissions#matrix.cell@1"
+                      },
+                      "options": [
+                        {
+                          "value": "none",
+                          "label": {
+                            "key": "verdict.none"
+                          },
+                          "state": "none"
+                        },
+                        {
+                          "value": "denied",
+                          "label": {
+                            "key": "verdict.denied"
+                          },
+                          "state": "denied"
+                        },
+                        {
+                          "value": "granted",
+                          "label": {
+                            "key": "verdict.granted"
+                          },
+                          "tone": "success"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "field",
+                      "document": "permissions.json",
+                      "path": "rules.{row}.{column}.{field}",
+                      "key": "create",
+                      "label": {
+                        "key": "action.create"
+                      },
+                      "control": "choice",
+                      "icon": "plus",
+                      "extend": {
+                        "at": "permissions#matrix.cell@1"
+                      },
+                      "options": [
+                        {
+                          "value": "none",
+                          "label": {
+                            "key": "verdict.none"
+                          },
+                          "state": "none"
+                        },
+                        {
+                          "value": "denied",
+                          "label": {
+                            "key": "verdict.denied"
+                          },
+                          "state": "denied"
+                        },
+                        {
+                          "value": "granted",
+                          "label": {
+                            "key": "verdict.granted"
+                          },
+                          "tone": "success"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "field",
+                      "document": "permissions.json",
+                      "path": "rules.{row}.{column}.{field}",
+                      "key": "update",
+                      "label": {
+                        "key": "action.update"
+                      },
+                      "control": "choice",
+                      "icon": "pencil",
+                      "extend": {
+                        "at": "permissions#matrix.cell@1"
+                      },
+                      "options": [
+                        {
+                          "value": "none",
+                          "label": {
+                            "key": "verdict.none"
+                          },
+                          "state": "none"
+                        },
+                        {
+                          "value": "denied",
+                          "label": {
+                            "key": "verdict.denied"
+                          },
+                          "state": "denied"
+                        },
+                        {
+                          "value": "granted",
+                          "label": {
+                            "key": "verdict.granted"
+                          },
+                          "tone": "success"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "field",
+                      "document": "permissions.json",
+                      "path": "rules.{row}.{column}.{field}",
+                      "key": "delete",
+                      "label": {
+                        "key": "action.delete"
+                      },
+                      "control": "choice",
+                      "icon": "trash",
+                      "extend": {
+                        "at": "permissions#matrix.cell@1"
+                      },
+                      "options": [
+                        {
+                          "value": "none",
+                          "label": {
+                            "key": "verdict.none"
+                          },
+                          "state": "none"
+                        },
+                        {
+                          "value": "denied",
+                          "label": {
+                            "key": "verdict.denied"
+                          },
+                          "state": "denied"
+                        },
+                        {
+                          "value": "granted",
+                          "label": {
+                            "key": "verdict.granted"
+                          },
+                          "tone": "success"
+                        }
+                      ]
+                    }
+                  ]
                 },
                 {
-                  "value": "denied",
-                  "label": {
-                    "key": "verdict.denied"
-                  },
-                  "state": "denied"
-                },
-                {
-                  "value": "granted",
-                  "label": {
-                    "key": "verdict.granted"
-                  },
-                  "tone": "success"
+                  "type": "slot",
+                  "at": "permissions#matrix.column@1"
                 }
-              ]
-            },
-            {
-              "type": "field",
-              "document": "permissions.json",
-              "path": "rules.{row}.{column}.{field}",
-              "key": "update",
-              "label": {
-                "key": "action.update"
-              },
-              "control": "choice",
-              "icon": "pencil",
-              "extend": {
-                "at": "permissions#matrix.cell@1"
-              },
-              "options": [
+              ],
+              "legend": [
                 {
-                  "value": "none",
-                  "label": {
-                    "key": "verdict.none"
-                  },
-                  "state": "none"
+                  "text": {
+                    "key": "legend.none"
+                  }
                 },
                 {
-                  "value": "denied",
-                  "label": {
-                    "key": "verdict.denied"
+                  "text": {
+                    "key": "legend.denied"
                   },
-                  "state": "denied"
-                },
-                {
-                  "value": "granted",
-                  "label": {
-                    "key": "verdict.granted"
-                  },
-                  "tone": "success"
-                }
-              ]
-            },
-            {
-              "type": "field",
-              "document": "permissions.json",
-              "path": "rules.{row}.{column}.{field}",
-              "key": "delete",
-              "label": {
-                "key": "action.delete"
-              },
-              "control": "choice",
-              "icon": "trash",
-              "extend": {
-                "at": "permissions#matrix.cell@1"
-              },
-              "options": [
-                {
-                  "value": "none",
-                  "label": {
-                    "key": "verdict.none"
-                  },
-                  "state": "none"
-                },
-                {
-                  "value": "denied",
-                  "label": {
-                    "key": "verdict.denied"
-                  },
-                  "state": "denied"
-                },
-                {
-                  "value": "granted",
-                  "label": {
-                    "key": "verdict.granted"
-                  },
-                  "tone": "success"
+                  "tone": "danger"
                 }
               ]
             }
           ]
         },
         {
-          "type": "slot",
-          "at": "permissions#matrix.column@1"
-        }
-      ],
-      "legend": [
-        {
-          "text": {
-            "key": "legend.none"
-          }
+          "id": "roles",
+          "label": {
+            "key": "tabs.roles"
+          },
+          "body": [
+            {
+              "type": "text",
+              "text": {
+                "key": "roles.intro"
+              }
+            },
+            {
+              "type": "tree",
+              "document": "permissions.json",
+              "path": "roles",
+              "id": "id",
+              "parent": "parent",
+              "card": {
+                "title": "name",
+                "badges": [
+                  {
+                    "when": "system",
+                    "text": {
+                      "key": "roles.system"
+                    }
+                  }
+                ]
+              },
+              "apart": {
+                "id": "defaultRole",
+                "label": {
+                  "key": "roles.apart"
+                }
+              },
+              "actions": [
+                "rename",
+                "add",
+                "remove"
+              ],
+              "add": {
+                "label": {
+                  "key": "roles.add"
+                },
+                "default": {
+                  "name": {
+                    "key": "roles.new"
+                  },
+                  "id": {
+                    "$generate": "id",
+                    "prefix": "r_"
+                  }
+                }
+              },
+              "movable": true,
+              "lock": "system",
+              "removeAlso": [
+                "rules.*.{id}"
+              ]
+            },
+            {
+              "type": "slot",
+              "at": "permissions#roles.section@1"
+            }
+          ]
         },
         {
-          "text": {
-            "key": "legend.denied"
+          "id": "preview",
+          "label": {
+            "key": "tabs.preview"
           },
-          "tone": "danger"
+          "body": [
+            {
+              "type": "text",
+              "text": {
+                "key": "preview.intro"
+              }
+            },
+            {
+              "type": "table",
+              "rows": {
+                "tool": "tables"
+              },
+              "rowTitle": {
+                "key": "matrix.table"
+              },
+              "search": true,
+              "heat": {
+                "scale": [
+                  {
+                    "max": 0,
+                    "tone": "neutral",
+                    "label": {
+                      "key": "heat.none"
+                    }
+                  },
+                  {
+                    "max": 25,
+                    "tone": "info",
+                    "label": {
+                      "key": "heat.read"
+                    }
+                  },
+                  {
+                    "max": 50,
+                    "tone": "success",
+                    "label": {
+                      "key": "heat.create"
+                    }
+                  },
+                  {
+                    "max": 75,
+                    "tone": "warning",
+                    "label": {
+                      "key": "heat.update"
+                    }
+                  },
+                  {
+                    "max": 100,
+                    "tone": "danger",
+                    "label": {
+                      "key": "heat.delete"
+                    }
+                  }
+                ]
+              },
+              "columns": [
+                {
+                  "type": "column",
+                  "each": {
+                    "document": "permissions.json",
+                    "path": "roles",
+                    "key": "id",
+                    "title": "name",
+                    "badges": [
+                      {
+                        "when": "system",
+                        "text": {
+                          "key": "roles.system"
+                        }
+                      }
+                    ]
+                  },
+                  "cells": [
+                    {
+                      "type": "field",
+                      "document": "permissions.json",
+                      "path": "rules.{row}.{column}.{field}",
+                      "key": "read",
+                      "label": {
+                        "key": "action.read"
+                      },
+                      "control": "choice",
+                      "icon": "eye",
+                      "options": [
+                        {
+                          "value": "none",
+                          "label": {
+                            "key": "verdict.none"
+                          },
+                          "state": "none",
+                          "weight": 0
+                        },
+                        {
+                          "value": "denied",
+                          "label": {
+                            "key": "verdict.denied"
+                          },
+                          "state": "denied",
+                          "weight": 0
+                        },
+                        {
+                          "value": "granted",
+                          "label": {
+                            "key": "verdict.granted"
+                          },
+                          "tone": "success",
+                          "weight": 25
+                        }
+                      ]
+                    },
+                    {
+                      "type": "field",
+                      "document": "permissions.json",
+                      "path": "rules.{row}.{column}.{field}",
+                      "key": "create",
+                      "label": {
+                        "key": "action.create"
+                      },
+                      "control": "choice",
+                      "icon": "plus",
+                      "options": [
+                        {
+                          "value": "none",
+                          "label": {
+                            "key": "verdict.none"
+                          },
+                          "state": "none",
+                          "weight": 0
+                        },
+                        {
+                          "value": "denied",
+                          "label": {
+                            "key": "verdict.denied"
+                          },
+                          "state": "denied",
+                          "weight": 0
+                        },
+                        {
+                          "value": "granted",
+                          "label": {
+                            "key": "verdict.granted"
+                          },
+                          "tone": "success",
+                          "weight": 50
+                        }
+                      ]
+                    },
+                    {
+                      "type": "field",
+                      "document": "permissions.json",
+                      "path": "rules.{row}.{column}.{field}",
+                      "key": "update",
+                      "label": {
+                        "key": "action.update"
+                      },
+                      "control": "choice",
+                      "icon": "pencil",
+                      "options": [
+                        {
+                          "value": "none",
+                          "label": {
+                            "key": "verdict.none"
+                          },
+                          "state": "none",
+                          "weight": 0
+                        },
+                        {
+                          "value": "denied",
+                          "label": {
+                            "key": "verdict.denied"
+                          },
+                          "state": "denied",
+                          "weight": 0
+                        },
+                        {
+                          "value": "granted",
+                          "label": {
+                            "key": "verdict.granted"
+                          },
+                          "tone": "success",
+                          "weight": 75
+                        }
+                      ]
+                    },
+                    {
+                      "type": "field",
+                      "document": "permissions.json",
+                      "path": "rules.{row}.{column}.{field}",
+                      "key": "delete",
+                      "label": {
+                        "key": "action.delete"
+                      },
+                      "control": "choice",
+                      "icon": "trash",
+                      "options": [
+                        {
+                          "value": "none",
+                          "label": {
+                            "key": "verdict.none"
+                          },
+                          "state": "none",
+                          "weight": 0
+                        },
+                        {
+                          "value": "denied",
+                          "label": {
+                            "key": "verdict.denied"
+                          },
+                          "state": "denied",
+                          "weight": 0
+                        },
+                        {
+                          "value": "granted",
+                          "label": {
+                            "key": "verdict.granted"
+                          },
+                          "tone": "success",
+                          "weight": 100
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
-      ]
+      ],
+      "extend": {
+        "at": "permissions#tabs.tab@1"
+      }
     }
-  ]
+  ],
+  "width": "wide"
 }

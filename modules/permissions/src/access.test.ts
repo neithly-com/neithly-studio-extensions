@@ -5,7 +5,7 @@ import "../../../scripts/provider-stubs.ts";
 import type { Services } from "./access.ts";
 
 const { readPermissions } = await import("./permissions-file.ts");
-const { accessOf } = await import("./access.ts");
+const { accessOf, accessSafely } = await import("./access.ts");
 
 const parsed = readPermissions(
   JSON.stringify({
@@ -87,4 +87,63 @@ test("a service that is installed and fails refuses: the error is not read as an
     },
   };
   await assert.rejects(accessOf(file, mgr, broken, "u", "clients", "read"), /down/);
+});
+
+test("an answer that cannot be read closes the right, whatever the service says", async () => {
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    const grant = (answer: unknown): Services => ({ profiles: { grant: async () => answer as never } });
+    for (const bad of [null, "yes", {}, { granted: "true", profileIds: [] }, { granted: true }, { granted: true, profileIds: [1] }]) {
+      assert.equal((await accessOf(file, mgr, grant(bad), "u", "clients", "update")).allowed, false, JSON.stringify(bad));
+    }
+    const scope = (answer: unknown): Services => ({
+      ...profilesGrant(true),
+      scope: { scopeOf: async () => answer as never },
+    });
+    for (const bad of [null, {}, { kind: "everything" }, { kind: "own", column: "c" }, { kind: "group", column: "c", groups: [3] }, { kind: "own", userId: "u" }]) {
+      assert.equal((await accessOf(file, mgr, scope(bad), "u", "clients", "update")).allowed, false, JSON.stringify(bad));
+    }
+  } finally {
+    console.error = quiet;
+  }
+});
+
+test("accessSafely closes on a service that throws and says so in the logs", async () => {
+  const logged: string[] = [];
+  const quiet = console.error;
+  console.error = (message: string) => logged.push(message);
+  try {
+    const down: Services = { scope: { scopeOf: async () => { throw new Error("down"); } } };
+    const answer = await accessSafely(file, mgr, down, "u", "clients", "read");
+    assert.equal(answer.allowed, false);
+    assert.match(logged.join("\n"), /A service of the rights failed \(down\)/);
+    const missing: Services = { scope: { scopeOf: async () => { throw new Error("The list of the extensions installed is missing"); } } };
+    assert.equal((await accessSafely(file, mgr, missing, "u", "clients", "read")).allowed, false);
+  } finally {
+    console.error = quiet;
+  }
+});
+
+test("a file made to be narrowed by Scope closes every right when Scope is gone, on any database", async () => {
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    const scoped = { ...file, scoped: true };
+    const closed = await accessOf(scoped, mgr, profilesGrant(true), "u", "clients", "update");
+    assert.equal(closed.allowed, false);
+    assert.match(closed.allowed ? "" : closed.reason, /made to be narrowed by Scope/);
+    // The role's own grant too: nothing the file marks as limited opens without its limit.
+    assert.equal((await accessOf(scoped, mgr, {}, "u", "clients", "read")).allowed, false);
+    // Admin still passes: the way back to the screen is never closed.
+    const admin = { id: "r_admin", bypass: true };
+    assert.equal((await accessOf(scoped, admin, {}, "u", "clients", "update")).allowed, true);
+    // A person took the mark off: the rights are as written.
+    assert.equal((await accessOf(file, mgr, profilesGrant(true), "u", "clients", "update")).allowed, true);
+    // Scope present: its answer decides.
+    const back: Services = { ...profilesGrant(true), scope: { scopeOf: async () => ({ kind: "all" }) } };
+    assert.equal((await accessOf(scoped, mgr, back, "u", "clients", "update")).allowed, true);
+  } finally {
+    console.error = quiet;
+  }
 });

@@ -12,6 +12,7 @@ const STUBS: Record<string, string> = {
     export const z = chain;`,
   "drizzle-orm": `
     export const eq = (column, value) => ({ column, value });
+    export const inArray = (column, values) => ({ column, values });
     export const sql = Object.assign((parts, column) => ({ column, increment: parts[1] }), {
       identifier: (name) => name,
       join: (items) => items,

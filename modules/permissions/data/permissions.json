@@ -4,7 +4,15 @@
   "defaultRole": "r_user",
   "tables": [],
   "roles": [
-    { "id": "r_admin", "name": "Admin", "system": true },
-    { "id": "r_user", "name": "User" }
-  ]
+    {
+      "id": "r_admin",
+      "name": "Admin",
+      "system": true
+    },
+    {
+      "id": "r_user",
+      "name": "User"
+    }
+  ],
+  "scoped": false
 }

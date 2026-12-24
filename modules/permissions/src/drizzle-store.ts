@@ -37,9 +37,14 @@ export const drizzleStore = (db: Db): RolesStore => ({
           sql`select id, role from auth_users where role is not null`,
         );
         for (const row of rowsOf<{ id: string; role: string }>(old)) {
-          const roleId = idOfName(row.role);
-          // A name the file does not have: the person has the default role, nothing opens.
-          if (roleId === undefined) continue;
+          // A name the file does not have keeps its row, under an id the file lacks: the person
+          // has no role (closed, said in the log), never the default one.
+          const roleId = idOfName(row.role) ?? `unknown:${row.role}`;
+          if (roleId.startsWith("unknown:")) {
+            console.error(
+              `The old role ${row.role} of a person is not in permissions.json: they have no role until one is given`,
+            );
+          }
           await tx
             .insert(permissionsUserRoles)
             .values({ userId: row.id, roleId })
@@ -60,9 +65,21 @@ export const drizzleStore = (db: Db): RolesStore => ({
       .limit(1);
     return row?.roleId ?? null;
   },
+  serialized: (work) =>
+    // One lock of the database for every call of this kind, held by a transaction. `work` reads and
+    // writes through that transaction (`tx`) and takes no other connection: callers that wait for
+    // the lock hold one connection each, and the one that holds it needs no more, so a pool
+    // smaller than the calls at once cannot starve itself. Callers of any process enter one at a
+    // time, and the writes are committed when the lock goes.
+    db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('permissions-roles'))`);
+      return work(drizzleStore(tx as unknown as Db));
+    }),
   async countWithRole(roleId) {
     const result = await db.execute(
-      sql`select count(*)::int as n from permissions_user_roles where role_id = ${roleId}`,
+      // Only people who still exist: a row kept for a deleted account is not an Admin to count on.
+      sql`select count(*)::int as n from permissions_user_roles r
+          join auth_users u on u.id = r.user_id where r.role_id = ${roleId}`,
     );
     return rowsOf<{ n: number }>(result)[0]?.n ?? 0;
   },
