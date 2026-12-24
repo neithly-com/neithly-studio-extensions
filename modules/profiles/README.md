@@ -8,7 +8,7 @@ Business profiles (Seller, Courier, Accounting) on top of the roles of the Permi
 - **Deleting a profile** takes it from its people; they can only do less. The console says how many.
 - **Removing this extension never opens anything**: the role alone decides again.
 
-In a flowchart: "Has a profile", "People of a profile". In code: `hasProfile`, `profilesOf`.
+In a flowchart: "Check a profile", "People of a profile". In code: `hasProfile`, `profilesOf`.
 
 Status: tables, the decision rule and the two reading blocks. Needs the Permissions core
 (dependency declared once manifests allow `requires`). Still to come: the screen (after the
