@@ -40,7 +40,15 @@
                     "document": "permissions.json",
                     "path": "roles",
                     "key": "id",
-                    "title": "name"
+                    "title": "name",
+                    "badges": [
+                      {
+                        "when": "system",
+                        "text": {
+                          "key": "roles.system"
+                        }
+                      }
+                    ]
                   },
                   "extend": {
                     "at": "permissions#matrix.row@1"
@@ -283,11 +291,11 @@
             }
           ]
         }
-      ]
-    },
-    {
-      "type": "slot",
-      "at": "permissions#tabs.tab@1"
+      ],
+      "extend": {
+        "at": "permissions#tabs.tab@1"
+      }
     }
-  ]
+  ],
+  "width": "wide"
 }
