@@ -10,7 +10,13 @@
       "denied": "Refused",
       "all": "All rows",
       "group": "Their group",
-      "own": "Their own"
+      "own": "Their own",
+      "groupPlus1": "Their group and 1 level below",
+      "groupPlus2": "Their group and 2 levels below",
+      "groupPlus3": "Their group and 3 levels below",
+      "groupMinus1": "Their group and 1 level above",
+      "groupMinus2": "Their group and 2 levels above",
+      "groupMinus3": "Their group and 3 levels above"
     },
     "hint": {
       "denied": "Refused by the role: no profile can allow it",

@@ -17,7 +17,8 @@ export interface ScopeSource {
   filterFor(request: {
     userId: string;
     table: string;
-    scope: "own" | "group";
+    /** A code of Scope: `own`, `group`, `group+2`, `group-1`… */
+    scope: string;
   }): Promise<ScopeFilter | null> | ScopeFilter | null;
 }
 

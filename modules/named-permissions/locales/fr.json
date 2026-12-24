@@ -10,7 +10,13 @@
       "denied": "Refusée",
       "all": "Toutes les lignes",
       "group": "Son groupe",
-      "own": "Les siennes"
+      "own": "Les siennes",
+      "groupPlus1": "Son groupe et 1 niveau en dessous",
+      "groupPlus2": "Son groupe et 2 niveaux en dessous",
+      "groupPlus3": "Son groupe et 3 niveaux en dessous",
+      "groupMinus1": "Son groupe et 1 niveau au-dessus",
+      "groupMinus2": "Son groupe et 2 niveaux au-dessus",
+      "groupMinus3": "Son groupe et 3 niveaux au-dessus"
     },
     "hint": {
       "denied": "Refusée par le rôle : aucun profil ne peut l'autoriser",

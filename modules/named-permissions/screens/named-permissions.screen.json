@@ -82,6 +82,72 @@
                   }
                 },
                 {
+                  "value": "group+1",
+                  "label": {
+                    "key": "grid.option.groupPlus1"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
+                  "value": "group+2",
+                  "label": {
+                    "key": "grid.option.groupPlus2"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
+                  "value": "group+3",
+                  "label": {
+                    "key": "grid.option.groupPlus3"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
+                  "value": "group-1",
+                  "label": {
+                    "key": "grid.option.groupMinus1"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
+                  "value": "group-2",
+                  "label": {
+                    "key": "grid.option.groupMinus2"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
+                  "value": "group-3",
+                  "label": {
+                    "key": "grid.option.groupMinus3"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
                   "value": "own",
                   "label": {
                     "key": "grid.option.own"
@@ -135,6 +201,72 @@
                   "value": "group",
                   "label": {
                     "key": "grid.option.group"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
+                  "value": "group+1",
+                  "label": {
+                    "key": "grid.option.groupPlus1"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
+                  "value": "group+2",
+                  "label": {
+                    "key": "grid.option.groupPlus2"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
+                  "value": "group+3",
+                  "label": {
+                    "key": "grid.option.groupPlus3"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
+                  "value": "group-1",
+                  "label": {
+                    "key": "grid.option.groupMinus1"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
+                  "value": "group-2",
+                  "label": {
+                    "key": "grid.option.groupMinus2"
+                  },
+                  "tone": "warning",
+                  "mark": "triangle",
+                  "hint": {
+                    "key": "grid.hint.limited"
+                  }
+                },
+                {
+                  "value": "group-3",
+                  "label": {
+                    "key": "grid.option.groupMinus3"
                   },
                   "tone": "warning",
                   "mark": "triangle",

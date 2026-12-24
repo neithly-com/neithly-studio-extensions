@@ -50,12 +50,20 @@ test("a scope needs a table, and a value is one of the known ones", () => {
     () => parseRules(file({ roles: { r: { p2: "own" } } })),
     /no table, so no scope/,
   );
-  assert.throws(() => parseRules(file({ profiles: { p: { p1: "denied" } } })), /must be one of/);
-  assert.throws(() => parseRules(file({ profiles: { p: { p1: "mine" } } })), /must be one of/);
-  assert.throws(() => parseRules(file({ roles: { r: { p1: {} } } })), /must be one of/);
+  assert.throws(() => parseRules(file({ profiles: { p: { p1: "denied" } } })), /must be none, all, own/);
+  assert.throws(() => parseRules(file({ profiles: { p: { p1: "mine" } } })), /must be none, all, own/);
+  assert.throws(() => parseRules(file({ roles: { r: { p1: {} } } })), /must be none, all, own/);
 });
 
 test("a role may hold denied or none, a profile none", () => {
   const rules = parseRules(file({ roles: { r: { p1: "denied", p2: "none" } }, profiles: { p: { p1: "none" } } }));
   assert.equal(rules.roles.r?.p1, "denied");
+});
+
+test("the codes of Scope are read: group+1 to group+3, group-1 to group-3, and no others", () => {
+  const rules = parseRules(file({ roles: { r: { p1: "group+2" } }, profiles: { p: { p1: "group-3" } } }));
+  assert.equal(rules.roles.r?.p1, "group+2");
+  assert.throws(() => parseRules(file({ roles: { r: { p1: "group+4" } } })), /must be none, all, own/);
+  assert.throws(() => parseRules(file({ roles: { r: { p1: "group+0" } } })), /must be none, all, own/);
+  assert.throws(() => parseRules(file({ roles: { r: { p2: "group-1" } } })), /no table, so no scope/);
 });

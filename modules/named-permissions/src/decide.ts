@@ -11,7 +11,7 @@ export interface Subject {
 export type Access =
   | { kind: "none" }
   | { kind: "all" }
-  | { kind: "scoped"; scopes: readonly ("own" | "group")[] };
+  | { kind: "scoped"; scopes: readonly string[] };
 
 const none: Access = { kind: "none" };
 
@@ -31,7 +31,7 @@ function accessOf(
 
 function merge(accesses: readonly Access[]): Access {
   if (accesses.some((each) => each.kind === "all")) return { kind: "all" };
-  const scopes = new Set<"own" | "group">();
+  const scopes = new Set<string>();
   for (const each of accesses) {
     if (each.kind === "scoped") for (const scope of each.scopes) scopes.add(scope);
   }

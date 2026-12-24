@@ -34,7 +34,7 @@ export function checkRules(rules: NamedRules, known: Known): string[] {
       }
       for (const [permissionId, grant] of Object.entries(grants)) {
         const scope = grant;
-        if ((scope === "own" || scope === "group") && !known.scopeInstalled) {
+        if (scope !== undefined && scope !== "all" && scope !== "none" && scope !== "denied" && !known.scopeInstalled) {
           problems.push(
             `${names(permissionId)} for the ${kind} ${holder} has the scope ${scope}, which needs the Scope extension: it refuses until it is installed`,
           );

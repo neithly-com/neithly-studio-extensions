@@ -1,5 +1,10 @@
-/** `own` and `group` need the Scope extension; without it a grant that names one is closed. */
-export type GrantScope = "all" | "group" | "own";
+/**
+ * The codes of Scope (the same ones): `all`, `own`, `group`, and `group+1` to `group+3` (their group
+ * and the levels below) or `group-1` to `group-3` (and the levels above). Everything but `all`
+ * needs the Scope extension; without it a grant that names one is closed.
+ */
+export type GrantScope = "all" | "own" | "group" | `group${"+" | "-"}${1 | 2 | 3}`;
+export const LIMITED = /^(own|group([+-][1-3])?)$/;
 
 /** A named permission: `orders.cancel`, the table it concerns (if any) and what it is for. */
 export interface PermissionDefinition {
@@ -32,7 +37,6 @@ export interface NamedRules {
 export const emptyRules: NamedRules = { version: 1, permissions: [], roles: {}, profiles: {} };
 
 const NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
-const SCOPES = ["all", "group", "own"];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -90,10 +94,13 @@ export function parseRules(text: string): NamedRules {
         const permission = byId.get(permissionId);
         const where = `${key}.${holder}.${permissionId}`;
         if (!permission) throw new Error(`${where}: no permission has this id`);
-        if (typeof grant !== "string" || !(allowed as readonly string[]).includes(grant)) {
-          throw new Error(`${where}: must be one of ${allowed.join(", ")}`);
+        if (
+          typeof grant !== "string" ||
+          !((allowed as readonly string[]).includes(grant) || (LIMITED.test(grant) && allowed.includes("own" as G)))
+        ) {
+          throw new Error(`${where}: must be none, all, own, group, group+1 to group+3, group-1 to group-3${allowed.includes("denied" as G) ? ", or denied" : ""}`);
         }
-        if ((grant === "group" || grant === "own") && permission.table === undefined) {
+        if (LIMITED.test(grant) && permission.table === undefined) {
           throw new Error(`${where}: ${permission.name} has no table, so no scope`);
         }
         read[permissionId] = grant as G;
@@ -105,7 +112,7 @@ export function parseRules(text: string): NamedRules {
   return {
     version: 1,
     permissions,
-    roles: grants<RoleGrant>("roles", ["all", "group", "own", "denied", "none"]),
-    profiles: grants<ProfileGrant>("profiles", ["all", "group", "own", "none"]),
+    roles: grants<RoleGrant>("roles", ["all", "own", "group", "denied", "none"]),
+    profiles: grants<ProfileGrant>("profiles", ["all", "own", "group", "none"]),
   };
 }
