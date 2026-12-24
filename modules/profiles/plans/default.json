@@ -14,10 +14,12 @@
         "src/check-profile.node.ts",
         "src/context.ts",
         "src/drizzle-store.ts",
+        "src/give-profile.node.ts",
         "src/people-of-profile.node.ts",
         "src/profiles-file.ts",
         "src/profiles-of.ts",
         "src/profiles.service.ts",
+        "src/take-profile.node.ts",
         "src/user-profiles.table.ts"
       ]
     },
@@ -34,6 +36,16 @@
     {
       "op": "node",
       "file": "src/people-of-profile.node.ts",
+      "category": "auth"
+    },
+    {
+      "op": "node",
+      "file": "src/give-profile.node.ts",
+      "category": "auth"
+    },
+    {
+      "op": "node",
+      "file": "src/take-profile.node.ts",
       "category": "auth"
     },
     {
