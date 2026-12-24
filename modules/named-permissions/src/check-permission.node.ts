@@ -2,6 +2,7 @@ import { defineNode } from "@repo/extension-sdk";
 import { z } from "zod";
 
 import { namedPermissionsOf } from "./from-services";
+import { sharedNamedPermissions } from "./registry";
 
 // Reads only: allowed in any workflow. A workflow with no caller (event, schedule) passes no user,
 // so the answer is no and it closes.
@@ -23,7 +24,8 @@ export default defineNode({
   }),
   output: z.object({ allowed: z.boolean() }),
   run: async ({ user, permission, id, required, anyRow }, context) => {
-    const { can, canSome, assertCan } = namedPermissionsOf(context.services);
+    const { can, canSome, assertCan } =
+      sharedNamedPermissions() ?? namedPermissionsOf(context.services);
     if (anyRow) return { allowed: await canSome(permission, user) };
     if (required) {
       await assertCan(permission, user, { id });

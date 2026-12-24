@@ -3,10 +3,17 @@ import { Global, Module } from "@nestjs/common";
 
 import { loadRules } from "./context";
 import { namedPermissionsOf } from "./from-services";
+import { shareNamedPermissions } from "./registry";
 import { NAMED_PERMISSIONS, RequiresGuard } from "./requires";
 
-/** What the module of extensions lends, by name (`ExtensionsModule.forRoot(…, { services })`). */
+/** What the module of extensions lends by name, read when asked: use `services.db` at the call. */
 const EXTENSION_SERVICES = Symbol.for("nocode.extension-services");
+/** The users of the application: `roleRefOf` is undefined when no extension gives roles. */
+const EXTENSION_USERS = Symbol.for("nocode.extension-users");
+
+interface Users {
+  roleRefOf?(userId: string): Promise<{ id: string; bypass: boolean } | null | undefined>;
+}
 
 /**
  * Provides the functions to `@Requires`. The rules are read here, at start: a missing or invalid
@@ -18,10 +25,19 @@ const EXTENSION_SERVICES = Symbol.for("nocode.extension-services");
     RequiresGuard,
     {
       provide: NAMED_PERMISSIONS,
-      inject: [EXTENSION_SERVICES],
-      useFactory: (services: Record<string, unknown>) => {
+      inject: [EXTENSION_SERVICES, { token: EXTENSION_USERS, optional: true }],
+      useFactory: (services: Record<string, unknown>, users?: Users) => {
         const rules = loadRules();
-        return namedPermissionsOf(services, () => rules);
+        // The role of a person is the core's answer; none installed, or an error, is no role.
+        const seen = new Proxy(services, {
+          get: (target, name) =>
+            name === "permissions"
+              ? { roleRefOf: async (id: string) => (await users?.roleRefOf?.(id)) ?? null }
+              : target[name as string],
+        });
+        const service = namedPermissionsOf(seen, () => rules);
+        shareNamedPermissions(service);
+        return service;
       },
     },
   ],

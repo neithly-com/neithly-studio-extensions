@@ -11,6 +11,7 @@
         "src/decide.ts",
         "src/errors.ts",
         "src/from-services.ts",
+        "src/registry.ts",
         "src/require-check.ts",
         "src/requires.ts",
         "src/rules.ts",
