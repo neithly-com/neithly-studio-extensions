@@ -6,6 +6,7 @@
       "op": "files",
       "paths": [
         "data/profiles.json",
+        "documents/profiles.document.json",
         "locales/en.json",
         "locales/fr.json",
         "screens/profile-columns.screen.json",
