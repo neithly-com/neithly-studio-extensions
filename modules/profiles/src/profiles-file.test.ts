@@ -5,6 +5,7 @@ import { decide } from "./decide.ts";
 import {
   activeProfiles,
   type Caller,
+  activeProfileIds,
   changeProfile,
   grant,
   isBelow,
@@ -236,4 +237,11 @@ test("grant gives the active profiles that grant, and none for an inactive or si
   // Seller is not open to this role: inactive, so it grants nothing.
   assert.deepEqual(await grant(store, file, { ...asked, roleId: "r_other", action: "create" }), { granted: false, profileIds: [] });
   assert.deepEqual(await grant({ profileIdsOf: async () => [] }, file, asked), { granted: false, profileIds: [] });
+});
+
+test("activeProfileIds lists the profiles that count for the role, as grant reads them", async () => {
+  const store = { profileIdsOf: async () => ["p_seller", "p_cou", "p_gone"] };
+  assert.deepEqual(await activeProfileIds(store, file, "lea", "r_user"), ["p_seller", "p_cou"]);
+  assert.deepEqual(await activeProfileIds(store, file, "lea", "r_other"), ["p_cou"]);
+  assert.deepEqual(await activeProfileIds(store, file, "lea", null), ["p_cou"]);
 });

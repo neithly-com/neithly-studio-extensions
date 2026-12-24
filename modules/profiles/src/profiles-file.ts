@@ -284,3 +284,13 @@ export async function grant(
     .map((profile) => profile.id);
   return { granted: profileIds.length > 0, profileIds };
 }
+
+/** The ids of the active profiles of a person: the same ones `grant` reads (open to their role). */
+export async function activeProfileIds(
+  store: HeldProfiles,
+  file: ProfilesFile,
+  userId: string,
+  roleId: string | null,
+): Promise<string[]> {
+  return activeProfiles(file, await store.profileIdsOf(userId), roleId).map((profile) => profile.id);
+}
