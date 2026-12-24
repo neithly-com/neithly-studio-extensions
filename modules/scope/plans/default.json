@@ -23,6 +23,7 @@
         "src/resolve.ts",
         "src/scope.ts",
         "src/scope.provider.ts",
+        "src/scope-data.ts",
         "src/settings.ts",
         "src/user-groups.table.ts"
       ]
