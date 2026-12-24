@@ -117,6 +117,8 @@ jobs:
         working-directory: tool
         run: |
           pnpm install --frozen-lockfile
+          # The command embeds the preview page of the web app, which imports the generated API client.
+          pnpm turbo run generate --filter=@repo/web
           pnpm --filter @repo/cli build
       - name: Check each extension
         run: |
