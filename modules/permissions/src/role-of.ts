@@ -10,6 +10,10 @@ export interface RolesStore {
   roleNameOf(userId: string): Promise<string | null>;
   /** The name of the default role. */
   defaultRoleName(): Promise<string | null>;
+  /** True when a role of that name exists. */
+  roleExists(name: string): Promise<boolean>;
+  /** Writes the role of a person by its name, or deletes it with null. */
+  writeRole(userId: string, name: string | null): Promise<void>;
 }
 
 /**
@@ -19,4 +23,14 @@ export interface RolesStore {
 export async function roleOf(store: RolesStore, userId: string): Promise<string | null> {
   await store.ensureDefaults();
   return (await store.roleNameOf(userId)) ?? store.defaultRoleName();
+}
+
+/**
+ * Gives a person a role by its name, or takes it away (they then have the default role). A role
+ * that does not exist is refused with a sentence, and nothing is written (ADR 0092).
+ */
+export async function giveRole(store: RolesStore, userId: string, name: string | null) {
+  await store.ensureDefaults();
+  if (name !== null && !(await store.roleExists(name))) throw new Error(`No role ${name}`);
+  await store.writeRole(userId, name);
 }

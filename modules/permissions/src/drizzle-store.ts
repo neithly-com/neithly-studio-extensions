@@ -75,4 +75,28 @@ export const drizzleStore = (db: Db): RolesStore => ({
       .limit(1);
     return row?.name ?? null;
   },
+  async roleExists(name) {
+    const [row] = await db
+      .select({ id: permissionsRoles.id })
+      .from(permissionsRoles)
+      .where(eq(permissionsRoles.name, name))
+      .limit(1);
+    return row !== undefined;
+  },
+  async writeRole(userId, name) {
+    if (name === null) {
+      await db.delete(permissionsUserRoles).where(eq(permissionsUserRoles.userId, userId));
+      return;
+    }
+    const [role] = await db
+      .select({ id: permissionsRoles.id })
+      .from(permissionsRoles)
+      .where(eq(permissionsRoles.name, name))
+      .limit(1);
+    if (!role) throw new Error(`No role ${name}`);
+    await db
+      .insert(permissionsUserRoles)
+      .values({ userId, roleId: role.id })
+      .onConflictDoUpdate({ target: permissionsUserRoles.userId, set: { roleId: role.id } });
+  },
 });
