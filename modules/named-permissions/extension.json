@@ -33,5 +33,19 @@
   "engines": {
     "plan": "1",
     "ui": "1"
-  }
+  },
+  "requires": [
+    {
+      "extension": "neithly-com/permissions",
+      "range": "^1.0.0"
+    }
+  ],
+  "integrates": [
+    {
+      "extension": "neithly-com/profiles"
+    },
+    {
+      "extension": "neithly-com/scope"
+    }
+  ]
 }
