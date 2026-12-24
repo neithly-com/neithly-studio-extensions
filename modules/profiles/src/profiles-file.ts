@@ -12,13 +12,16 @@ export interface Profile {
   availableFor?: string[];
   /** Ids of the roles that may give and take away this profile and all those below it. */
   givenByRoles: string[];
-  rights: Record<string, Action[]>;
 }
 
-/** `data/profiles.json`: the profiles, each with an id, a name, and what it may do per table. */
+/**
+ * `data/profiles.json`: the profiles, and the rules by table, then profile id, then action. A profile
+ * can only grant, so the one value is `granted`; what is not written is not granted.
+ */
 export interface ProfilesFile {
   version: 1;
   profiles: Profile[];
+  rules: Record<string, Record<string, Partial<Record<Action, "granted">>>>;
 }
 
 export type ReadResult = { ok: true; file: ProfilesFile } | { ok: false; errors: string[] };
@@ -62,15 +65,6 @@ export function readProfiles(document: unknown): ReadResult {
       const givenByRoles = roleIds(raw.givenByRoles, "givenByRoles") ?? [];
       if (raw.parent !== undefined && typeof raw.parent !== "string")
         errors.push(`${at}.parent must be the id of a profile`);
-      const rights: Record<string, Action[]> = {};
-      if (!isObject(raw.rights)) errors.push(`${at}.rights must be an object`);
-      else
-        for (const [table, actions] of Object.entries(raw.rights)) {
-          const valid =
-            Array.isArray(actions) && actions.every((a) => (ACTIONS as readonly unknown[]).includes(a));
-          if (!valid) errors.push(`${at}.rights.${table} must list read, create, update or delete`);
-          else rights[table] = actions as Action[];
-        }
       profiles.push({
         id: String(id),
         name: String(name),
@@ -78,7 +72,6 @@ export function readProfiles(document: unknown): ReadResult {
         autoGive: raw.autoGive === true,
         ...(availableFor ? { availableFor } : {}),
         givenByRoles,
-        rights,
       });
     });
     for (const profile of profiles) {
@@ -89,7 +82,36 @@ export function readProfiles(document: unknown): ReadResult {
         errors.push(`profile ${profile.id}: the parents make a loop`);
     }
   }
-  return errors.length > 0 ? { ok: false, errors } : { ok: true, file: { version: 1, profiles } };
+  const rules: ProfilesFile["rules"] = {};
+  if (!isObject(document.rules)) errors.push("rules must be an object");
+  else
+    for (const [table, byProfile] of Object.entries(document.rules)) {
+      if (!isObject(byProfile)) {
+        errors.push(`rules.${table} must be an object`);
+        continue;
+      }
+      rules[table] = {};
+      for (const [id, byAction] of Object.entries(byProfile)) {
+        if (!profiles.some((profile) => profile.id === id))
+          errors.push(`rules.${table}.${id}: no profile has this id`);
+        if (!isObject(byAction)) {
+          errors.push(`rules.${table}.${id} must be an object`);
+          continue;
+        }
+        const row: Partial<Record<Action, "granted">> = {};
+        for (const [action, value] of Object.entries(byAction)) {
+          if (!(ACTIONS as readonly string[]).includes(action))
+            errors.push(`rules.${table}.${id}.${action}: not read, create, update or delete`);
+          else if (value !== "granted")
+            errors.push(`rules.${table}.${id}.${action} must be "granted": a profile only grants`);
+          else row[action as Action] = "granted";
+        }
+        (rules[table] as Record<string, typeof row>)[id] = row;
+      }
+    }
+  return errors.length > 0
+    ? { ok: false, errors }
+    : { ok: true, file: { version: 1, profiles, rules } };
 }
 
 /** Whether `id` is strictly below `above` in the tree of profiles. Stops on a loop. */
@@ -129,7 +151,33 @@ export function profileGrants(
   table: string,
   action: Action,
 ): boolean[] {
-  return activeProfiles(file, heldIds, roleId).map((profile) => profile.rights[table]?.includes(action) === true);
+  return activeProfiles(file, heldIds, roleId).map(
+    (profile) => file.rules[table]?.[profile.id]?.[action] === "granted",
+  );
+}
+
+/**
+ * The file without a profile: its rules go with it, and the profiles under it move up to its parent,
+ * so that nobody ends up under a profile that is gone.
+ */
+export function withoutProfile(file: ProfilesFile, id: string): ProfilesFile {
+  const parent = file.profiles.find((profile) => profile.id === id)?.parent;
+  return {
+    version: 1,
+    profiles: file.profiles
+      .filter((profile) => profile.id !== id)
+      .map((profile) => {
+        if (profile.parent !== id) return profile;
+        const { parent: _gone, ...rest } = profile;
+        return parent === undefined ? rest : { ...rest, parent };
+      }),
+    rules: Object.fromEntries(
+      Object.entries(file.rules).map(([table, byProfile]) => [
+        table,
+        Object.fromEntries(Object.entries(byProfile).filter(([profileId]) => profileId !== id)),
+      ]),
+    ),
+  };
 }
 
 /** What changing who holds a profile needs of the database. */

@@ -4,7 +4,7 @@ Business profiles (Seller, Courier, Accounting) on top of the roles of the Permi
 (ADR 0092 of `neithly-com/neithly-studio`). A person has **one role** and may have **several profiles**.
 
 - **The profiles are a file of the project**, `data/profiles.json`, versioned with the code:
-  each profile with a stable `id`, a `name`, `parent`, `autoGive`, `availableFor`, `givenByRoles` and its rights per table. Only "who has which profile"
+  each profile with a stable `id`, a `name`, `parent`, `autoGive`, `availableFor`, `givenByRoles`, and the `rules` by table, profile id and action (the one value is `granted`). Only "who has which profile"
   (`profiles_user_profiles`, by profile id) is in the database.
 - **The role wins**, per table and action. When the role writes nothing, the profiles decide: the
   rights of the profiles add up; a profile can only grant, never refuse (`src/decide.ts`).
@@ -21,6 +21,8 @@ Business profiles (Seller, Courier, Accounting) on top of the roles of the Permi
   (`src/profiles-file.ts`).
 
 In a flowchart: "Check a profile", "People of a profile". In code: `hasProfile`, `profilesOf`.
+
+Screens: `screens/profile-columns.screen.json` adds the profile columns to the matrix of Permissions (`permissions#matrix.column@1`), texts in `locales/`.
 
 Status: the file format and its check, the decision rule, the change rule and the two reading
 blocks. Still to come: the blocks "Give a profile" and "Take a profile away" (they need the caller

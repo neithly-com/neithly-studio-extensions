@@ -10,17 +10,21 @@ import {
   type ProfileHolders,
   profileGrants,
   readProfiles,
+  withoutProfile,
 } from "./profiles-file.ts";
 
 /** A small tree: Manager above Seller and Courier; Subscriber alone and automatic. */
 const valid = {
   version: 1,
   profiles: [
-    { id: "p_mgr", name: "Manager", autoGive: false, givenByRoles: ["r_hr"], rights: { orders: ["read"] } },
-    { id: "p_seller", name: "Seller", parent: "p_mgr", autoGive: false, availableFor: ["r_user", "r_staff"], givenByRoles: [], rights: { orders: ["read", "create"] } },
-    { id: "p_cou", name: "Courier", parent: "p_mgr", autoGive: false, givenByRoles: [], rights: {} },
-    { id: "p_sub", name: "Subscriber", autoGive: true, givenByRoles: [], rights: {} },
+    { id: "p_mgr", name: "Manager", autoGive: false, givenByRoles: ["r_hr"] },
+    { id: "p_seller", name: "Seller", parent: "p_mgr", autoGive: false, availableFor: ["r_user", "r_staff"], givenByRoles: [] },
+    { id: "p_cou", name: "Courier", parent: "p_mgr", autoGive: false, givenByRoles: [] },
+    { id: "p_sub", name: "Subscriber", autoGive: true, givenByRoles: [] },
   ],
+  rules: {
+    orders: { p_mgr: { read: "granted" }, p_seller: { read: "granted", create: "granted" } },
+  },
 };
 
 function fileOf(document: unknown) {
@@ -37,15 +41,19 @@ test("an invalid file is refused whole, with the path of each problem", () => {
   const result = readProfiles({
     version: 2,
     profiles: [
-      { id: "p_a", name: "Seller", autoGive: "yes", rights: { orders: ["fly"] } },
-      { id: "p_a", name: "Seller", parent: "p_zzz", autoGive: false, availableFor: "all", rights: {} },
+      { id: "p_a", name: "Seller", autoGive: "yes" },
+      { id: "p_a", name: "Seller", parent: "p_zzz", autoGive: false, availableFor: "all" },
     ],
+    rules: { orders: { p_ghost: { fly: "granted", read: "denied" } }, carts: 1 },
   });
   assert.equal(result.ok, false);
   const errors = result.ok ? "" : result.errors.join("\n");
   assert.match(errors, /version must be 1/);
   assert.match(errors, /profiles\.0\.autoGive/);
-  assert.match(errors, /profiles\.0\.rights\.orders/);
+  assert.match(errors, /rules\.orders\.p_ghost: no profile has this id/);
+  assert.match(errors, /rules\.orders\.p_ghost\.fly/);
+  assert.match(errors, /rules\.orders\.p_ghost\.read must be "granted"/);
+  assert.match(errors, /rules\.carts must be an object/);
   assert.match(errors, /profiles\.1\.id p_a is used twice/);
   assert.match(errors, /profiles\.1\.name Seller is used twice/);
   assert.match(errors, /profiles\.1\.availableFor/);
@@ -61,9 +69,9 @@ test("parents that make a loop, or a profile its own parent, are refused", () =>
   const loop = readProfiles({
     version: 1,
     profiles: [
-      { id: "a", name: "A", parent: "b", autoGive: false, rights: {} },
-      { id: "b", name: "B", parent: "a", autoGive: false, rights: {} },
-      { id: "c", name: "C", parent: "c", autoGive: false, rights: {} },
+      { id: "a", name: "A", parent: "b", autoGive: false },
+      { id: "b", name: "B", parent: "a", autoGive: false },
+      { id: "c", name: "C", parent: "c", autoGive: false },
     ],
   });
   assert.equal(loop.ok, false);
@@ -95,7 +103,7 @@ test("a profile whose role is no longer allowed stays held but is inactive", () 
 });
 
 test("a profile removed from the file gives nothing", () => {
-  const file = fileOf({ version: 1, profiles: [{ id: "p_sub", name: "Subscriber", autoGive: true, givenByRoles: [], rights: {} }] });
+  const file = fileOf({ version: 1, profiles: [{ id: "p_sub", name: "Subscriber", autoGive: true, givenByRoles: [] }], rules: {} });
   assert.deepEqual(profileGrants(file, ["p_seller"], "r_user", "orders", "read"), []);
 });
 
@@ -198,4 +206,22 @@ test("the demo profiles of the shared project are a valid file", async () => {
   assert.equal(courier?.autoGive, true);
   assert.equal(isBelow(read.file.profiles, "p_courier", "p_delivery_lead"), true);
   assert.equal(isBelow(read.file.profiles, "p_driver", "p_delivery_lead"), true);
+});
+
+test("deleting a profile removes its rules and moves the profiles under it up", () => {
+  const file = fileOf({
+    version: 1,
+    profiles: [
+      { id: "a", name: "A", autoGive: false, givenByRoles: [] },
+      { id: "b", name: "B", parent: "a", autoGive: false, givenByRoles: [] },
+      { id: "c", name: "C", parent: "b", autoGive: false, givenByRoles: [] },
+    ],
+    rules: { orders: { a: { read: "granted" }, b: { read: "granted" }, c: { read: "granted" } } },
+  });
+  const after = withoutProfile(file, "b");
+  assert.deepEqual(after.profiles.map((p) => [p.id, p.parent]), [["a", undefined], ["c", "a"]]);
+  assert.deepEqual(Object.keys(after.rules.orders ?? {}), ["a", "c"]);
+  // Deleting only closes: nothing is granted that was not before.
+  for (const id of ["a", "c"]) assert.equal(profileGrants(after, [id], null, "orders", "read")[0], true);
+  assert.deepEqual(profileGrants(after, ["b"], null, "orders", "read"), []);
 });

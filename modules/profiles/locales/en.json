@@ -1,0 +1,19 @@
+{
+  "matrix": {
+    "title": "Profile columns",
+    "badge": "profile",
+    "action": {
+      "read": "Read",
+      "create": "Create",
+      "update": "Edit",
+      "delete": "Delete"
+    },
+    "option": {
+      "none": "No rule",
+      "granted": "Allowed"
+    },
+    "hint": {
+      "granted": "Granted by the profile; a role that refuses still wins"
+    }
+  }
+}

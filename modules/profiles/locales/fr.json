@@ -1,0 +1,19 @@
+{
+  "matrix": {
+    "title": "Colonnes des profils",
+    "badge": "profil",
+    "action": {
+      "read": "Lire",
+      "create": "Créer",
+      "update": "Modifier",
+      "delete": "Supprimer"
+    },
+    "option": {
+      "none": "Pas de règle",
+      "granted": "Autorisé"
+    },
+    "hint": {
+      "granted": "Accordé par le profil ; un rôle qui refuse l'emporte"
+    }
+  }
+}
