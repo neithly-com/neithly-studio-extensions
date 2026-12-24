@@ -13,15 +13,15 @@ const file = (extra: object = {}) =>
       { id: "p1", name: "orders.cancel", table: "orders" },
       { id: "p2", name: "invoices.export" },
     ],
-    roles: { r_manager: { p1: { allow: true, scope: "group" } } },
-    profiles: { pf_seller: { p1: { scope: "own" } } },
+    roles: { r_manager: { p1: "group" } },
+    profiles: { pf_seller: { p1: "own" } },
     ...extra,
   });
 
 test("a valid file is read as written", () => {
   const rules = parseRules(file());
   assert.equal(rules.permissions[0]?.name, "orders.cancel");
-  assert.deepEqual(rules.roles.r_manager?.p1, { allow: true, scope: "group" });
+  assert.equal(rules.roles.r_manager?.p1, "group");
 });
 
 test("a file that is not JSON, or has another version, is refused with a sentence", () => {
@@ -42,21 +42,20 @@ test("a name must look like orders.cancel, and ids and names are unique", () => 
 });
 
 test("a grant to a permission that does not exist is refused", () => {
-  assert.throws(() => parseRules(file({ roles: { r: { nope: { allow: true } } } })), /no permission has this id/);
+  assert.throws(() => parseRules(file({ roles: { r: { nope: "all" } } })), /no permission has this id/);
 });
 
-test("a scope other than all needs a table, and a refusal has none", () => {
+test("a scope needs a table, and a value is one of the known ones", () => {
   assert.throws(
-    () => parseRules(file({ roles: { r: { p2: { allow: true, scope: "own" } } } })),
+    () => parseRules(file({ roles: { r: { p2: "own" } } })),
     /no table, so no scope/,
   );
-  assert.throws(
-    () => parseRules(file({ roles: { r: { p1: { allow: false, scope: "own" } } } })),
-    /refusal has no scope/,
-  );
-  assert.throws(() => parseRules(file({ profiles: { p: { p1: { scope: "mine" } } } })), /all, group or own/);
+  assert.throws(() => parseRules(file({ profiles: { p: { p1: "denied" } } })), /must be one of/);
+  assert.throws(() => parseRules(file({ profiles: { p: { p1: "mine" } } })), /must be one of/);
+  assert.throws(() => parseRules(file({ roles: { r: { p1: {} } } })), /must be one of/);
 });
 
-test("a role grant says allow or deny", () => {
-  assert.throws(() => parseRules(file({ roles: { r: { p1: {} } } })), /allow must be/);
+test("a role may hold denied or none, a profile none", () => {
+  const rules = parseRules(file({ roles: { r: { p1: "denied", p2: "none" } }, profiles: { p: { p1: "none" } } }));
+  assert.equal(rules.roles.r?.p1, "denied");
 });

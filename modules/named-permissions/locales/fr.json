@@ -1,0 +1,32 @@
+{
+  "title": "Permissions nommées",
+  "intro": "Des actions que le code vérifie par leur nom, comme orders.cancel. Une permission peut être limitée à certaines lignes de sa table.",
+  "grid": {
+    "row": "Permission",
+    "cell": "Permission",
+    "profile": "profil",
+    "option": {
+      "none": "Aucune règle",
+      "denied": "Refusée",
+      "all": "Toutes les lignes",
+      "group": "Son groupe",
+      "own": "Les siennes"
+    },
+    "hint": {
+      "denied": "Refusée par le rôle : aucun profil ne peut l'autoriser",
+      "limited": "Demande l'extension Portée ; sans elle la permission refuse"
+    }
+  },
+  "legend": {
+    "dotted": "Pointillé : le rôle ou le profil ne dit rien. Un rôle qui dit quelque chose l'emporte sur les profils.",
+    "admin": "L'Admin de l'application passe outre toutes les règles, sauf si l'option est retirée dans Permissions.",
+    "scope": "● toutes les lignes · ▲ son groupe · ■ les siennes"
+  },
+  "definitions": {
+    "heading": "Permissions",
+    "add": "Ajouter une permission",
+    "name": "Nom (orders.cancel)",
+    "table": "Table (vide si aucune)",
+    "description": "Ce qu'elle permet"
+  }
+}

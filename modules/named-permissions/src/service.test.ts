@@ -18,8 +18,8 @@ const rules: NamedRules = {
     { id: "p1", name: "orders.cancel", table: "orders" },
     { id: "p2", name: "invoices.export" },
   ],
-  roles: { r_manager: { p1: { allow: true, scope: "own" }, p2: { allow: true } } },
-  profiles: { pf_courier: { p1: { scope: "group" } } },
+  roles: { r_manager: { p1: "own", p2: "all" } },
+  profiles: { pf_courier: { p1: "group" } },
 };
 const subjects: Record<string, Subject> = {
   ada: { role: { id: "r_manager", bypass: false }, profileIds: [] },

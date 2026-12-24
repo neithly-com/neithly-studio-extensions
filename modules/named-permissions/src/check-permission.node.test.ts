@@ -16,7 +16,7 @@ writeFileSync(
       { id: "p1", name: "orders.cancel", table: "orders" },
       { id: "p2", name: "invoices.export" },
     ],
-    roles: { r_manager: { p2: { allow: true }, p1: { allow: true, scope: "own" } } },
+    roles: { r_manager: { p2: "all", p1: "own" } },
     profiles: {},
   }),
 );

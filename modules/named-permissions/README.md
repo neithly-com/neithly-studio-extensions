@@ -17,10 +17,12 @@ Permissions and Profiles. Ids are stable, names can be renamed.
 {
   "version": 1,
   "permissions": [{ "id": "np_8k2f", "name": "orders.cancel", "table": "orders" }],
-  "roles": { "r_manager": { "np_8k2f": { "allow": true, "scope": "group" } } },
-  "profiles": { "pf_courier": { "np_8k2f": { "scope": "own" } } }
+  "roles": { "r_manager": { "np_8k2f": "group" } },
+  "profiles": { "pf_courier": { "np_8k2f": "own" } }
 }
 ```
+
+A cell holds one value: `all`, `group` or `own` (a scope), `denied` (a role only) or `none`.
 
 Only an Admin or a Dev of the tool changes it, on a branch: no user of the application, not even its
 Admin, gives a right.
@@ -53,5 +55,9 @@ answers whether the person holds the permission over some rows; `scopeFor` gives
 a query. The block **Check a permission** does the same in a workflow, and stops the run with a 403
 when *Required* is on.
 
-Status: the format, the decision, the functions, `@Requires` and the block. The screens come with the
-extension screens.
+## The screen
+
+The tab "Named permissions" (`permissions#tabs.tab@1`) is a grid: one row per permission, one column
+per role (read from the Permissions document `permissions.json`) and per profile (`profiles.json`),
+written into `named-permissions.json` by stable id. Both documents must declare `"shared": true` to
+be read; without them the grid shows no columns. Texts are `locales/en.json` and `locales/fr.json`.

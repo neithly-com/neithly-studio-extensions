@@ -13,8 +13,8 @@ const rules: NamedRules = {
     { id: "p1", name: "orders.cancel", table: "orders" },
     { id: "p2", name: "invoices.export" },
   ],
-  roles: { r_manager: { p1: { allow: true, scope: "own" } }, r_gone: { p2: { allow: true } } },
-  profiles: { pf_seller: { p1: { scope: "all" } } },
+  roles: { r_manager: { p1: "own" }, r_gone: { p2: "all" } },
+  profiles: { pf_seller: { p1: "all" } },
 };
 
 test("checkRules reports a missing table, a gone role, a scope with no Scope, and profiles with none installed", () => {

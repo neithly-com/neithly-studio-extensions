@@ -5,8 +5,11 @@
     {
       "op": "files",
       "paths": [
-        "named-permissions.document.json",
         "data/named-permissions.json",
+        "locales/en.json",
+        "locales/fr.json",
+        "named-permissions.document.json",
+        "screens/named-permissions.screen.json",
         "src/check.ts",
         "src/context.ts",
         "src/decide.ts",

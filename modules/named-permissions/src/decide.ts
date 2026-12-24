@@ -57,13 +57,12 @@ export function decide(
   if (!permission) return none;
   if (subject.role?.bypass) return { kind: "all" };
   const written = subject.role ? rules.roles[subject.role.id]?.[permission.id] : undefined;
-  if (written) {
-    return written.allow ? accessOf(written.scope, permission, scopeInstalled) : none;
-  }
+  if (written === "denied") return none;
+  if (written !== undefined && written !== "none") return accessOf(written, permission, scopeInstalled);
   return merge(
     subject.profileIds.flatMap((profile) => {
       const grant = rules.profiles[profile]?.[permission.id];
-      return grant ? [accessOf(grant.scope, permission, scopeInstalled)] : [];
+      return grant && grant !== "none" ? [accessOf(grant, permission, scopeInstalled)] : [];
     }),
   );
 }

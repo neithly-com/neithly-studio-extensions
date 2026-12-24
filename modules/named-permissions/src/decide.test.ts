@@ -14,14 +14,14 @@ const rules: NamedRules = {
     { id: "p2", name: "invoices.export" },
   ],
   roles: {
-    r_manager: { p1: { allow: true, scope: "group" } },
-    r_support: { p1: { allow: false } },
-    r_user: { p2: { allow: true } },
+    r_manager: { p1: "group" },
+    r_support: { p1: "denied" },
+    r_user: { p2: "all" },
   },
   profiles: {
-    pf_seller: { p1: { scope: "own" } },
-    pf_courier: { p1: { scope: "all" } },
-    pf_accounting: { p2: {} },
+    pf_seller: { p1: "own" },
+    pf_courier: { p1: "all" },
+    pf_accounting: { p2: "all" },
   },
 };
 const subject = (role: string | null, profileIds: string[] = [], bypass = false): Subject => ({

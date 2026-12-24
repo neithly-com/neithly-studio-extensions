@@ -12,20 +12,20 @@ export interface PermissionDefinition {
   description?: string;
 }
 
-/** What a role writes about a permission: allow (with a scope), or deny. */
-export type RoleGrant = { allow: true; scope?: GrantScope } | { allow: false };
-/** What a profile writes: it only grants, never refuses. */
-export interface ProfileGrant {
-  scope?: GrantScope;
-}
+/**
+ * What one cell of the grid holds, a single value (ADR 0090): a scope grants, `denied` refuses (a
+ * role only: a profile never refuses), `none` writes nothing, as does a missing entry.
+ */
+export type RoleGrant = GrantScope | "denied" | "none";
+export type ProfileGrant = GrantScope | "none";
 
 /** `data/named-permissions.json`: definitions and who holds them, by stable id (ADR 0092). */
 export interface NamedRules {
   version: 1;
   permissions: PermissionDefinition[];
-  /** role id → permission id → grant */
+  /** role id → permission id → what the cell holds */
   roles: Record<string, Record<string, RoleGrant>>;
-  /** profile id → permission id → grant */
+  /** profile id → permission id → what the cell holds */
   profiles: Record<string, Record<string, ProfileGrant>>;
 }
 
@@ -79,40 +79,33 @@ export function parseRules(text: string): NamedRules {
   });
   const byId = new Map(permissions.map((each) => [each.id, each]));
 
-  const grants = (key: "roles" | "profiles", roles: boolean) => {
+  const grants = <G extends string>(key: "roles" | "profiles", allowed: readonly G[]) => {
     const section = raw[key] ?? {};
     if (!isRecord(section)) throw new Error(`named-permissions.json: ${key} must be an object`);
-    const out: Record<string, Record<string, never>> = {};
+    const out: Record<string, Record<string, G>> = {};
     for (const [holder, entries] of Object.entries(section)) {
       if (!isRecord(entries)) throw new Error(`${key}.${holder} must be an object`);
-      const read: Record<string, unknown> = {};
+      const read: Record<string, G> = {};
       for (const [permissionId, grant] of Object.entries(entries)) {
         const permission = byId.get(permissionId);
         const where = `${key}.${holder}.${permissionId}`;
         if (!permission) throw new Error(`${where}: no permission has this id`);
-        if (!isRecord(grant)) throw new Error(`${where} must be an object`);
-        const allow = roles ? grant.allow : true;
-        if (typeof allow !== "boolean") throw new Error(`${where}: allow must be true or false`);
-        const scope = grant.scope;
-        if (scope !== undefined) {
-          if (typeof scope !== "string" || !SCOPES.includes(scope)) {
-            throw new Error(`${where}: scope must be all, group or own`);
-          }
-          if (!allow) throw new Error(`${where}: a refusal has no scope`);
-          if (scope !== "all" && permission.table === undefined) {
-            throw new Error(`${where}: ${permission.name} has no table, so no scope`);
-          }
+        if (typeof grant !== "string" || !(allowed as readonly string[]).includes(grant)) {
+          throw new Error(`${where}: must be one of ${allowed.join(", ")}`);
         }
-        read[permissionId] = roles ? (allow ? { allow, scope } : { allow }) : { scope };
+        if ((grant === "group" || grant === "own") && permission.table === undefined) {
+          throw new Error(`${where}: ${permission.name} has no table, so no scope`);
+        }
+        read[permissionId] = grant as G;
       }
-      out[holder] = read as Record<string, never>;
+      out[holder] = read;
     }
     return out;
   };
   return {
     version: 1,
     permissions,
-    roles: grants("roles", true) as NamedRules["roles"],
-    profiles: grants("profiles", false) as NamedRules["profiles"],
+    roles: grants<RoleGrant>("roles", ["all", "group", "own", "denied", "none"]),
+    profiles: grants<ProfileGrant>("profiles", ["all", "group", "own", "none"]),
   };
 }
