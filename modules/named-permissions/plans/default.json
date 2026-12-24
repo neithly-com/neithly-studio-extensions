@@ -34,6 +34,12 @@
       "op": "hook",
       "at": "nestjs.imports@1",
       "file": "src/named-permissions.hook.ts"
+    },
+    {
+      "op": "dependency",
+      "catalog": {
+        "drizzle-orm": "1.0.0-rc.5"
+      }
     }
   ]
 }
