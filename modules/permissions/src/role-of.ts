@@ -10,12 +10,38 @@ export interface RolesStore {
   countWithRole(roleId: string): Promise<number>;
   /** Writes the id of the role of a person, or deletes it with null. */
   writeRoleId(userId: string, roleId: string | null): Promise<void>;
+  /**
+   * Runs `work` alone: no other call of this kind runs at the same time, on any process that shares
+   * the database. What reads the number of Admins and then writes must not interleave with another
+   * that does the same. Absent: `work` runs as it is, as in a test of one call.
+   */
+  serialized?<T>(work: () => Promise<T>): Promise<T>;
+}
+
+const alone = <T>(store: RolesStore, work: () => Promise<T>) =>
+  store.serialized ? store.serialized(work) : work();
+
+/**
+ * The role of a person by its id: the default role for a person with no row, the role of the file
+ * for one it still has, and none (closed, with a line in the log) for a row that names a role the
+ * file does not have. That is a name an old column had and the file lacks, or a role taken out by
+ * hand: such a person never falls back on the default role, nothing opens by it (ADR 0092).
+ */
+function roleFor(file: Permissions, id: string | null) {
+  if (id === null) return file.roles.find((role) => role.id === file.defaultRole);
+  const found = file.roles.find((role) => role.id === id);
+  if (!found) {
+    console.error(
+      `The role ${id} of a person is not in permissions.json: they have no role until one is given`,
+    );
+  }
+  return found;
 }
 
 /**
  * The role a person has, by name (the code of the project uses names): the one they were given if
- * the file still has it, else the default role, which is never Admin. A role taken out of the file
- * gives its people nothing and the default role (ADR 0092).
+ * the file still has it, the default role (never Admin) for one with no row, and none for a role
+ * the file no longer has (ADR 0092).
  */
 export async function roleOf(
   file: Permissions,
@@ -23,9 +49,7 @@ export async function roleOf(
   userId: string,
 ): Promise<string | null> {
   await store.copyOldRolesOnce((name) => file.roles.find((role) => role.name === name)?.id);
-  const id = await store.roleIdOf(userId);
-  const found = file.roles.find((role) => role.id === id);
-  return (found ?? file.roles.find((role) => role.id === file.defaultRole))?.name ?? null;
+  return roleFor(file, await store.roleIdOf(userId))?.name ?? null;
 }
 
 /**
@@ -38,9 +62,7 @@ export async function roleRefOf(
   userId: string,
 ): Promise<{ id: string; bypass: boolean } | null> {
   await store.copyOldRolesOnce((name) => file.roles.find((role) => role.name === name)?.id);
-  const id = await store.roleIdOf(userId);
-  const found =
-    file.roles.find((role) => role.id === id) ?? file.roles.find((role) => role.id === file.defaultRole);
+  const found = roleFor(file, await store.roleIdOf(userId));
   if (!found) return null;
   return { id: found.id, bypass: found.id === ADMIN_ID && file.adminBypass };
 }
@@ -83,6 +105,17 @@ export async function giveRoleAs(
   if (caller === null) throw new Error("A role is never given without a signed-in person");
   if (caller.id === userId) throw new Error("No one changes their own role");
   await store.copyOldRolesOnce((each) => file.roles.find((role) => role.name === each)?.id);
+  return alone(store, () => giveRoleAlone(file, store, caller, userId, name));
+}
+
+/** The reads, the rules and the write of `giveRoleAs`, which no other call interleaves with. */
+async function giveRoleAlone(
+  file: Permissions,
+  store: RolesStore,
+  caller: RoleCaller,
+  userId: string,
+  name: string | null,
+) {
   const find = (id: string | null) => file.roles.find((role) => role.id === id);
   const standard = find(file.defaultRole)!;
   const mine = find(await store.roleIdOf(caller.id)) ?? standard;

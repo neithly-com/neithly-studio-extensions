@@ -49,8 +49,20 @@ test("a person with no row has the default role, never Admin", async () => {
   assert.equal(await roleOf(file, storeOf({}).store, "lea"), "User");
 });
 
-test("a role taken out of the file gives its people nothing: they have the default role", async () => {
-  assert.equal(await roleOf(file, storeOf({ ada: "r_gone" }).store, "ada"), "User");
+test("a role taken out of the file gives its people no role at all: nothing opens by the default role", async () => {
+  const logged: unknown[] = [];
+  const error = console.error;
+  console.error = (...line: unknown[]) => logged.push(line.join(" "));
+  try {
+    assert.equal(await roleOf(file, storeOf({ ada: "r_gone" }).store, "ada"), null);
+    assert.equal(await roleRefOf(file, storeOf({ ada: "r_gone" }).store, "ada"), null);
+    // The name an old column had and the file lacks keeps a row the file does not know: the same.
+    assert.equal(await roleOf(file, storeOf({ ada: "unknown:Shop Manager" }).store, "ada"), null);
+  } finally {
+    console.error = error;
+  }
+  assert.equal(logged.length, 3);
+  assert.match(String(logged[0]), /not in permissions.json/);
 });
 
 test("a rename loses no one: the database holds the id", async () => {
@@ -231,4 +243,54 @@ test("the file of the package comes with the code, and a path of the environment
   const shipped = permissionsData();
   assert.equal(shipped.defaultRole, "r_user");
   assert.ok(shipped.roles.some((role) => role.id === "r_admin"));
+});
+
+/** A store whose every read waits for the others to have read: without a lock, both see two Admins. */
+function racingStore(locked: boolean) {
+  const given: Record<string, string> = { ada: "r_admin", bob: "r_admin" };
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  let queue: Promise<unknown> = Promise.resolve();
+  const store: RolesStore = {
+    copyOldRolesOnce: async () => {},
+    roleIdOf: async (id) => {
+      await tick();
+      return given[id] ?? null;
+    },
+    countWithRole: async (roleId) => {
+      await tick();
+      return Object.values(given).filter((id) => id === roleId).length;
+    },
+    writeRoleId: async (id, roleId) => {
+      await tick();
+      if (roleId === null) delete given[id];
+      else given[id] = roleId;
+    },
+    ...(locked && {
+      serialized: <T>(work: () => Promise<T>) => {
+        const run = queue.then(work);
+        queue = run.catch(() => undefined);
+        return run;
+      },
+    }),
+  };
+  const demote = () =>
+    Promise.allSettled([
+      giveRoleAs(file, store, { id: "ada" }, "bob", "User"),
+      giveRoleAs(file, store, { id: "bob" }, "ada", "User"),
+    ]);
+  const admins = () => Object.values(given).filter((id) => id === "r_admin").length;
+  return { demote, admins };
+}
+
+test("two Admins who demote each other at the same time leave one: the guard holds under a race", async () => {
+  const { demote, admins } = racingStore(true);
+  const results = await demote();
+  assert.deepEqual(results.map((result) => result.status).sort(), ["fulfilled", "rejected"]);
+  assert.equal(admins(), 1);
+});
+
+test("the same race with no lock loses both Admins: the test above is what holds the guard", async () => {
+  const { demote, admins } = racingStore(false);
+  await demote();
+  assert.equal(admins(), 0);
 });
