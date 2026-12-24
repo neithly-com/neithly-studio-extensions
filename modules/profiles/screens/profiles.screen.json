@@ -38,14 +38,17 @@
       },
       "actions": [
         "rename",
-        "add",
-        "remove"
+        "add"
       ],
       "add": {
         "label": {
           "key": "profile.add"
         },
         "default": {
+          "id": {
+            "$generate": "id",
+            "prefix": "p_"
+          },
           "name": "New profile",
           "autoGive": false,
           "givenByRoles": []
@@ -70,8 +73,74 @@
             "key": "profile.autoGive"
           },
           "control": "toggle"
+        },
+        {
+          "type": "field",
+          "document": "profiles.json",
+          "path": "{node}.availableFor",
+          "label": {
+            "key": "profile.availableFor"
+          },
+          "control": "multiselect",
+          "choices": {
+            "extension": "neithly-com--permissions",
+            "document": "permissions.json",
+            "path": "roles",
+            "key": "id",
+            "title": "name"
+          }
+        },
+        {
+          "type": "field",
+          "document": "profiles.json",
+          "path": "{node}.givenByRoles",
+          "label": {
+            "key": "profile.givenByRoles"
+          },
+          "control": "multiselect",
+          "choices": {
+            "extension": "neithly-com--permissions",
+            "document": "permissions.json",
+            "path": "roles",
+            "key": "id",
+            "title": "name"
+          }
+        }
+      ],
+      "removeAlso": [
+        "rules.*.{id}"
+      ],
+      "menu": [
+        {
+          "label": {
+            "key": "profile.remove"
+          },
+          "tone": "danger",
+          "opens": "remove-profile"
         }
       ]
+    },
+    {
+      "type": "dialog",
+      "id": "remove-profile",
+      "title": {
+        "key": "profile.removeTitle"
+      },
+      "body": [
+        {
+          "type": "text",
+          "text": {
+            "key": "profile.removeBody"
+          }
+        }
+      ],
+      "confirm": {
+        "label": {
+          "key": "profile.removeConfirm"
+        },
+        "tone": "danger",
+        "does": "remove-node"
+      }
     }
   ]
 }

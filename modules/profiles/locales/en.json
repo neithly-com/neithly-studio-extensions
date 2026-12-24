@@ -25,6 +25,12 @@
   "profile": {
     "add": "Add a profile",
     "name": "Name",
-    "autoGive": "Can be given automatically"
+    "autoGive": "Can be given automatically",
+    "availableFor": "Available for roles (none ticked: every role)",
+    "givenByRoles": "Given by roles",
+    "remove": "Remove",
+    "removeTitle": "Remove this profile?",
+    "removeBody": "Its rights are removed and the profiles under it move up one place. People who held it lose its rights: the role decides again, and nothing opens.",
+    "removeConfirm": "Remove the profile"
   }
 }

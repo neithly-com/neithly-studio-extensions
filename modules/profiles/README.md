@@ -27,6 +27,6 @@ Screens: `screens/profiles.screen.json` (the tree of profiles, with the name and
 Status: the file format and its check, the decision rule, the change rule, the four blocks and the
 two screens. `data/profiles.json` is built into the application (an import, not a read at run time, so
 it still works once the application is bundled) and read once; an invalid file makes the blocks and the
-service fail, which closes. `PROFILES_FILE` reads another file, for tests. Still to come: a multi-choice
-for "available for" and "given by" in the screen, and a confirmation before a profile is removed.
+service fail, which closes. `PROFILES_FILE` reads another file, for tests. The screen picks the roles of "available for" and "given by" in the roles of the core, and asks a confirmation
+before a profile is removed (its rules go with it).
 Needs the Permissions core (`requires`). Tests: `node --test modules/profiles/src/*.test.ts`.
