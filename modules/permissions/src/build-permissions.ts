@@ -1,6 +1,6 @@
 import { type SQL, eq, inArray } from "drizzle-orm";
 
-import { type Access, type Scope, type Services, accessOf } from "./access";
+import { type Access, type Scope, type Services, accessSafely } from "./access";
 import type { Action, Permissions } from "./permissions-file";
 import { type RolesStore, roleOf, roleRefOf } from "./role-of";
 
@@ -17,18 +17,25 @@ export type ScopeColumns = Record<string, Parameters<typeof eq>[0]>;
 
 /**
  * The free functions of the core, for the code of a project outside the workflows (ADR 0092). All
- * of them take the one answer of `accessOf`, so a route, a block and a function never differ.
+ * of them take the one answer of `accessSafely`, so a route, a block and a function never differ.
  */
 export function buildPermissions(deps: PermissionsDeps) {
-  const answer = async (userId: string, table: string, action: Action): Promise<Access> =>
-    accessOf(
-      deps.file(),
-      await roleRefOf(deps.file(), deps.store(), userId),
-      deps.services(),
-      userId,
-      table,
-      action,
-    );
+  const answer = async (userId: string, table: string, action: Action): Promise<Access> => {
+    try {
+      return await accessSafely(
+        deps.file(),
+        await roleRefOf(deps.file(), deps.store(), userId),
+        deps.services(),
+        userId,
+        table,
+        action,
+      );
+    } catch (error) {
+      // The file, the store or the registry cannot be read: closed, with the reason in the logs.
+      console.error(`Permissions: a right is refused (${error instanceof Error ? error.message : String(error)})`);
+      return { allowed: false, reason: "The rights could not be read" };
+    }
+  };
 
   return {
     /** The answer in full: allowed or not, why, and which rows. */

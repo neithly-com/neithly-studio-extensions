@@ -1,6 +1,6 @@
 import { defineProvider } from "@repo/extension-sdk";
 
-import { type Services, accessOf } from "./access";
+import { type Services, accessSafely } from "./access";
 import { dbOf } from "./context";
 import { drizzleStore } from "./drizzle-store";
 import type { Action } from "./permissions-file";
@@ -30,13 +30,20 @@ export default defineProvider({
       return role ? { id: role.id, isAdmin: role.id === ADMIN_ID } : null;
     },
     async access(userId: string, table: string, action: Action) {
-      const file = permissionsData();
-      const role = await roleRefOf(file, drizzleStore(dbOf(context)), userId);
-      const services: Services = {
-        profiles: context.use(PROFILES) as Services["profiles"],
-        scope: context.use(SCOPE) as Services["scope"],
-      };
-      return accessOf(file, role, services, userId, table, action);
+      try {
+        const file = permissionsData();
+        const role = await roleRefOf(file, drizzleStore(dbOf(context)), userId);
+        // `use` throws for an extension that is installed and not declared, or whose service
+        // failed: the right closes (ADR 0092), and `accessSafely` says why in the logs.
+        const services: Services = {
+          profiles: context.use(PROFILES) as Services["profiles"],
+          scope: context.use(SCOPE) as Services["scope"],
+        };
+        return await accessSafely(file, role, services, userId, table, action);
+      } catch (error) {
+        console.error(`Permissions: a right is refused (${error instanceof Error ? error.message : String(error)})`);
+        return { allowed: false as const, reason: "The rights could not be read" };
+      }
     },
   }),
 });

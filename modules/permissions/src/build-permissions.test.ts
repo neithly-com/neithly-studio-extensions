@@ -57,3 +57,23 @@ test("roleOf and hasRole read the name of the role, the default one when none wa
   assert.equal(await permissions.hasRole("ada", "Admin"), true);
   assert.equal(await permissions.hasRole("bob", "Admin"), false);
 });
+
+test("a registry that cannot be read closes every right and logs why, never opens one", async () => {
+  const logged: string[] = [];
+  const quiet = console.error;
+  console.error = (message: string) => logged.push(message);
+  try {
+    const permissions = buildPermissions({
+      file: () => file,
+      store: () => store,
+      services: () => {
+        throw new Error("The list of the extensions installed is missing");
+      },
+    });
+    assert.equal(await permissions.can("bob", "orders", "read"), false);
+    assert.match(logged.join("\n"), /list of the extensions installed is missing/);
+    await assert.rejects(permissions.scoped("bob", "orders", "read"), /could not be read/);
+  } finally {
+    console.error = quiet;
+  }
+});

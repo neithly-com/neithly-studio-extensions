@@ -38,6 +38,40 @@ export type Services = {
 
 const refused = (reason: string): Access => ({ allowed: false, reason });
 
+/** An answer of a service that cannot be read closes the right, and says so in the logs (ADR 0092). */
+const refusedBy = (reason: string): Access => {
+  console.error(`Permissions: ${reason}: the right is refused`);
+  return refused(reason);
+};
+
+const validGrant = (value: unknown): value is { granted: boolean; profileIds: string[] } => {
+  const grant = value as { granted?: unknown; profileIds?: unknown } | null;
+  return (
+    typeof grant === "object" &&
+    grant !== null &&
+    typeof grant.granted === "boolean" &&
+    Array.isArray(grant.profileIds) &&
+    grant.profileIds.every((id) => typeof id === "string")
+  );
+};
+
+const validScope = (value: unknown): value is Scope => {
+  const scope = value as Record<string, unknown> | null;
+  if (typeof scope !== "object" || scope === null) return false;
+  if (scope.kind === "all" || scope.kind === "none") return true;
+  if (scope.kind === "own") {
+    return typeof scope.column === "string" && typeof scope.userId === "string";
+  }
+  if (scope.kind === "group") {
+    return (
+      typeof scope.column === "string" &&
+      Array.isArray(scope.groups) &&
+      scope.groups.every((group) => typeof group === "string")
+    );
+  }
+  return false;
+};
+
 /**
  * Can this person do this action on this table, and on which rows (ADR 0092)? The one answer the
  * blocks, the routes and the free functions all take, so that the role, the profiles and the scope
@@ -70,12 +104,31 @@ export async function accessOf(
   if (verdict === "granted") grantedBy = { by: "role" };
   else {
     const asked = await services.profiles?.grant({ userId, roleId: role.id, table, action });
+    if (asked !== undefined && !validGrant(asked)) {
+      return refusedBy(`Profiles answered ${JSON.stringify(asked)}, which is not a grant`);
+    }
     if (!asked?.granted) return refused(`No right to ${action} on ${table}`);
     grantedBy = { by: "profiles", profileIds: asked.profileIds };
   }
   const scope = services.scope
     ? await services.scope.scopeOf({ userId, roleId: role.id, table, action, grantedBy })
     : ({ kind: "all" } as const);
+  if (!validScope(scope)) {
+    return refusedBy(`Scope answered ${JSON.stringify(scope)}, which is not a scope`);
+  }
   if (scope.kind === "none") return refused(`No row of ${table} is within the scope`);
   return { allowed: true, bypass: false, grantedBy, scope };
+}
+
+/**
+ * `accessOf` that never throws: a service that is installed and cannot answer (down, invalid, or
+ * the list of the extensions missing) closes the right, with the reason in the logs. What the
+ * callers of the core take, so no failure ever reads as « all rows » (ADR 0092).
+ */
+export async function accessSafely(...asked: Parameters<typeof accessOf>): Promise<Access> {
+  try {
+    return await accessOf(...asked);
+  } catch (error) {
+    return refusedBy(`A service of the rights failed (${error instanceof Error ? error.message : String(error)})`);
+  }
 }
