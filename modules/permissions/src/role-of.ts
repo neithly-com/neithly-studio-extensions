@@ -13,13 +13,15 @@ export interface RolesStore {
   /**
    * Runs `work` alone: no other call of this kind runs at the same time, on any process that shares
    * the database. What reads the number of Admins and then writes must not interleave with another
-   * that does the same. Absent: `work` runs as it is, as in a test of one call.
+   * that does the same. `work` is given a store that reads and writes through the one connection
+   * the lock is held on, and must use only it: a second connection taken while others wait for
+   * the lock would starve the pool. Absent: `work` runs on this store, as in a test of one call.
    */
-  serialized?<T>(work: () => Promise<T>): Promise<T>;
+  serialized?<T>(work: (store: RolesStore) => Promise<T>): Promise<T>;
 }
 
-const alone = <T>(store: RolesStore, work: () => Promise<T>) =>
-  store.serialized ? store.serialized(work) : work();
+const alone = <T>(store: RolesStore, work: (store: RolesStore) => Promise<T>) =>
+  store.serialized ? store.serialized(work) : work(store);
 
 /**
  * The role of a person by its id: the default role for a person with no row, the role of the file
@@ -105,7 +107,7 @@ export async function giveRoleAs(
   if (caller === null) throw new Error("A role is never given without a signed-in person");
   if (caller.id === userId) throw new Error("No one changes their own role");
   await store.copyOldRolesOnce((each) => file.roles.find((role) => role.name === each)?.id);
-  return alone(store, () => giveRoleAlone(file, store, caller, userId, name));
+  return alone(store, (held) => giveRoleAlone(file, held, caller, userId, name));
 }
 
 /** The reads, the rules and the write of `giveRoleAs`, which no other call interleaves with. */

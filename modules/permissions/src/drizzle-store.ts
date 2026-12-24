@@ -66,13 +66,14 @@ export const drizzleStore = (db: Db): RolesStore => ({
     return row?.roleId ?? null;
   },
   serialized: (work) =>
-    // One lock of the database for every call of this kind, held by a transaction that stays open
-    // while `work` runs and reads and writes on the other connections of the pool (so a pool of one
-    // would wait for itself): callers of any process enter one at a time, and the writes are done
-    // when the lock goes.
+    // One lock of the database for every call of this kind, held by a transaction. `work` reads and
+    // writes through that transaction (`tx`) and takes no other connection: callers that wait for
+    // the lock hold one connection each, and the one that holds it needs no more, so a pool
+    // smaller than the calls at once cannot starve itself. Callers of any process enter one at a
+    // time, and the writes are committed when the lock goes.
     db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('permissions-roles'))`);
-      return work();
+      return work(drizzleStore(tx as unknown as Db));
     }),
   async countWithRole(roleId) {
     const result = await db.execute(

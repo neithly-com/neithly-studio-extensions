@@ -245,32 +245,64 @@ test("the file of the package comes with the code, and a path of the environment
   assert.ok(shipped.roles.some((role) => role.id === "r_admin"));
 });
 
-/** A store whose every read waits for the others to have read: without a lock, both see two Admins. */
-function racingStore(locked: boolean) {
+/**
+ * A store whose every read waits for the others to have read: without a lock, both see two Admins.
+ * With `connections`, it is a pool: the plain methods each take one for their time, and `serialized`
+ * holds one for the whole call and gives `work` a store that takes none (as the transaction does).
+ */
+function racingStore(locked: boolean, connections = Infinity) {
   const given: Record<string, string> = { ada: "r_admin", bob: "r_admin" };
   const tick = () => new Promise((resolve) => setImmediate(resolve));
+  let free = connections;
+  const waiting: (() => void)[] = [];
+  const take = async () => {
+    while (free === 0) await new Promise<void>((resolve) => waiting.push(resolve));
+    free -= 1;
+  };
+  const release = () => {
+    free += 1;
+    waiting.shift()?.();
+  };
+  const using = async <T,>(work: () => Promise<T>) => {
+    await take();
+    try {
+      return await work();
+    } finally {
+      release();
+    }
+  };
+  const methods = (pooled: boolean) => {
+    const run = <T,>(work: () => Promise<T>) => (pooled ? using(work) : work());
+    return {
+      copyOldRolesOnce: async () => {},
+      roleIdOf: (id: string) =>
+        run(async () => {
+          await tick();
+          return given[id] ?? null;
+        }),
+      countWithRole: (roleId: string) =>
+        run(async () => {
+          await tick();
+          return Object.values(given).filter((id) => id === roleId).length;
+        }),
+      writeRoleId: (id: string, roleId: string | null) =>
+        run(async () => {
+          await tick();
+          if (roleId === null) delete given[id];
+          else given[id] = roleId;
+        }),
+    };
+  };
   let queue: Promise<unknown> = Promise.resolve();
   const store: RolesStore = {
-    copyOldRolesOnce: async () => {},
-    roleIdOf: async (id) => {
-      await tick();
-      return given[id] ?? null;
-    },
-    countWithRole: async (roleId) => {
-      await tick();
-      return Object.values(given).filter((id) => id === roleId).length;
-    },
-    writeRoleId: async (id, roleId) => {
-      await tick();
-      if (roleId === null) delete given[id];
-      else given[id] = roleId;
-    },
+    ...methods(true),
     ...(locked && {
-      serialized: <T>(work: () => Promise<T>) => {
-        const run = queue.then(work);
-        queue = run.catch(() => undefined);
-        return run;
-      },
+      serialized: <T,>(work: (held: RolesStore) => Promise<T>) =>
+        using(async () => {
+          const run = queue.then(() => work(methods(false)));
+          queue = run.catch(() => undefined);
+          return run;
+        }),
     }),
   };
   const demote = () =>
@@ -279,7 +311,7 @@ function racingStore(locked: boolean) {
       giveRoleAs(file, store, { id: "bob" }, "ada", "User"),
     ]);
   const admins = () => Object.values(given).filter((id) => id === "r_admin").length;
-  return { demote, admins };
+  return { store, given, demote, admins };
 }
 
 test("two Admins who demote each other at the same time leave one: the guard holds under a race", async () => {
@@ -293,4 +325,18 @@ test("the same race with no lock loses both Admins: the test above is what holds
   const { demote, admins } = racingStore(false);
   await demote();
   assert.equal(admins(), 0);
+});
+
+test("more calls at once than connections do not starve the pool: the lock holder needs no other one", { timeout: 5000 }, async () => {
+  const pool = racingStore(true, 2);
+  pool.given["cy"] = "r_user";
+  pool.given["di"] = "r_user";
+  // Eight calls on a pool of two: the ones that wait for the lock hold the connections.
+  const results = await Promise.allSettled(
+    Array.from({ length: 8 }, (_, at) =>
+      giveRoleAs(file, pool.store, { id: at % 2 === 0 ? "ada" : "bob" }, at % 2 === 0 ? "cy" : "di", "Support"),
+    ),
+  );
+  assert.ok(results.every((result) => result.status === "fulfilled"));
+  assert.equal(pool.given["cy"], "r_sup");
 });
