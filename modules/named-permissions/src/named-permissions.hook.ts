@@ -14,6 +14,8 @@ const EXTENSION_USERS = Symbol.for("nocode.extension-users");
 const LENT = Symbol.for("nocode.extension-lent");
 
 interface Users {
+  /** The real service of the extensions: its services carry what the extensions lend (LENT). */
+  services?(): Record<string, unknown>;
   roleRefOf?(userId: string): Promise<{ id: string; bypass: boolean } | null | undefined>;
 }
 
@@ -33,7 +35,10 @@ interface Users {
         // The role of a person is the core's answer; none installed, or an error, is no role.
         // Profiles and Scope are read from what the extensions lend, at each call: one that is
         // not installed is absent (and closes what needs it), never read as open.
-        const lent = () => (services as { [LENT]?: Record<string, unknown> })[LENT] ?? {};
+        // `services` is a lazy proxy that answers string names only, so the registry (a symbol) is
+        // read from the users service, which builds the same object, and from the proxy as a fallback.
+        const lent = () =>
+          ((users?.services?.() ?? services) as { [LENT]?: Record<string, unknown> })[LENT] ?? {};
         const seen = new Proxy(services, {
           get: (target, name) =>
             name === "permissions"
