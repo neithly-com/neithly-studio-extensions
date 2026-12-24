@@ -10,6 +10,8 @@ export interface PermissionsDeps {
   store: () => RolesStore;
   /** The services lent by the other extensions, by folder key; `undefined` when not installed. */
   services: () => Services;
+  /** Whether Scope was installed here once and is gone: asked of the store, remembered on sight. */
+  scopeWasInstalled?: () => Promise<boolean>;
 }
 
 /** A column of the table that the scope of a right names, by its name in the file of rules. */
@@ -25,7 +27,7 @@ export function buildPermissions(deps: PermissionsDeps) {
       return await accessSafely(
         deps.file(),
         await roleRefOf(deps.file(), deps.store(), userId),
-        deps.services(),
+        { ...deps.services(), scopeWasInstalled: await deps.scopeWasInstalled?.() },
         userId,
         table,
         action,

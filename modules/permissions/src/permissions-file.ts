@@ -24,6 +24,11 @@ export type Rules = Record<string, Record<string, Partial<Record<Action, Verdict
 export interface Permissions {
   version: 1;
   adminBypass: boolean;
+  /**
+   * Set by a person who read the list of what the removal of Scope closed, once they chose to leave
+   * the rights as they are: without it, rights stay closed when Scope was installed and is gone.
+   */
+  scopeRemovalAccepted: boolean;
   defaultRole: string;
   tables: string[];
   roles: RoleEntry[];
@@ -144,6 +149,7 @@ export function readPermissions(text: string): { permissions: Permissions } | { 
     permissions: {
       version: 1,
       adminBypass: raw.adminBypass as boolean,
+      scopeRemovalAccepted: raw.scopeRemovalAccepted === true,
       defaultRole: raw.defaultRole as string,
       tables: raw.tables as string[],
       roles,

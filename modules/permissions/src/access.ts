@@ -17,6 +17,11 @@ export type Access =
 
 /** What the core reads of the other extensions: `undefined` is "not installed". */
 export type Services = {
+  /**
+   * True when Scope was installed here once and is not now: its removal never opens the rows it
+   * limited, so every right of a protected table closes until a person accepts it in the file.
+   */
+  scopeWasInstalled?: boolean;
   profiles?: {
     grant(question: {
       userId: string;
@@ -109,6 +114,11 @@ export async function accessOf(
     }
     if (!asked?.granted) return refused(`No right to ${action} on ${table}`);
     grantedBy = { by: "profiles", profileIds: asked.profileIds };
+  }
+  if (!services.scope && services.scopeWasInstalled && !file.scopeRemovalAccepted) {
+    return refusedBy(
+      "Scope was installed and is gone: its limits are unknown, so nothing opens (set scopeRemovalAccepted in data/permissions.json to leave the rights as they are)",
+    );
   }
   const scope = services.scope
     ? await services.scope.scopeOf({ userId, roleId: role.id, table, action, grantedBy })

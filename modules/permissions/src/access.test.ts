@@ -124,3 +124,25 @@ test("accessSafely closes on a service that throws and says so in the logs", asy
     console.error = quiet;
   }
 });
+
+test("Scope installed once and gone closes the rights it limited, until a person accepts it", async () => {
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    const gone: Services = { ...profilesGrant(true), scopeWasInstalled: true };
+    const closed = await accessOf(file, mgr, gone, "u", "clients", "update");
+    assert.equal(closed.allowed, false);
+    assert.match(closed.allowed ? "" : closed.reason, /Scope was installed and is gone/);
+    // Admin still passes: the way back to the screen is never closed.
+    const admin = { id: "r_admin", bypass: true };
+    assert.equal((await accessOf(file, admin, gone, "u", "clients", "update")).allowed, true);
+    // A person read the list of what closed and accepted it in the file: the rights are as written.
+    const accepted = { ...file, scopeRemovalAccepted: true };
+    assert.equal((await accessOf(accepted, mgr, gone, "u", "clients", "update")).allowed, true);
+    // Scope present again: its answer decides, the memory of the removal does not matter.
+    const back: Services = { ...gone, scope: { scopeOf: async () => ({ kind: "all" }) } };
+    assert.equal((await accessOf(file, mgr, back, "u", "clients", "update")).allowed, true);
+  } finally {
+    console.error = quiet;
+  }
+});
