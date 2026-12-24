@@ -189,6 +189,10 @@ test("the rights are rules by table, role id and action, and a wrong one refuses
   const ok = read({ clients: { r_mgr: { read: "granted", delete: "denied" } } });
   assert.ok("permissions" in ok);
   assert.deepEqual(ok.permissions.rules, { clients: { r_mgr: { read: "granted", delete: "denied" } } });
+  // "none" is what a cell writes to clear a verdict: no entry.
+  const cleared = read({ clients: { r_mgr: { read: "none", create: "granted" } } });
+  assert.ok("permissions" in cleared);
+  assert.deepEqual(cleared.permissions.rules, { clients: { r_mgr: { create: "granted" } } });
   for (const bad of [
     { clients: { r_mgr: { read: "yes" } } },
     { clients: { r_mgr: { fly: "granted" } } },

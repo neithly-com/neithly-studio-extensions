@@ -96,8 +96,10 @@ export function readPermissions(text: string): { permissions: Permissions } | { 
             for (const [action, verdict] of Object.entries(byAction)) {
               if (!(ACTIONS as readonly string[]).includes(action)) {
                 problems.push(`rules.${table}.${role}: ${action} is not read, create, update or delete`);
+              } else if (verdict === "none") {
+                // What a cell of the screen writes to clear a verdict: the same as no entry.
               } else if (verdict !== "granted" && verdict !== "denied") {
-                problems.push(`rules.${table}.${role}.${action} must be "granted" or "denied"`);
+                problems.push(`rules.${table}.${role}.${action} must be "granted", "denied" or "none"`);
               } else ((rules[table] ??= {})[role] ??= {})[action as Action] = verdict;
             }
           }
