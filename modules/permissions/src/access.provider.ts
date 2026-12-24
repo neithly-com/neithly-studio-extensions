@@ -5,6 +5,7 @@ import { dbOf } from "./context";
 import { drizzleStore } from "./drizzle-store";
 import type { Action } from "./permissions-file";
 import { permissionsData } from "./permissions-data";
+import { ADMIN_ID } from "./permissions-file";
 import { roleRefOf } from "./role-of";
 
 const PROFILES = "neithly-com--profiles";
@@ -20,6 +21,14 @@ export default defineProvider({
   kind: "service",
   name: "permissions",
   build: (context) => ({
+    /**
+     * The role of a person by its id, and whether it is the Admin of the application: for the
+     * extensions that give a profile and must read the role of the caller and of the receiver.
+     */
+    async roleIdOf(userId: string) {
+      const role = await roleRefOf(permissionsData(), drizzleStore(dbOf(context)), userId);
+      return role ? { id: role.id, isAdmin: role.id === ADMIN_ID } : null;
+    },
     async access(userId: string, table: string, action: Action) {
       const file = permissionsData();
       const role = await roleRefOf(file, drizzleStore(dbOf(context)), userId);
