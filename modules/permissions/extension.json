@@ -14,7 +14,7 @@
   "icon": "assets/icon.png",
   "repository": "https://github.com/neithly-com/neithly-studio-extensions",
   "permissions": {
-    "tables": ["permissions_roles", "permissions_user_roles", "permissions_rights"]
+    "tables": ["permissions_user_roles", "permissions_done"]
   },
   "docs": {
     "readme": "README.md"
