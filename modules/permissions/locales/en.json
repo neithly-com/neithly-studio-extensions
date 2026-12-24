@@ -4,10 +4,31 @@
     "intro": "What each role may do on each table. A refusal wins over the profiles.",
     "table": "Table"
   },
-  "action": { "read": "Read", "create": "Create", "update": "Modify", "delete": "Delete" },
-  "verdict": { "none": "No rule", "denied": "Refused", "granted": "Allowed" },
+  "action": {
+    "read": "Read",
+    "create": "Create",
+    "update": "Modify",
+    "delete": "Delete"
+  },
+  "verdict": {
+    "none": "No rule",
+    "denied": "Refused",
+    "granted": "Allowed"
+  },
   "legend": {
     "none": "Dotted: no rule, the profiles decide.",
     "denied": "Struck: refused by the role, whatever the profiles say."
+  },
+  "tabs": {
+    "label": "Sections",
+    "rights": "Rights",
+    "roles": "Roles"
+  },
+  "roles": {
+    "system": "System",
+    "apart": "Default role",
+    "add": "Add a role",
+    "new": "New role",
+    "intro": "A role gives or takes back only the roles under it. The default role stands apart: whoever can give a role can move a person to and from it."
   }
 }

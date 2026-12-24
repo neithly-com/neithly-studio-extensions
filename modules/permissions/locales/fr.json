@@ -4,10 +4,31 @@
     "intro": "Ce que chaque rôle peut faire sur chaque table. Un refus l'emporte sur les profils.",
     "table": "Table"
   },
-  "action": { "read": "Lire", "create": "Créer", "update": "Modifier", "delete": "Supprimer" },
-  "verdict": { "none": "Aucune règle", "denied": "Refusé", "granted": "Autorisé" },
+  "action": {
+    "read": "Lire",
+    "create": "Créer",
+    "update": "Modifier",
+    "delete": "Supprimer"
+  },
+  "verdict": {
+    "none": "Aucune règle",
+    "denied": "Refusé",
+    "granted": "Autorisé"
+  },
   "legend": {
     "none": "Pointillé : aucune règle, les profils décident.",
     "denied": "Barré : refusé par le rôle, quoi que disent les profils."
+  },
+  "tabs": {
+    "label": "Sections",
+    "rights": "Droits",
+    "roles": "Rôles"
+  },
+  "roles": {
+    "system": "Système",
+    "apart": "Rôle par défaut",
+    "add": "Ajouter un rôle",
+    "new": "Nouveau rôle",
+    "intro": "Un rôle ne donne et ne retire que les rôles placés sous lui. Le rôle par défaut est à part : qui peut donner un rôle peut y déplacer une personne, ou l’en sortir."
   }
 }
