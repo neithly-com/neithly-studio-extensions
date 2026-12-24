@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { allowsRow, decide, union, type ProtectedTable, type Question, type Rule, type ScopeStore } from "./resolve.ts";
+import { allowsRow, decide, decideCode, union, type ProtectedTable, type Question, type Rule, type ScopeStore } from "./resolve.ts";
 
 type World = {
   tables?: Record<string, ProtectedTable>;
@@ -160,4 +160,16 @@ test("union of nothing is nothing, and the rows to write must fit one of the sco
   assert.equal(allowsRow(any, { owner_id: "ada", team_id: "z" }), true);
   assert.equal(allowsRow(any, { owner_id: "bob", team_id: "a" }), true);
   assert.equal(allowsRow(any, { owner_id: "bob", team_id: "z" }), false);
+});
+
+test("a scope given as a code asks the groups and the columns, whatever the rules say", async () => {
+  const world = base([], { groups: { "1": ["lille", "paris"], "0": ["lille"] } });
+  const { store } = storeOf(world);
+  const parse = (code: string) =>
+    ({ own: { scope: "own", levels: 0 }, "group+1": { scope: "group", levels: 1 }, group: { scope: "group", levels: 0 } } as const)[code as "own"] ?? null;
+  const q = (table: string, code: string) => decideCode(store, { userId: "ada", table, code }, parse);
+  assert.deepEqual(await q("orders", "own"), { kind: "own", column: "owner_id", userId: "ada" });
+  assert.deepEqual(await q("orders", "group+1"), { kind: "group", column: "team_id", groups: ["lille", "paris"] });
+  assert.deepEqual(await q("orders", "nonsense"), { kind: "none" });
+  assert.deepEqual(await q("notes", "own"), { kind: "all" });
 });

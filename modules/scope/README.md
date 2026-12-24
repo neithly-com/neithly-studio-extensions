@@ -59,6 +59,14 @@ role's. Rules to keep nothing from opening by surprise:
 
 The core passes `grantedBy: { by: "role" }` or `{ by: "profiles", profileIds }` with the question.
 
+## For other extensions
+
+`filterServiceFor(db, settings)` gives `filterFor({ userId, table, scope })`: the rows a person reaches under a
+scope code (`own`, `group+1`…) given by an extension that holds its own scopes, such as the named permissions.
+It reads the table's columns and the groups, not the rules of roles and profiles. A table Scope does not
+protect is not narrowed; a code that is not one is closed. How it is lent to the other extensions (the
+services of the application) is the core's to decide.
+
 ## Adding Scope to a project that has rights
 
 Without a rule a protected table is closed, so adding Scope would take every row from everyone at once.

@@ -3,8 +3,8 @@ import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 
 import type { Db } from "./context";
 import { drizzleStore } from "./drizzle-store";
-import { allowsRow, type Decision, decide, type Question } from "./resolve";
-import type { ScopeSettings } from "./settings";
+import { allowsRow, type Decision, decide, decideCode, type Question } from "./resolve";
+import { parseCode, type ScopeSettings } from "./settings";
 
 const columnOf = (table: AnyPgTable, name: string): AnyPgColumn => {
   const found = Object.values(getTableColumns(table)).find((column) => column.name === name);
@@ -37,6 +37,16 @@ export function conditionOf(table: AnyPgTable, decision: Decision): SQL {
 export function resolverFor(db: Db, settings: ScopeSettings) {
   const store = drizzleStore(db, settings);
   return (question: Question) => decide(store, question);
+}
+
+/**
+ * The service `scope.filterFor({ userId, table, scope })` for the other extensions: the rows a person
+ * reaches under a scope code, whatever role or profile gave it. Closed when the code is not one.
+ */
+export function filterServiceFor(db: Db, settings: ScopeSettings) {
+  const store = drizzleStore(db, settings);
+  return (question: { userId: string; table: string; scope: string }) =>
+    decideCode(store, { userId: question.userId, table: question.table, code: question.scope }, parseCode);
 }
 
 /** Whether one row is in the decision: one query by primary key, with its condition. */

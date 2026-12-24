@@ -16,7 +16,7 @@ import { scopeUserGroups } from "../src/user-groups.table.ts";
 import { groupAdmin, TreeRefused } from "../src/group-admin.ts";
 import { missingIndexes } from "../src/index-check.ts";
 import type { Action, Question } from "../src/resolve.ts";
-import { conditionOf, resolverFor, rowInDecision, valuesInDecision } from "../src/scope.ts";
+import { conditionOf, filterServiceFor, resolverFor, rowInDecision, valuesInDecision } from "../src/scope.ts";
 import { decide as decideRight, type RoleVerdict } from "../../profiles/src/decide.ts";
 import { parseSettings, settingsProblems } from "../src/settings.ts";
 
@@ -413,4 +413,15 @@ test("with profiles: a profile with no scope rule grants the right and no row; n
     await db.delete(scopeUserGroups).where(eq(scopeUserGroups.userId, "pat"));
     use(settingsDoc());
   }
+});
+
+test("the service for other extensions: rows under a scope code, over real rows", async () => {
+  const filterFor = filterServiceFor(db as never, settings);
+  const rowsOfCode = async (userId: string, scopeCode: string) =>
+    titlesOf(conditionOf(orders, await filterFor({ userId, table: "orders", scope: scopeCode })));
+  assert.deepEqual(await rowsOfCode("ada", "own"), ["ada-lille", "ada-sales"]);
+  // cat is in North: North, Lille, Paris with one level below, not Sales.
+  assert.deepEqual(await rowsOfCode("cat", "group+1"), ["ada-lille", "bob-lille", "bob-paris", "x-north"]);
+  assert.deepEqual(await rowsOfCode("ada", "nonsense"), []);
+  assert.equal((await rowsOfCode("ada", "all")).length, 8);
 });

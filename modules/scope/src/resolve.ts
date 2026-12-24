@@ -57,6 +57,22 @@ export type Decision =
 
 const NONE: Decision = { kind: "none" };
 
+/** What a scope (a rule already read) gives on a table: the shared end of every question. */
+async function applyScope(
+  store: ScopeStore,
+  table: ProtectedTable,
+  userId: string,
+  rule: Pick<Rule, "scope" | "levels">,
+): Promise<Decision> {
+  if (rule.scope === "all") return { kind: "all" };
+  if (rule.scope === "own") {
+    return table.ownerColumn === null ? NONE : { kind: "own", column: table.ownerColumn, userId };
+  }
+  if (table.groupColumn === null) return NONE;
+  const groups = await store.visibleGroups(userId, rule.levels);
+  return groups.length === 0 ? NONE : { kind: "group", column: table.groupColumn, groups };
+}
+
 /** The scope of one holder on a table: an action wins over the line, no rule is none. */
 async function decideFor(
   store: ScopeStore,
@@ -66,14 +82,23 @@ async function decideFor(
 ): Promise<Decision> {
   const rules = store.rulesOf(who, question.table);
   const rule = rules.find((it) => it.action === question.action) ?? rules.find((it) => it.action === "row");
-  if (rule === undefined) return NONE;
-  if (rule.scope === "all") return { kind: "all" };
-  if (rule.scope === "own") {
-    return table.ownerColumn === null ? NONE : { kind: "own", column: table.ownerColumn, userId: question.userId };
-  }
-  if (table.groupColumn === null) return NONE;
-  const groups = await store.visibleGroups(question.userId, rule.levels);
-  return groups.length === 0 ? NONE : { kind: "group", column: table.groupColumn, groups };
+  return rule === undefined ? NONE : applyScope(store, table, question.userId, rule);
+}
+
+/**
+ * The rows a person reaches under a scope given as a code (`own`, `group+1`), for an extension that
+ * holds its own scopes, such as the named permissions: the rules of roles and profiles are not read.
+ * A table Scope does not protect is not narrowed; a code that says nothing is closed.
+ */
+export async function decideCode(
+  store: ScopeStore,
+  question: { userId: string; table: string; code: string },
+  parse: (code: string) => Pick<Rule, "scope" | "levels"> | null,
+): Promise<Decision> {
+  const table = store.protectedTable(question.table);
+  if (table === null) return { kind: "all" };
+  const rule = parse(question.code);
+  return rule === null ? NONE : applyScope(store, table, question.userId, rule);
 }
 
 /** The scopes of several profiles add up, as their rights do: all wins, nothing adds nothing. */
