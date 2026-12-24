@@ -60,7 +60,7 @@ The core passes `grantedBy: { by: "role" }` or `{ by: "profiles", profileIds }` 
 ## Adding Scope to a project that has rights
 
 Without a rule a protected table is closed, so adding Scope would take every row from everyone at once.
-`settingsForExistingRights(files)` writes "all" for each right of the roles and the profiles that exist,
+`settingsForExistingRights({ permissions, profiles })` (the `rules` of the two files, `granted` per table, holder id and action) writes "all" for each granted right,
 in the changes of the branch where the person sees it: nothing changes until they narrow a scope
 themselves. A screen always writes a right and its scope together; a right with no scope, which only a
 hand-edited file can make, gives no row, and `rightsWithoutScope(files, settings)` names each one for the

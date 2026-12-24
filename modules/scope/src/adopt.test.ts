@@ -7,13 +7,12 @@ const { settingsForExistingRights, rightsWithoutScope } = await import("./adopt.
 const { settingsProblems } = await import("./settings.ts");
 
 const files = {
-  roles: [
-    { id: "r_admin" },
-    { id: "r_manager", rights: { clients: ["read", "update"], orders: ["read"] } },
-    { id: "r_user", rights: { clients: [] } },
-  ],
-  profiles: [{ id: "p_seller", rights: { orders: ["read", "create"] } }],
-};
+  permissions: {
+    clients: { r_manager: { read: "granted", update: "granted", delete: "denied" }, r_user: {} },
+    orders: { r_manager: { read: "granted" }, r_ghost_denied: { read: "denied" } },
+  },
+  profiles: { orders: { p_seller: { read: "granted", create: "granted" } } },
+} as const;
 
 test("adding Scope to a project with rights writes `all` for each right, so no one loses a row", () => {
   const settings = settingsForExistingRights(files);
@@ -28,14 +27,15 @@ test("adding Scope to a project with rights writes `all` for each right, so no o
   assert.deepEqual(rightsWithoutScope(files, settings), []);
 });
 
-test("a role or profile with no right on a table gets no rule: it had no row before either", () => {
+test("a holder with no granted right gets no rule: it had no row before either", () => {
   const settings = settingsForExistingRights(files);
-  assert.equal(settings.rules["r_admin"], undefined);
   assert.equal(settings.rules["r_user"], undefined);
+  // A refusal is not a right: nothing is written for it.
+  assert.equal(settings.rules["r_ghost_denied"], undefined);
 });
 
 test("without Profiles the profile rules are empty", () => {
-  const settings = settingsForExistingRights({ roles: files.roles });
+  const settings = settingsForExistingRights({ permissions: files.permissions });
   assert.deepEqual(settings.profileRules, {});
 });
 
