@@ -9,6 +9,7 @@
         "locales/en.json",
         "locales/fr.json",
         "screens/scope.screen.json",
+        "src/adopt.ts",
         "src/context.ts",
         "src/drizzle-store.ts",
         "src/group-admin.ts",
