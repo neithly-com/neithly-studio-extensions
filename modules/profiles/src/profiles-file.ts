@@ -1,5 +1,3 @@
-import type { ProfileCatalogue } from "./change-profile";
-
 export const ACTIONS = ["read", "create", "update", "delete"] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -7,7 +5,13 @@ export interface Profile {
   /** Stable, never the name: a profile can be renamed, and the database holds the id. */
   id: string;
   name: string;
+  /** The id of the profile above, if any: a profile gives and takes away those below it. */
+  parent?: string;
   autoGive: boolean;
+  /** Ids of the roles a person must have to hold this profile; absent means every role. */
+  availableFor?: string[];
+  /** Ids of the roles that may give and take away this profile and all those below it. */
+  givenByRoles: string[];
   rights: Record<string, Action[]>;
 }
 
@@ -48,6 +52,16 @@ export function readProfiles(document: unknown): ReadResult {
       else if (names.has(name)) errors.push(`${at}.name ${name} is used twice`);
       else names.add(name);
       if (typeof raw.autoGive !== "boolean") errors.push(`${at}.autoGive must be true or false`);
+      const roleIds = (value: unknown, field: string): string[] | undefined => {
+        if (value === undefined) return undefined;
+        if (Array.isArray(value) && value.every((v) => typeof v === "string")) return value as string[];
+        errors.push(`${at}.${field} must be a list of role ids`);
+        return undefined;
+      };
+      const availableFor = roleIds(raw.availableFor, "availableFor");
+      const givenByRoles = roleIds(raw.givenByRoles, "givenByRoles") ?? [];
+      if (raw.parent !== undefined && typeof raw.parent !== "string")
+        errors.push(`${at}.parent must be the id of a profile`);
       const rights: Record<string, Action[]> = {};
       if (!isObject(raw.rights)) errors.push(`${at}.rights must be an object`);
       else
@@ -57,30 +71,145 @@ export function readProfiles(document: unknown): ReadResult {
           if (!valid) errors.push(`${at}.rights.${table} must list read, create, update or delete`);
           else rights[table] = actions as Action[];
         }
-      profiles.push({ id: String(id), name: String(name), autoGive: raw.autoGive === true, rights });
+      profiles.push({
+        id: String(id),
+        name: String(name),
+        ...(typeof raw.parent === "string" ? { parent: raw.parent } : {}),
+        autoGive: raw.autoGive === true,
+        ...(availableFor ? { availableFor } : {}),
+        givenByRoles,
+        rights,
+      });
     });
+    for (const profile of profiles) {
+      if (profile.parent === undefined) continue;
+      if (profile.parent === profile.id) errors.push(`profile ${profile.id} cannot be its own parent`);
+      else if (!ids.has(profile.parent)) errors.push(`profile ${profile.id}: parent ${profile.parent} does not exist`);
+      else if (isBelow(profiles, profile.parent, profile.id))
+        errors.push(`profile ${profile.id}: the parents make a loop`);
+    }
   }
   return errors.length > 0 ? { ok: false, errors } : { ok: true, file: { version: 1, profiles } };
 }
 
-/** The profiles a person holds, by the ids of the database, that are still in the file, by name. */
-export function activeProfiles(file: ProfilesFile, heldIds: readonly string[]): Profile[] {
-  return file.profiles.filter((profile) => heldIds.includes(profile.id));
+/** Whether `id` is strictly below `above` in the tree of profiles. Stops on a loop. */
+export function isBelow(profiles: readonly Profile[], id: string, above: string): boolean {
+  const seen = new Set<string>();
+  let current = profiles.find((profile) => profile.id === id)?.parent;
+  while (current !== undefined && !seen.has(current)) {
+    if (current === above) return true;
+    seen.add(current);
+    current = profiles.find((profile) => profile.id === current)?.parent;
+  }
+  return false;
+}
+
+/** A profile is open to a role when it lists none or lists that role. */
+export const availableTo = (profile: Profile, roleId: string | null): boolean =>
+  profile.availableFor === undefined || (roleId !== null && profile.availableFor.includes(roleId));
+
+/**
+ * The profiles a person holds that count: still in the file, and open to their role. A held profile
+ * whose role left its `availableFor` stays attributed but is inactive: no right, and `decide()`
+ * never sees it.
+ */
+export function activeProfiles(
+  file: ProfilesFile,
+  heldIds: readonly string[],
+  roleId: string | null,
+): Profile[] {
+  return file.profiles.filter((profile) => heldIds.includes(profile.id) && availableTo(profile, roleId));
 }
 
 /** For each profile the person holds, whether it grants the action on the table (for `decide`). */
 export function profileGrants(
   file: ProfilesFile,
   heldIds: readonly string[],
+  roleId: string | null,
   table: string,
   action: Action,
 ): boolean[] {
-  return activeProfiles(file, heldIds).map((profile) => profile.rights[table]?.includes(action) === true);
+  return activeProfiles(file, heldIds, roleId).map((profile) => profile.rights[table]?.includes(action) === true);
 }
 
-export const catalogueOf = (file: ProfilesFile): ProfileCatalogue => ({
-  find: async (name) => {
-    const profile = file.profiles.find((one) => one.name === name);
-    return profile ? { id: profile.id, autoGrant: profile.autoGive } : null;
+/** What changing who holds a profile needs of the database. */
+export interface ProfileHolders {
+  add(userId: string, profileId: string): Promise<void>;
+  remove(userId: string, profileId: string): Promise<void>;
+}
+
+/**
+ * The person signed in whose request runs the workflow, as the Permissions core knows them: their id
+ * and role come from the request, never from the input of a block. `profileIds` are the profiles they
+ * hold, and `isAdmin` says their role is the Admin of the application.
+ */
+export interface Caller {
+  id: string;
+  roleId: string | null;
+  isAdmin: boolean;
+  profileIds: readonly string[];
+}
+
+export type Change = { done: true } | { done: false; status: 403 | 404; message: string };
+
+/** Whether a signed-in person may give or take away a profile: by their role, or by a profile above it. */
+function mayChange(file: ProfilesFile, caller: Caller, profile: Profile): boolean {
+  if (caller.isAdmin) return true;
+  // A role listed on a profile gives that profile and all those below it.
+  const branch = file.profiles.filter((one) => one.id === profile.id || isBelow(file.profiles, profile.id, one.id));
+  if (caller.roleId !== null && branch.some((one) => one.givenByRoles.includes(caller.roleId as string))) return true;
+  // A profile gives and takes away those strictly below it; the powers of several profiles add up.
+  return caller.profileIds.some((held) => isBelow(file.profiles, profile.id, held));
+}
+
+/**
+ * Giving or taking away a profile from a workflow (the blocks of the flowchart, ADR 0092). A user of
+ * the application may do it, but never change the detail of the permissions.
+ * - Giving: the profile must be open to the role of the person ("available for"), by block as by
+ *   screen or automatically.
+ * - A signed-in person: they never change their own profiles, and must be the Admin of the application,
+ *   have a role listed on the profile or a branch above it, or hold a profile above it.
+ * - No one signed in (an event, a schedule): only a profile marked "can be given automatically".
+ * Taking a profile away is never refused for availability: it only closes access.
+ */
+export async function changeProfile(
+  file: ProfilesFile,
+  holders: ProfileHolders,
+  change: {
+    action: "give" | "take";
+    userId: string;
+    /** The role of the person who receives or loses the profile. */
+    userRoleId: string | null;
+    profile: string;
+    caller: Caller | null;
   },
-});
+): Promise<Change> {
+  const profile = file.profiles.find((one) => one.name === change.profile);
+  if (!profile) return { done: false, status: 404, message: `No profile ${change.profile}` };
+  const { caller } = change;
+  if (caller) {
+    if (caller.id === change.userId)
+      return { done: false, status: 403, message: "A person cannot change their own profiles" };
+    if (!mayChange(file, caller, profile))
+      return {
+        done: false,
+        status: 403,
+        message: `Your role and profiles cannot give or take away the profile ${change.profile}`,
+      };
+  } else if (!profile.autoGive) {
+    return {
+      done: false,
+      status: 403,
+      message: `The profile ${change.profile} cannot be given or taken away without a signed-in person`,
+    };
+  }
+  if (change.action === "give" && !availableTo(profile, change.userRoleId))
+    return {
+      done: false,
+      status: 403,
+      message: `The profile ${change.profile} is not available for the role of this person`,
+    };
+  if (change.action === "give") await holders.add(change.userId, profile.id);
+  else await holders.remove(change.userId, profile.id);
+  return { done: true };
+}

@@ -7,9 +7,9 @@ import { readProfiles } from "./profiles-file.ts";
 const parsed = readProfiles({
   version: 1,
   profiles: [
-    { id: "p_seller", name: "Seller", autoGive: false, rights: {} },
-    { id: "p_courier", name: "Courier", autoGive: false, rights: {} },
-    { id: "p_acc", name: "Accounting", autoGive: false, rights: {} },
+    { id: "p_seller", name: "Seller", autoGive: false, givenByRoles: [], rights: {} },
+    { id: "p_courier", name: "Courier", autoGive: false, givenByRoles: [], rights: {} },
+    { id: "p_acc", name: "Accounting", autoGive: false, givenByRoles: [], rights: {} },
   ],
 });
 assert.ok(parsed.ok);
@@ -33,7 +33,7 @@ test("a profile that left the file gives nothing and is not listed", async () =>
 test("renaming a profile in the file keeps who has it", async () => {
   const renamed = readProfiles({
     version: 1,
-    profiles: [{ id: "p_seller", name: "Vendor", autoGive: false, rights: {} }],
+    profiles: [{ id: "p_seller", name: "Vendor", autoGive: false, givenByRoles: [], rights: {} }],
   });
   assert.ok(renamed.ok);
   assert.deepEqual(await profilesOf(store, renamed.file, "ada"), ["Vendor"]);

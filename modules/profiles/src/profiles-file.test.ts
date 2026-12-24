@@ -2,13 +2,24 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { decide } from "./decide.ts";
-import { activeProfiles, catalogueOf, profileGrants, readProfiles } from "./profiles-file.ts";
+import {
+  activeProfiles,
+  type Caller,
+  changeProfile,
+  isBelow,
+  type ProfileHolders,
+  profileGrants,
+  readProfiles,
+} from "./profiles-file.ts";
 
+/** A small tree: Manager above Seller and Courier; Subscriber alone and automatic. */
 const valid = {
   version: 1,
   profiles: [
-    { id: "p_seller", name: "Seller", autoGive: false, rights: { orders: ["read", "create"] } },
-    { id: "p_sub", name: "Subscriber", autoGive: true, rights: {} },
+    { id: "p_mgr", name: "Manager", autoGive: false, givenByRoles: ["r_hr"], rights: { orders: ["read"] } },
+    { id: "p_seller", name: "Seller", parent: "p_mgr", autoGive: false, availableFor: ["r_user", "r_staff"], givenByRoles: [], rights: { orders: ["read", "create"] } },
+    { id: "p_cou", name: "Courier", parent: "p_mgr", autoGive: false, givenByRoles: [], rights: {} },
+    { id: "p_sub", name: "Subscriber", autoGive: true, givenByRoles: [], rights: {} },
   ],
 };
 
@@ -27,7 +38,7 @@ test("an invalid file is refused whole, with the path of each problem", () => {
     version: 2,
     profiles: [
       { id: "p_a", name: "Seller", autoGive: "yes", rights: { orders: ["fly"] } },
-      { id: "p_a", name: "Seller", autoGive: false, rights: {} },
+      { id: "p_a", name: "Seller", parent: "p_zzz", autoGive: false, availableFor: "all", rights: {} },
     ],
   });
   assert.equal(result.ok, false);
@@ -37,6 +48,8 @@ test("an invalid file is refused whole, with the path of each problem", () => {
   assert.match(errors, /profiles\.0\.rights\.orders/);
   assert.match(errors, /profiles\.1\.id p_a is used twice/);
   assert.match(errors, /profiles\.1\.name Seller is used twice/);
+  assert.match(errors, /profiles\.1\.availableFor/);
+  assert.match(errors, /parent p_zzz does not exist/);
 });
 
 test("not an object is refused", () => {
@@ -44,22 +57,133 @@ test("not an object is refused", () => {
   assert.equal(readProfiles([]).ok, false);
 });
 
+test("parents that make a loop, or a profile its own parent, are refused", () => {
+  const loop = readProfiles({
+    version: 1,
+    profiles: [
+      { id: "a", name: "A", parent: "b", autoGive: false, rights: {} },
+      { id: "b", name: "B", parent: "a", autoGive: false, rights: {} },
+      { id: "c", name: "C", parent: "c", autoGive: false, rights: {} },
+    ],
+  });
+  assert.equal(loop.ok, false);
+  const errors = loop.ok ? "" : loop.errors.join("\n");
+  assert.match(errors, /make a loop/);
+  assert.match(errors, /its own parent/);
+});
+
+test("isBelow is strict and follows the branch", () => {
+  const { profiles } = fileOf(valid);
+  assert.equal(isBelow(profiles, "p_seller", "p_mgr"), true);
+  assert.equal(isBelow(profiles, "p_mgr", "p_mgr"), false);
+  assert.equal(isBelow(profiles, "p_mgr", "p_seller"), false);
+  assert.equal(isBelow(profiles, "p_seller", "p_cou"), false);
+});
+
 test("the grants of the profiles a person holds feed the rule", () => {
   const file = fileOf(valid);
-  assert.deepEqual(profileGrants(file, ["p_seller", "p_sub"], "orders", "create"), [true, false]);
-  assert.equal(decide(undefined, profileGrants(file, ["p_seller"], "orders", "create")), true);
-  assert.equal(decide(undefined, profileGrants(file, ["p_seller"], "orders", "delete")), false);
+  assert.deepEqual(profileGrants(file, ["p_seller", "p_mgr"], "r_user", "orders", "create"), [false, true]);
+  assert.equal(decide(undefined, profileGrants(file, ["p_seller"], "r_user", "orders", "create")), true);
+  assert.equal(decide(undefined, profileGrants(file, ["p_seller"], "r_user", "orders", "delete")), false);
 });
 
-test("a profile removed from the file keeps its row but gives nothing", () => {
-  const file = fileOf({ version: 1, profiles: [{ id: "p_sub", name: "Subscriber", autoGive: true, rights: {} }] });
-  assert.deepEqual(activeProfiles(file, ["p_seller", "p_sub"]).map((p) => p.name), ["Subscriber"]);
-  assert.deepEqual(profileGrants(file, ["p_seller"], "orders", "read"), []);
+test("a profile whose role is no longer allowed stays held but is inactive", () => {
+  const file = fileOf(valid);
+  assert.deepEqual(activeProfiles(file, ["p_seller"], "r_other"), []);
+  assert.equal(decide(undefined, profileGrants(file, ["p_seller"], "r_other", "orders", "read")), false);
+  assert.equal(activeProfiles(file, ["p_seller"], "r_user").length, 1);
 });
 
-test("the catalogue knows the id, autoGive and unknown profiles", async () => {
-  const catalogue = catalogueOf(fileOf(valid));
-  assert.deepEqual(await catalogue.find("Subscriber"), { id: "p_sub", autoGrant: true });
-  assert.deepEqual(await catalogue.find("Seller"), { id: "p_seller", autoGrant: false });
-  assert.equal(await catalogue.find("Ghost"), null);
+test("a profile removed from the file gives nothing", () => {
+  const file = fileOf({ version: 1, profiles: [{ id: "p_sub", name: "Subscriber", autoGive: true, givenByRoles: [], rights: {} }] });
+  assert.deepEqual(profileGrants(file, ["p_seller"], "r_user", "orders", "read"), []);
+});
+
+function holders() {
+  const log: string[] = [];
+  const store: ProfileHolders = {
+    add: async (user, id) => void log.push(`add ${user} ${id}`),
+    remove: async (user, id) => void log.push(`remove ${user} ${id}`),
+  };
+  return { store, log };
+}
+
+const file = fileOf(valid);
+const caller = (extra: Partial<Caller>): Caller => ({ id: "max", roleId: "r_user", isAdmin: false, profileIds: [], ...extra });
+const run = async (
+  who: Caller | null,
+  profile: string,
+  options: { action?: "give" | "take"; userId?: string; userRoleId?: string | null } = {},
+) => {
+  const { store, log } = holders();
+  const result = await changeProfile(file, store, {
+    action: options.action ?? "give",
+    userId: options.userId ?? "lea",
+    userRoleId: options.userRoleId === undefined ? "r_user" : options.userRoleId,
+    profile,
+    caller: who,
+  });
+  return { result, log };
+};
+
+test("a role listed on a profile gives it and all those below it", async () => {
+  const hr = caller({ roleId: "r_hr" });
+  assert.deepEqual((await run(hr, "Manager")).log, ["add lea p_mgr"]);
+  assert.deepEqual((await run(hr, "Seller")).log, ["add lea p_seller"]);
+  assert.deepEqual((await run(hr, "Courier", { action: "take" })).log, ["remove lea p_cou"]);
+  assert.equal((await run(hr, "Subscriber")).result.done, false, "another branch is out of reach");
+});
+
+test("a profile gives and takes away those strictly below it, never its own level or above", async () => {
+  const manager = caller({ profileIds: ["p_mgr"] });
+  assert.deepEqual((await run(manager, "Courier")).log, ["add lea p_cou"]);
+  assert.equal((await run(manager, "Manager")).result.done, false);
+  const seller = caller({ profileIds: ["p_seller"] });
+  assert.equal((await run(seller, "Courier")).result.done, false);
+  assert.equal((await run(seller, "Manager")).result.done, false);
+});
+
+test("the powers of several profiles add up", async () => {
+  const both = caller({ profileIds: ["p_seller", "p_mgr"] });
+  assert.deepEqual((await run(both, "Courier")).log, ["add lea p_cou"]);
+});
+
+test("the Admin of the application gives any profile", async () => {
+  assert.deepEqual((await run(caller({ isAdmin: true }), "Subscriber")).log, ["add lea p_sub"]);
+});
+
+test("a signed-in person never changes their own profiles, Admin included", async () => {
+  for (const who of [caller({ roleId: "r_hr" }), caller({ isAdmin: true })]) {
+    const { result, log } = await run(who, "Courier", { userId: who.id });
+    assert.equal(result.done, false);
+    assert.deepEqual(log, []);
+  }
+});
+
+test("a profile is not given to a person whose role it is not open to, by any way", async () => {
+  const admin = caller({ isAdmin: true });
+  const refused = await run(admin, "Seller", { userRoleId: "r_other" });
+  assert.equal(refused.result.done, false);
+  assert.match(!refused.result.done ? refused.result.message : "", /not available for the role/);
+  assert.deepEqual(refused.log, []);
+  assert.equal((await run(admin, "Seller", { userRoleId: "r_user" })).result.done, true);
+});
+
+test("taking a profile away is never refused for availability", async () => {
+  const { log } = await run(caller({ isAdmin: true }), "Seller", { action: "take", userRoleId: "r_other" });
+  assert.deepEqual(log, ["remove lea p_seller"]);
+});
+
+test("with no one signed in, only a profile marked automatic changes, and still only if available", async () => {
+  assert.deepEqual((await run(null, "Subscriber")).log, ["add lea p_sub"]);
+  const refused = await run(null, "Courier");
+  assert.equal(refused.result.done, false);
+  assert.equal(!refused.result.done && refused.result.status, 403);
+  assert.deepEqual(refused.log, []);
+});
+
+test("a profile that does not exist is refused and nothing is written", async () => {
+  const { result, log } = await run(caller({ isAdmin: true }), "Ghost");
+  assert.deepEqual(result, { done: false, status: 404, message: "No profile Ghost" });
+  assert.deepEqual(log, []);
 });
