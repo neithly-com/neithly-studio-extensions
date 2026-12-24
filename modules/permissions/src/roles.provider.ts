@@ -3,7 +3,7 @@ import { defineProvider } from "@repo/extension-sdk";
 import { dbOf } from "./context";
 import { drizzleStore } from "./drizzle-store";
 import { permissionsData } from "./permissions-data";
-import { giveRole, roleOf } from "./role-of";
+import { giveRole, roleOf, roleRefOf } from "./role-of";
 
 /**
  * Says which role a person has, at each call: a role given or taken away counts at once. An error
@@ -13,6 +13,7 @@ export default defineProvider({
   kind: "roles",
   name: "permissions",
   roleOf: (userId, context) => roleOf(permissionsData(), drizzleStore(dbOf(context)), userId),
+  roleRefOf: (userId, context) => roleRefOf(permissionsData(), drizzleStore(dbOf(context)), userId),
   setRole: (userId, role, context) =>
     giveRole(permissionsData(), drizzleStore(dbOf(context)), userId, role),
 });

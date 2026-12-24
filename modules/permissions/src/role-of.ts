@@ -29,6 +29,23 @@ export async function roleOf(
 }
 
 /**
+ * The role of a person by its stable id, and whether it passes every rule on data: the Admin of the
+ * application, while the file keeps `adminBypass`. For the extensions that decide on rights.
+ */
+export async function roleRefOf(
+  file: Permissions,
+  store: RolesStore,
+  userId: string,
+): Promise<{ id: string; bypass: boolean } | null> {
+  await store.copyOldRolesOnce((name) => file.roles.find((role) => role.name === name)?.id);
+  const id = await store.roleIdOf(userId);
+  const found =
+    file.roles.find((role) => role.id === id) ?? file.roles.find((role) => role.id === file.defaultRole);
+  if (!found) return null;
+  return { id: found.id, bypass: found.id === ADMIN_ID && file.adminBypass };
+}
+
+/**
  * Gives a person a role by its name, or takes it away (they then have the default role). A name the
  * file does not have is refused with a sentence, and nothing is written.
  */

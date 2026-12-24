@@ -6,7 +6,7 @@ import type { RolesStore } from "./role-of.ts";
 
 // After the stubs: a static import would be resolved before them, and the files name each other without `.ts`.
 const { readPermissions } = await import("./permissions-file.ts");
-const { giveRole, giveRoleAs, roleOf } = await import("./role-of.ts");
+const { giveRole, giveRoleAs, roleOf, roleRefOf } = await import("./role-of.ts");
 
 const FILE = JSON.stringify({
   version: 1,
@@ -169,4 +169,14 @@ test("the default role is given only by a role that can give another one", async
   const { store, writes } = storeOf({ ada: "r_sup" });
   await assert.rejects(giveRoleAs(file, store, { id: "ada" }, "bob", "User"), /gives no role/);
   assert.deepEqual(writes, []);
+});
+
+test("the role by id says whether it passes every rule: the Admin only, and only with the bypass on", async () => {
+  const { store } = storeOf({ ada: "r_admin", bob: "r_mgr" });
+  assert.deepEqual(await roleRefOf(file, store, "ada"), { id: "r_admin", bypass: true });
+  assert.deepEqual(await roleRefOf(file, store, "bob"), { id: "r_mgr", bypass: false });
+  assert.deepEqual(await roleRefOf(file, store, "nobody"), { id: "r_user", bypass: false });
+  const off = readPermissions(JSON.stringify({ ...JSON.parse(FILE), adminBypass: false }));
+  assert.ok("permissions" in off);
+  assert.deepEqual(await roleRefOf(off.permissions, store, "ada"), { id: "r_admin", bypass: false });
 });
