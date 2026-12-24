@@ -16,6 +16,7 @@
         "src/decide.ts",
         "src/errors.ts",
         "src/from-services.ts",
+        "src/named-permissions.check.ts",
         "src/named-permissions.hook.ts",
         "src/registry.ts",
         "src/require-check.ts",
@@ -29,6 +30,10 @@
       "op": "node",
       "file": "src/check-permission.node.ts",
       "category": "auth"
+    },
+    {
+      "op": "check",
+      "file": "src/named-permissions.check.ts"
     },
     {
       "op": "hook",
