@@ -116,7 +116,7 @@ jobs:
       - name: Build the command of the tool
         working-directory: tool
         run: |
-          pnpm install --frozen-lockfile --filter @repo/cli...
+          pnpm install --frozen-lockfile
           pnpm --filter @repo/cli build
       - name: Check each extension
         run: |
