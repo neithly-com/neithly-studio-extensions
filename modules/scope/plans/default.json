@@ -24,10 +24,16 @@
         "src/scope.ts",
         "src/scope.provider.ts",
         "src/scope-data.ts",
+        "src/in-scope.ts",
+        "src/group-of-person.node.ts",
+        "src/row-in-scope.node.ts",
         "src/settings.ts",
         "src/user-groups.table.ts"
       ]
     },
+    { "op": "provider", "kind": "service", "name": "scope", "file": "src/scope.provider.ts" },
+    { "op": "node", "file": "src/group-of-person.node.ts", "category": "auth" },
+    { "op": "node", "file": "src/row-in-scope.node.ts", "category": "auth" },
     {
       "op": "table",
       "name": "scope_group_paths",

@@ -59,6 +59,14 @@ role's. Rules to keep nothing from opening by surprise:
 
 The core passes `grantedBy: { by: "role" }` or `{ by: "profiles", profileIds }` with the question.
 
+## Blocks and code
+
+Two read-only blocks, allowed in any workflow (mockups 11 and 12 of the owner): **Group of a person**
+(`userId` → `groupIds`, empty without a person) and **Row in scope** (person, table, action, row id →
+`inScope`; false with no person, no rule, no row, a table with no single primary key; it answers by the
+rules only, the Admin bypass stays the core's). In code, the same through the `scope` service
+(`scopeOf`, `filterFor`).
+
 ## For other extensions
 
 `filterServiceFor(db, settings)` gives `filterFor({ userId, table, scope })`: the rows a person reaches under a

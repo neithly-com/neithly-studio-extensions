@@ -16,6 +16,7 @@ import { scopeUserGroups } from "../src/user-groups.table.ts";
 import { groupAdmin, TreeRefused } from "../src/group-admin.ts";
 import { missingIndexes } from "../src/index-check.ts";
 import type { Action, Question } from "../src/resolve.ts";
+import { rowInDecisionByName } from "../src/in-scope.ts";
 import { conditionOf, filterServiceFor, resolverFor, rowInDecision, valuesInDecision } from "../src/scope.ts";
 import { decide as decideRight, type RoleVerdict } from "../../profiles/src/decide.ts";
 import { parseSettings, settingsProblems } from "../src/settings.ts";
@@ -424,4 +425,17 @@ test("the service for other extensions: rows under a scope code, over real rows"
   assert.deepEqual(await rowsOfCode("cat", "group+1"), ["ada-lille", "bob-lille", "bob-paris", "x-north"]);
   assert.deepEqual(await rowsOfCode("ada", "nonsense"), []);
   assert.equal((await rowsOfCode("ada", "all")).length, 8);
+});
+
+test("the block 'row in scope': a table known by name only, one query by primary key, closed on doubt", async () => {
+  const name = getTableName(orders);
+  const [mine] = await db.select().from(orders).where(eq(orders.title, "ada-lille"));
+  const [theirs] = await db.select().from(orders).where(eq(orders.title, "bob-lille"));
+  const byName = async (user: string, id: number) =>
+    rowInDecisionByName(db as never, name, await resolve(question(user, name, "update")), String(id));
+  assert.equal(await byName("ada", mine!.id), true);
+  assert.equal(await byName("ada", theirs!.id), false);
+  assert.equal(await byName("ada", 999999), false);
+  // A name that is not an identifier never reaches the database as SQL.
+  await assert.rejects(rowInDecisionByName(db as never, "orders; drop table orders", { kind: "all" }, "1"));
 });
