@@ -10,7 +10,7 @@
     {
       "type": "choice-group",
       "document": "scope.json",
-      "path": "rules.{column}.{row}.{field}",
+      "path": "rules.{row}.{column}.{field}",
       "label": {
         "key": "cell.label"
       },

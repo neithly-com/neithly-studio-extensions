@@ -40,7 +40,7 @@ export function settingsForExistingRights(files: RightsFiles): ScopeSettings {
     const rules: Rules = {};
     for (const [table, id] of [...granted(source ?? {})].map(([t, i]) => [t, i] as const)) {
       tables[table] = { ownerColumn: null, groupColumn: null };
-      (rules[id] ??= {})[table] = { row: "all" };
+      (rules[table] ??= {})[id] = { row: "all" };
     }
     return rules;
   };
@@ -60,7 +60,7 @@ export function rightsWithoutScope(files: RightsFiles, settings: ScopeSettings):
   const scan = (source: RightRules | undefined, rules: Rules, kind: "role" | "profile") => {
     for (const [table, id, action] of granted(source ?? {})) {
       if (settings.tables[table] === undefined) continue;
-      const written = rules[id]?.[table] ?? {};
+      const written = rules[table]?.[id] ?? {};
       if (written[action] === undefined && written["row"] === undefined) {
         found.push({ holder: kind, id, table, action });
       }

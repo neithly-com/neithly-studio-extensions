@@ -30,7 +30,8 @@ export type ScopeSettings = {
  * (n+2, the sub-groups down to 2 levels), `group-1` (n-1, the group and the one above).
  */
 export type ScopeCode = string;
-type RulesByHolder = Record<string, Record<string, Partial<Record<"row" | Action, ScopeCode>>>>;
+/** By table, then role or profile id, then action: the order of `data/permissions.json` and `data/profiles.json`. */
+type RulesByTable = Record<string, Record<string, Partial<Record<"row" | Action, ScopeCode>>>>;
 
 const CODE = /^(all|own|group([+-][1-3])?)$/;
 
@@ -127,21 +128,21 @@ export function settingsProblems(
       if (name === "rules" || rules !== undefined) problems.push(`${name}: missing`);
       return;
     }
-    for (const [holder, byTable] of Object.entries(rules)) {
-      if (known !== undefined && !known.includes(holder)) problems.push(`${name}.${holder}: no such ${what} id`);
-      if (!isObject(byTable)) {
-        problems.push(`${name}.${holder}: an object by table`);
+    for (const [table, byHolder] of Object.entries(rules)) {
+      const columns = tableColumns[table];
+      if (columns === undefined) problems.push(`${name}.${table}: the table is not in "tables"`);
+      if (!isObject(byHolder)) {
+        problems.push(`${name}.${table}: an object by ${what} id`);
         continue;
       }
-      for (const [table, byAction] of Object.entries(byTable)) {
-        const columns = tableColumns[table];
-        if (columns === undefined) problems.push(`${name}.${holder}.${table}: the table is not in "tables"`);
+      for (const [holder, byAction] of Object.entries(byHolder)) {
+        if (known !== undefined && !known.includes(holder)) problems.push(`${name}.${table}.${holder}: no such ${what} id`);
         if (!isObject(byAction)) {
-          problems.push(`${name}.${holder}.${table}: an object by action`);
+          problems.push(`${name}.${table}.${holder}: an object by action`);
           continue;
         }
         for (const [action, one] of Object.entries(byAction)) {
-          const where = `${name}.${holder}.${table}.${action}`;
+          const where = `${name}.${table}.${holder}.${action}`;
           const parsed = parseCode(one);
           if (parsed === null) {
             problems.push(`${where}: a scope is all, own, group, or group+1 to group+3 / group-1 to group-3`);
@@ -177,7 +178,7 @@ export function parseSettings(source: string): ScopeSettings {
 
 /** The rules of a role on a table, as the resolver reads them. */
 export function rulesOf(settings: ScopeSettings, who: Holder, table: string): Rule[] {
-  const byAction = (who.kind === "role" ? settings.rules : settings.profileRules)[who.id]?.[table] ?? {};
+  const byAction = (who.kind === "role" ? settings.rules : settings.profileRules)[table]?.[who.id] ?? {};
   return Object.entries(byAction).flatMap(([action, code]) => {
     const parsed = parseCode(code);
     return parsed === null ? [] : [{ action: action as Rule["action"], ...parsed }];

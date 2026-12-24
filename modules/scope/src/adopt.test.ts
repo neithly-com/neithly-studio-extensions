@@ -17,9 +17,10 @@ const files = {
 test("adding Scope to a project with rights writes `all` for each right, so no one loses a row", () => {
   const settings = settingsForExistingRights(files);
   assert.deepEqual(settings.rules, {
-    r_manager: { clients: { row: "all" }, orders: { row: "all" } },
+    clients: { r_manager: { row: "all" } },
+    orders: { r_manager: { row: "all" } },
   });
-  assert.deepEqual(settings.profileRules, { p_seller: { orders: { row: "all" } } });
+  assert.deepEqual(settings.profileRules, { orders: { p_seller: { row: "all" } } });
   assert.deepEqual(Object.keys(settings.tables).sort(), ["clients", "orders"]);
   assert.equal(settings.groups.source, "none");
   // The file it writes is sound, and leaves no right without a scope.
@@ -29,9 +30,9 @@ test("adding Scope to a project with rights writes `all` for each right, so no o
 
 test("a holder with no granted right gets no rule: it had no row before either", () => {
   const settings = settingsForExistingRights(files);
-  assert.equal(settings.rules["r_user"], undefined);
+  assert.equal(settings.rules["clients"]?.["r_user"], undefined);
   // A refusal is not a right: nothing is written for it.
-  assert.equal(settings.rules["r_ghost_denied"], undefined);
+  assert.equal(settings.rules["orders"]?.["r_ghost_denied"], undefined);
 });
 
 test("without Profiles the profile rules are empty", () => {
@@ -41,14 +42,14 @@ test("without Profiles the profile rules are empty", () => {
 
 test("a right with no scope, from a file edited by hand, is named", () => {
   const settings = settingsForExistingRights(files);
-  delete settings.rules["r_manager"]!["orders"];
-  settings.profileRules["p_seller"]!["orders"] = { create: "own" };
+  delete settings.rules["orders"]!["r_manager"];
+  settings.profileRules["orders"]!["p_seller"] = { create: "own" };
   assert.deepEqual(rightsWithoutScope(files, settings), [
     { holder: "role", id: "r_manager", table: "orders", action: "read" },
     { holder: "profile", id: "p_seller", table: "orders", action: "read" },
   ]);
   // A scope for the line covers every action; one for an action covers only it.
-  settings.profileRules["p_seller"]!["orders"] = { row: "own" };
+  settings.profileRules["orders"]!["p_seller"] = { row: "own" };
   assert.deepEqual(rightsWithoutScope(files, settings).filter((one) => one.holder === "profile"), []);
 });
 

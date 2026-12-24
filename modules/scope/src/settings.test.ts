@@ -37,7 +37,7 @@ const sound = () => ({
   version: 1,
   groups: { source: "table", peopleTable: null, peopleIdColumn: null, peopleGroupColumn: null, hierarchical: true },
   tables: { orders: { ownerColumn: "owner_id", groupColumn: "team_id" } },
-  rules: { r_seller: { orders: { row: "own", read: "group+2" } } },
+  rules: { orders: { r_seller: { row: "own", read: "group+2" } } },
 });
 
 test("a sound document has no problem, and its rules read back", () => {
@@ -56,18 +56,18 @@ test("each fault of a document is named with its path", () => {
   bad.groups.source = "everyone";
   bad.tables['orders"; drop'] = { ownerColumn: "o" };
   bad.tables.orders.ownerColumn = "owner id";
-  bad.rules.r_seller.invoices = { row: "all" };
-  bad.rules.r_seller.orders.read = "group+9";
-  bad.rules.r_ghost = { orders: { row: "all" } };
+  bad.rules.invoices = { r_seller: { row: "all" } };
+  bad.rules.orders.r_seller.read = "group+9";
+  bad.rules.orders.r_ghost = { row: "all" };
   const lines = settingsProblems(bad, ["r_seller"]);
   for (const part of [
     "version",
     "groups.source",
     "tables.orders\"; drop",
     "tables.orders.ownerColumn",
-    "rules.r_seller.invoices: the table is not in",
-    "rules.r_seller.orders.read: a scope is",
-    "rules.r_ghost: no such role id",
+    "rules.invoices: the table is not in",
+    "rules.orders.r_seller.read: a scope is",
+    "rules.orders.r_ghost: no such role id",
   ]) {
     assert.ok(lines.some((line) => line.includes(part)), `${part} in ${lines.join(" | ")}`);
   }
@@ -78,7 +78,7 @@ test("a column source needs its three names, and a group rule needs groups", () 
   doc.groups = { source: "column", peopleTable: "employees", peopleIdColumn: "id", peopleGroupColumn: null, hierarchical: false };
   assert.ok(settingsProblems(doc).some((line) => line.startsWith("groups.peopleGroupColumn")));
   doc.groups = { source: "none", peopleTable: null, peopleIdColumn: null, peopleGroupColumn: null, hierarchical: false };
-  assert.ok(settingsProblems(doc).some((line) => line.includes("orders.read: no-groups")));
+  assert.ok(settingsProblems(doc).some((line) => line.includes("orders.r_seller.read: no-groups")));
 });
 
 test("a file that is not valid refuses to be read: the application will not start on it", () => {
@@ -91,13 +91,13 @@ test("profile rules are checked like role rules, apart, and an older file withou
   const doc = sound() as Record<string, any>;
   assert.deepEqual(settingsProblems(doc), []);
   assert.deepEqual(parseSettings(JSON.stringify(doc)).profileRules, {});
-  doc.profileRules = { p_courier: { orders: { read: "group+9" }, ghosts: { row: "all" } } };
+  doc.profileRules = { orders: { p_courier: { read: "group+9" } }, ghosts: { p_courier: { row: "all" } } };
   const lines = settingsProblems(doc, undefined, ["p_seller"]);
-  assert.ok(lines.some((line) => line.includes("profileRules.p_courier.orders.read: a scope is")));
-  assert.ok(lines.some((line) => line.includes("profileRules.p_courier.ghosts: the table is not in")));
-  assert.ok(lines.some((line) => line.includes("profileRules.p_courier: no such profile id")));
+  assert.ok(lines.some((line) => line.includes("profileRules.orders.p_courier.read: a scope is")));
+  assert.ok(lines.some((line) => line.includes("profileRules.ghosts: the table is not in")));
+  assert.ok(lines.some((line) => line.includes("profileRules.orders.p_courier: no such profile id")));
   const good = sound() as Record<string, any>;
-  good.profileRules = { p_courier: { orders: { row: "own" } } };
+  good.profileRules = { orders: { p_courier: { row: "own" } } };
   assert.deepEqual(rulesOf(parseSettings(JSON.stringify(good)), { kind: "profile", id: "p_courier" }, "orders"), [
     { action: "row", scope: "own", levels: 0 },
   ]);

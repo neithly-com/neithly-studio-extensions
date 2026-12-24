@@ -30,5 +30,9 @@
     "groupMinus2": "Leur groupe et 2 niveaux au-dessus (n−2)",
     "groupMinus3": "Leur groupe et 3 niveaux au-dessus (n−3)",
     "own": "Leurs propres lignes"
+  },
+  "row": {
+    "title": "Portée de la ligne",
+    "label": "Lignes de toute la ligne"
   }
 }

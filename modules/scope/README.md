@@ -18,10 +18,12 @@ their tree and their members (`scope_groups`, `scope_group_paths`, `scope_user_g
   "version": 1,
   "groups": { "source": "table", "peopleTable": null, "peopleIdColumn": null, "peopleGroupColumn": null, "hierarchical": true },
   "tables": { "orders": { "ownerColumn": "owner_id", "groupColumn": "team_id" } },
-  "profileRules": { "p_courier": { "orders": { "row": "group" } } },
+  "profileRules": { "orders": { "p_courier": { "row": "group" } } },
   "rules": {
-    "r_manager": { "orders": { "row": "group+1", "read": "all" } },
-    "r_seller": { "orders": { "row": "own" } }
+    "orders": {
+      "r_manager": { "row": "group+1", "read": "all" },
+      "r_seller": { "row": "own" }
+    }
   }
 }
 ```
@@ -108,12 +110,14 @@ that a row out of scope is not read, not changed and not deleted.
 - `screens/scope.screen.json`: the page "Scope" (where the groups come from, the hierarchy).
 - `screens/scope-cell.screen.json`: at `permissions#matrix.cell@1`, a `choice-group` in the menu of each right of
   the grid of the core. It writes one value, the scope code, in `data/scope.json` at
-  `rules.{column}.{row}.{field}` (role or profile id, table, action) and its mark shows on the icon: `●` all,
+  `rules.{row}.{column}.{field}` (table, role or profile id, action: the order of the two files of the core and of Profiles) and its mark shows on the icon: `●` all,
   `▲` group (n, n±x), `■` their own. The scope comes from Scope, not from the core.
 
-Their texts are keys of `locales/en.json` and `locales/fr.json` (ADR 0090); both pass the check of the
-screens branch with no error and no warning. The line scope (the pastille of a row of the grid) is the field
-`row` of the same file; its place in the grid is the core's to open.
+- `screens/scope-row.screen.json`: at `permissions#matrix.row@1`, the same choice for the scope of the whole
+  line of a role and a table (the pastille), written at `rules.{row}.{column}.row`.
+
+Their texts are keys of `locales/en.json` and `locales/fr.json` (ADR 0090); all pass the check of the
+screens branch with no error and no warning.
 
 A scope is one value, a **code**: `all`, `own`, `group` (n), `group+1` to `group+3` (n+x), `group-1` to
 `group-3` (n−x).
