@@ -16,10 +16,7 @@ const held: Record<string, string[]> = {
 
 const store: ProfilesStore = {
   profileNamesOf: async (id) => held[id] ?? [],
-  peopleOf: async (name) =>
-    name === "Ghost"
-      ? null
-      : Object.keys(held).filter((id) => held[id]?.includes(name)),
+  peopleOf: async (name) => Object.keys(held).filter((id) => held[id]?.includes(name)),
 };
 
 test("a person can hold several profiles, listed by name", async () => {

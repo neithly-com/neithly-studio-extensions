@@ -1,33 +1,35 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { NodePgQueryResultHKT } from "drizzle-orm/node-postgres";
 import type { PgAsyncDatabase } from "drizzle-orm/pg-core";
 
+import type { ProfileHolders } from "./change-profile";
 import type { ProfilesStore } from "./profiles-of";
-import { profilesProfiles } from "./profiles.table";
 import { profilesUserProfiles } from "./user-profiles.table";
 
 type Db = PgAsyncDatabase<NodePgQueryResultHKT>;
 
-export const drizzleStore = (db: Db): ProfilesStore => ({
+/** Who has which profile. Which profiles exist is the file `data/profiles.json`, not the database. */
+export const drizzleStore = (db: Db): ProfilesStore & ProfileHolders => ({
   async profileNamesOf(userId) {
     const rows = await db
-      .select({ name: profilesProfiles.name })
+      .select({ name: profilesUserProfiles.profileName })
       .from(profilesUserProfiles)
-      .innerJoin(profilesProfiles, eq(profilesProfiles.id, profilesUserProfiles.profileId))
       .where(eq(profilesUserProfiles.userId, userId));
     return rows.map((row) => row.name);
   },
   async peopleOf(profileName) {
-    const [profile] = await db
-      .select({ id: profilesProfiles.id })
-      .from(profilesProfiles)
-      .where(eq(profilesProfiles.name, profileName))
-      .limit(1);
-    if (!profile) return null;
     const rows = await db
       .select({ userId: profilesUserProfiles.userId })
       .from(profilesUserProfiles)
-      .where(eq(profilesUserProfiles.profileId, profile.id));
+      .where(eq(profilesUserProfiles.profileName, profileName));
     return rows.map((row) => row.userId);
+  },
+  async add(userId, profile) {
+    await db.insert(profilesUserProfiles).values({ userId, profileName: profile }).onConflictDoNothing();
+  },
+  async remove(userId, profile) {
+    await db
+      .delete(profilesUserProfiles)
+      .where(and(eq(profilesUserProfiles.userId, userId), eq(profilesUserProfiles.profileName, profile)));
   },
 });

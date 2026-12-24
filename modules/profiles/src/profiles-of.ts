@@ -2,8 +2,8 @@
 export interface ProfilesStore {
   /** The names of the profiles a person holds. */
   profileNamesOf(userId: string): Promise<string[]>;
-  /** The ids of the people who hold a profile; null when the profile does not exist. */
-  peopleOf(profileName: string): Promise<string[] | null>;
+  /** The ids of the people who hold a profile. */
+  peopleOf(profileName: string): Promise<string[]>;
 }
 
 /** The profiles of a person, sorted by name; a person without any has none. */
@@ -20,9 +20,9 @@ export async function hasProfile(
   return (await store.profileNamesOf(userId)).includes(profile);
 }
 
-/** The people who hold a profile; a profile that does not exist has none. */
+/** The people who hold a profile; a profile no one holds has none. */
 export async function peopleOfProfile(store: ProfilesStore, profile: string): Promise<string[]> {
-  return (await store.peopleOf(profile)) ?? [];
+  return store.peopleOf(profile);
 }
 
 /**
