@@ -53,10 +53,10 @@ const settingsDoc = (): Record<string, any> => ({
   groups: { source: "table", peopleTable: null, peopleIdColumn: null, peopleGroupColumn: null, hierarchical: true },
   tables: { orders: { ownerColumn: "owner_id", groupColumn: "team_id" } },
   rules: {
-    r_seller: { orders: { row: { scope: "own" } } },
+    r_seller: { orders: { row: "own" } },
     // The Manager reads the whole table but changes only what is in the group, with a level below.
-    r_manager: { orders: { row: { scope: "group", levels: 1 }, read: { scope: "all" } } },
-    r_supervisor: { orders: { row: { scope: "group", levels: -1 } } },
+    r_manager: { orders: { row: "group+1", read: "all" } },
+    r_supervisor: { orders: { row: "group-1" } },
     r_nothing: {},
   },
 });
@@ -225,7 +225,7 @@ test("Admin passes over the rules with the option on; with it off it follows the
     // The Admin has no rule of its own in the file: with no bypass it reaches no row, never more.
     assert.deepEqual(await titlesOf(await scope.scoped(orders, { id: "root" }, "read")), []);
     const doc = settingsDoc();
-    doc.rules.r_admin = { orders: { row: { scope: "own" } } };
+    doc.rules.r_admin = { orders: { row: "own" } };
     use(doc);
     assert.equal(await scope.scopeOf(orders, { id: "root" }, "update"), "own");
   } finally {
@@ -237,7 +237,7 @@ test("Admin passes over the rules with the option on; with it off it follows the
 
 test("a document that cannot work is refused: nothing starts on it, nothing is opened by it", async () => {
   const doc = settingsDoc();
-  doc.rules.r_seller.orders.read = { scope: "group", levels: 4 };
+  doc.rules.r_seller.orders.read = "group+4";
   doc.tables['orders"; drop table orders; --'] = { ownerColumn: "owner_id" };
   assert.ok(settingsProblems(doc).length >= 2);
   assert.throws(() => parseSettings(JSON.stringify(doc)), /not valid/);
@@ -272,7 +272,7 @@ test("the tree refuses a cycle and a tree that is too tall, and keeps what it ha
   // A person at the root still sees n+3 and no more, however tall the tree below.
   await db.insert(scopeUserGroups).values({ userId: "hal", groupId: "dir" });
   const wide = settingsDoc();
-  wide.rules.r_seller.orders.read = { scope: "group", levels: 3 };
+  wide.rules.r_seller.orders.read = "group+3";
   use(wide);
   await db.insert(orders).values([
     { title: "d-sales", ownerId: "q", teamId: "sales" },
@@ -301,7 +301,7 @@ test("the groups can come from a column of the table of the people", async () =>
   await db.insert(people).values([{ id: "gil", teamId: "paris" }]);
   const doc = settingsDoc();
   doc.groups = { source: "column", peopleTable: "employees", peopleIdColumn: "id", peopleGroupColumn: "team_id", hierarchical: true };
-  doc.rules.r_nothing = { orders: { row: { scope: "group", levels: 0 } } };
+  doc.rules.r_nothing = { orders: { row: "group" } };
   use(doc);
   assert.deepEqual(await titlesOf(await scope.scoped(orders, { id: "gil" })), ["bob-paris"]);
   // A name that is not a plain identifier never reaches a query: the document is refused, and a
@@ -357,11 +357,11 @@ async function rowsOf(user: string, role: string, profileIds: string[], action: 
 }
 const withProfiles = () => {
   const doc = settingsDoc();
-  doc.rules.r_clerk = { orders: { row: { scope: "all" } } }; // would open everything if it leaked to profiles
-  doc.rules.r_sales = { orders: { row: { scope: "own" } } };
+  doc.rules.r_clerk = { orders: { row: "all" } }; // would open everything if it leaked to profiles
+  doc.rules.r_sales = { orders: { row: "own" } };
   doc.profileRules = {
-    p_seller: { orders: { row: { scope: "own" } } },
-    p_courier: { orders: { row: { scope: "group", levels: 0 } } },
+    p_seller: { orders: { row: "own" } },
+    p_courier: { orders: { row: "group" } },
     p_bare: {},
   };
   use(doc);

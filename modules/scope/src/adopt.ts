@@ -40,7 +40,7 @@ export function settingsForExistingRights(files: RightsFiles): ScopeSettings {
     const rules: Rules = {};
     for (const [table, id] of [...granted(source ?? {})].map(([t, i]) => [t, i] as const)) {
       tables[table] = { ownerColumn: null, groupColumn: null };
-      (rules[id] ??= {})[table] = { row: { scope: "all" } };
+      (rules[id] ??= {})[table] = { row: "all" };
     }
     return rules;
   };

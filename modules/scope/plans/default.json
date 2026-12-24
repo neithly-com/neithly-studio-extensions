@@ -8,6 +8,7 @@
         "data/scope.json",
         "locales/en.json",
         "locales/fr.json",
+        "screens/scope-cell.screen.json",
         "screens/scope.screen.json",
         "src/adopt.ts",
         "src/context.ts",

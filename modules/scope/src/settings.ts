@@ -25,10 +25,25 @@ export type ScopeSettings = {
   rules: Record<string, Record<string, Partial<Record<"row" | Action, { scope: RuleScope; levels?: number }>>>>;
 };
 
-type RulesByHolder = Record<
-  string,
-  Record<string, Partial<Record<"row" | Action, { scope: RuleScope; levels?: number }>>>
->;
+/**
+ * A scope as one value, since a cell of the grid writes one value: `all`, `own`, `group` (n), `group+2`
+ * (n+2, the sub-groups down to 2 levels), `group-1` (n-1, the group and the one above).
+ */
+export type ScopeCode = string;
+type RulesByHolder = Record<string, Record<string, Partial<Record<"row" | Action, ScopeCode>>>>;
+
+const CODE = /^(all|own|group([+-][1-3])?)$/;
+
+/** The scope and levels a code says, or null for a code that says none. */
+export function parseCode(code: unknown): { scope: RuleScope; levels: number } | null {
+  if (typeof code !== "string" || !CODE.test(code)) return null;
+  if (code === "all" || code === "own") return { scope: code, levels: 0 };
+  return { scope: "group", levels: code === "group" ? 0 : Number(code.slice(5)) };
+}
+
+/** The code of a scope and its levels. */
+export const codeOf = (scope: RuleScope, levels = 0): ScopeCode =>
+  scope === "group" && levels !== 0 ? `group${levels > 0 ? "+" : ""}${levels}` : scope;
 
 export const NO_GROUPS: GroupSettings = {
   source: "none",
@@ -127,12 +142,13 @@ export function settingsProblems(
         }
         for (const [action, one] of Object.entries(byAction)) {
           const where = `${name}.${holder}.${table}.${action}`;
-          if (!isObject(one)) {
-            problems.push(`${where}: an object with a scope`);
+          const parsed = parseCode(one);
+          if (parsed === null) {
+            problems.push(`${where}: a scope is all, own, group, or group+1 to group+3 / group-1 to group-3`);
             continue;
           }
           const refusal = checkRule(
-            { action: action as Rule["action"], scope: one["scope"] as RuleScope, levels: (one["levels"] ?? 0) as number },
+            { action: action as Rule["action"], ...parsed },
             { groupsOn, ownerColumn: columns?.ownerColumn ?? null, groupColumn: columns?.groupColumn ?? null },
           );
           if (refusal !== null) problems.push(`${where}: ${refusal}`);
@@ -162,9 +178,8 @@ export function parseSettings(source: string): ScopeSettings {
 /** The rules of a role on a table, as the resolver reads them. */
 export function rulesOf(settings: ScopeSettings, who: Holder, table: string): Rule[] {
   const byAction = (who.kind === "role" ? settings.rules : settings.profileRules)[who.id]?.[table] ?? {};
-  return Object.entries(byAction).map(([action, one]) => ({
-    action: action as Rule["action"],
-    scope: one.scope,
-    levels: one.levels ?? 0,
-  }));
+  return Object.entries(byAction).flatMap(([action, code]) => {
+    const parsed = parseCode(code);
+    return parsed === null ? [] : [{ action: action as Rule["action"], ...parsed }];
+  });
 }

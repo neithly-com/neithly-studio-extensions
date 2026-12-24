@@ -17,5 +17,18 @@
     "hierarchical": "Les groupes ont un parent (un groupe sans parent est une racine)",
     "levels": "n est le groupe lui-même, n+x ajoute les sous-groupes jusqu'à x niveaux en dessous, n−x ajoute les groupes jusqu'à x niveaux au-dessus (x jusqu'à 3).",
     "limits": "Un arbre a au plus 10 niveaux sous une racine. Un cycle est refusé."
+  },
+  "cell": {
+    "title": "Portée",
+    "label": "Lignes",
+    "all": "Toutes les lignes",
+    "group": "Leur groupe (n)",
+    "groupPlus1": "Leur groupe et 1 niveau en dessous (n+1)",
+    "groupPlus2": "Leur groupe et 2 niveaux en dessous (n+2)",
+    "groupPlus3": "Leur groupe et 3 niveaux en dessous (n+3)",
+    "groupMinus1": "Leur groupe et 1 niveau au-dessus (n−1)",
+    "groupMinus2": "Leur groupe et 2 niveaux au-dessus (n−2)",
+    "groupMinus3": "Leur groupe et 3 niveaux au-dessus (n−3)",
+    "own": "Leurs propres lignes"
   }
 }

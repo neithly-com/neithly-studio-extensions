@@ -17,5 +17,18 @@
     "hierarchical": "Groups have a parent (a group with no parent is a root)",
     "levels": "n is the group itself, n+x adds the sub-groups down to x levels below, n−x adds the groups up to x levels above (x up to 3).",
     "limits": "A tree has at most 10 levels below a root. A cycle is refused."
+  },
+  "cell": {
+    "title": "Scope",
+    "label": "Rows",
+    "all": "All rows",
+    "group": "Their group (n)",
+    "groupPlus1": "Their group and 1 level below (n+1)",
+    "groupPlus2": "Their group and 2 levels below (n+2)",
+    "groupPlus3": "Their group and 3 levels below (n+3)",
+    "groupMinus1": "Their group and 1 level above (n−1)",
+    "groupMinus2": "Their group and 2 levels above (n−2)",
+    "groupMinus3": "Their group and 3 levels above (n−3)",
+    "own": "Their own rows"
   }
 }
