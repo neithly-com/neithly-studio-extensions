@@ -1,6 +1,6 @@
 {
   "matrix": {
-    "title": "Droits",
+    "title": "Permissions",
     "intro": "Ce que chaque rôle peut faire sur chaque table. Un refus l'emporte sur les profils.",
     "table": "Table"
   },
