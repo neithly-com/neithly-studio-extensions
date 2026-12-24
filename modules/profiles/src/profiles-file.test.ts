@@ -6,6 +6,7 @@ import {
   activeProfiles,
   type Caller,
   changeProfile,
+  grant,
   isBelow,
   type ProfileHolders,
   profileGrants,
@@ -224,4 +225,15 @@ test("deleting a profile removes its rules and moves the profiles under it up", 
   // Deleting only closes: nothing is granted that was not before.
   for (const id of ["a", "c"]) assert.equal(profileGrants(after, [id], null, "orders", "read")[0], true);
   assert.deepEqual(profileGrants(after, ["b"], null, "orders", "read"), []);
+});
+
+test("grant gives the active profiles that grant, and none for an inactive or silent one", async () => {
+  const store = { profileIdsOf: async () => ["p_mgr", "p_seller", "p_cou"] };
+  const asked = { userId: "lea", roleId: "r_user", table: "orders", action: "create" as const };
+  assert.deepEqual(await grant(store, file, asked), { granted: true, profileIds: ["p_seller"] });
+  assert.deepEqual(await grant(store, file, { ...asked, action: "read" }), { granted: true, profileIds: ["p_mgr", "p_seller"] });
+  assert.deepEqual(await grant(store, file, { ...asked, action: "delete" }), { granted: false, profileIds: [] });
+  // Seller is not open to this role: inactive, so it grants nothing.
+  assert.deepEqual(await grant(store, file, { ...asked, roleId: "r_other", action: "create" }), { granted: false, profileIds: [] });
+  assert.deepEqual(await grant({ profileIdsOf: async () => [] }, file, asked), { granted: false, profileIds: [] });
 });

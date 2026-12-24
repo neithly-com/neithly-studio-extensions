@@ -16,6 +16,7 @@
         "src/people-of-profile.node.ts",
         "src/profiles-file.ts",
         "src/profiles-of.ts",
+        "src/profiles.service.ts",
         "src/user-profiles.table.ts"
       ]
     },
@@ -33,6 +34,12 @@
       "op": "node",
       "file": "src/people-of-profile.node.ts",
       "category": "auth"
+    },
+    {
+      "op": "provider",
+      "kind": "service",
+      "name": "profiles",
+      "file": "src/profiles.service.ts"
     }
   ]
 }

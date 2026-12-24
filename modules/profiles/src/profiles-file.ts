@@ -261,3 +261,26 @@ export async function changeProfile(
   else await holders.remove(change.userId, profile.id);
   return { done: true };
 }
+
+/** What the service needs of the database. */
+export interface HeldProfiles {
+  profileIdsOf(userId: string): Promise<string[]>;
+}
+
+/**
+ * What the profiles of a person grant for an action on a table, asked by the Permissions core when the
+ * role has no verdict. Only the active profiles count (open to the role of the person); `granted` is
+ * true when at least one grants, and `profileIds` are those that do, which the core hands to Scope. A
+ * profile never takes anything away.
+ */
+export async function grant(
+  store: HeldProfiles,
+  file: ProfilesFile,
+  asked: { userId: string; roleId: string | null; table: string; action: Action },
+): Promise<{ granted: boolean; profileIds: string[] }> {
+  const held = await store.profileIdsOf(asked.userId);
+  const profileIds = activeProfiles(file, held, asked.roleId)
+    .filter((profile) => file.rules[asked.table]?.[profile.id]?.[asked.action] === "granted")
+    .map((profile) => profile.id);
+  return { granted: profileIds.length > 0, profileIds };
+}
