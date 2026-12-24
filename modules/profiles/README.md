@@ -22,7 +22,7 @@ Business profiles (Seller, Courier, Accounting) on top of the roles of the Permi
 
 In a flowchart: "Check a profile", "People of a profile". In code: `hasProfile`, `profilesOf`.
 
-Screens: `screens/profile-columns.screen.json` adds the profile columns to the matrix of Permissions (`permissions#matrix.column@1`), texts in `locales/`.
+Screens: `screens/profiles.screen.json` (the tree of profiles, with the name and "can be given automatically"), `screens/profile-columns.screen.json` adds the profile columns to the matrix of Permissions (`permissions#matrix.column@1`), texts in `locales/`.
 
 Status: the file format and its check, the decision rule, the change rule and the two reading
 blocks. Still to come: the blocks "Give a profile" and "Take a profile away" (they need the caller

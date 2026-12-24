@@ -15,5 +15,16 @@
     "hint": {
       "granted": "Granted by the profile; a role that refuses still wins"
     }
+  },
+  "page": {
+    "title": "Profiles",
+    "heading": "Profiles",
+    "intro": "A person has one role and may have several profiles. A profile gives and takes away the profiles under it.",
+    "rule": "The role wins on a table and an action. When the role says nothing, the rights of the profiles add up."
+  },
+  "profile": {
+    "add": "Add a profile",
+    "name": "Name",
+    "autoGive": "Can be given automatically"
   }
 }

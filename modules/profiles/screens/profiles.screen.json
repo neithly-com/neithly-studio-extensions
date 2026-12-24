@@ -1,0 +1,77 @@
+{
+  "ui": 1,
+  "id": "profiles",
+  "title": {
+    "key": "page.title"
+  },
+  "at": "ui.project-page@1",
+  "rank": 60,
+  "body": [
+    {
+      "type": "heading",
+      "text": {
+        "key": "page.heading"
+      },
+      "level": 1
+    },
+    {
+      "type": "text",
+      "text": {
+        "key": "page.intro"
+      }
+    },
+    {
+      "type": "callout",
+      "tone": "info",
+      "text": {
+        "key": "page.rule"
+      }
+    },
+    {
+      "type": "tree",
+      "document": "profiles.json",
+      "path": "profiles",
+      "id": "id",
+      "parent": "parent",
+      "card": {
+        "title": "name"
+      },
+      "actions": [
+        "rename",
+        "add",
+        "remove"
+      ],
+      "add": {
+        "label": {
+          "key": "profile.add"
+        },
+        "default": {
+          "name": "New profile",
+          "autoGive": false,
+          "givenByRoles": []
+        }
+      },
+      "movable": true,
+      "detail": [
+        {
+          "type": "field",
+          "document": "profiles.json",
+          "path": "{node}.name",
+          "label": {
+            "key": "profile.name"
+          },
+          "control": "text"
+        },
+        {
+          "type": "field",
+          "document": "profiles.json",
+          "path": "{node}.autoGive",
+          "label": {
+            "key": "profile.autoGive"
+          },
+          "control": "toggle"
+        }
+      ]
+    }
+  ]
+}

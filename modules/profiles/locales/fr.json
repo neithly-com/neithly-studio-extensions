@@ -15,5 +15,16 @@
     "hint": {
       "granted": "Accordé par le profil ; un rôle qui refuse l'emporte"
     }
+  },
+  "page": {
+    "title": "Profils",
+    "heading": "Profils",
+    "intro": "Une personne a un seul rôle et peut avoir plusieurs profils. Un profil donne et retire les profils qui sont sous lui.",
+    "rule": "Le rôle l'emporte sur une table et une action. Quand le rôle ne dit rien, les droits des profils s'additionnent."
+  },
+  "profile": {
+    "add": "Ajouter un profil",
+    "name": "Nom",
+    "autoGive": "Peut être donné automatiquement"
   }
 }
