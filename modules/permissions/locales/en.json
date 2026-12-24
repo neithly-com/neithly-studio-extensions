@@ -1,0 +1,13 @@
+{
+  "matrix": {
+    "title": "Rights",
+    "intro": "What each role may do on each table. A refusal wins over the profiles.",
+    "table": "Table"
+  },
+  "action": { "read": "Read", "create": "Create", "update": "Modify", "delete": "Delete" },
+  "verdict": { "none": "No rule", "denied": "Refused", "granted": "Allowed" },
+  "legend": {
+    "none": "Dotted: no rule, the profiles decide.",
+    "denied": "Struck: refused by the role, whatever the profiles say."
+  }
+}

@@ -180,3 +180,48 @@ test("the role by id says whether it passes every rule: the Admin only, and only
   assert.ok("permissions" in off);
   assert.deepEqual(await roleRefOf(off.permissions, store, "ada"), { id: "r_admin", bypass: false });
 });
+
+const { withoutRole } = await import("./permissions-file.ts");
+
+test("the rights are rules by table, role id and action, and a wrong one refuses the file", () => {
+  const base = JSON.parse(FILE);
+  const read = (rules: unknown) => readPermissions(JSON.stringify({ ...base, rules }));
+  const ok = read({ clients: { r_mgr: { read: "granted", delete: "denied" } } });
+  assert.ok("permissions" in ok);
+  assert.deepEqual(ok.permissions.rules, { clients: { r_mgr: { read: "granted", delete: "denied" } } });
+  // "none" is what a cell writes to clear a verdict: no entry.
+  const cleared = read({ clients: { r_mgr: { read: "none", create: "granted" } } });
+  assert.ok("permissions" in cleared);
+  assert.deepEqual(cleared.permissions.rules, { clients: { r_mgr: { create: "granted" } } });
+  for (const bad of [
+    { clients: { r_mgr: { read: "yes" } } },
+    { clients: { r_mgr: { fly: "granted" } } },
+    { orders: { r_mgr: { read: "granted" } } },
+    [],
+  ]) {
+    assert.ok("problems" in read(bad), JSON.stringify(bad));
+  }
+});
+
+test("removing a role moves its children up, and takes its rules with it", () => {
+  const base = JSON.parse(FILE);
+  const withRules = readPermissions(
+    JSON.stringify({
+      ...base,
+      rules: { clients: { r_mgr: { read: "granted" }, r_sup: { read: "granted" } } },
+    }),
+  );
+  assert.ok("permissions" in withRules);
+  const after = withoutRole(withRules.permissions, "r_mgr");
+  assert.equal(after.roles.find((role) => role.id === "r_sup")?.parent, "r_admin");
+  assert.deepEqual(after.rules, { clients: { r_sup: { read: "granted" } } });
+  // Neither Admin nor the default role goes this way.
+  assert.equal(withoutRole(withRules.permissions, "r_admin"), withRules.permissions);
+  assert.equal(withoutRole(withRules.permissions, "r_user"), withRules.permissions);
+});
+
+test("the rows of a raw query are read from the array of the driver of Drizzle 1.0 or from { rows }", async () => {
+  const { rowsOf } = await import("./drizzle-store.ts");
+  assert.deepEqual(rowsOf([{ n: 2 }]), [{ n: 2 }]);
+  assert.deepEqual(rowsOf({ rows: [{ n: 3 }] }), [{ n: 3 }]);
+});
