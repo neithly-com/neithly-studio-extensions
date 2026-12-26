@@ -30,7 +30,8 @@
     "apart": "Rôle par défaut",
     "add": "Ajouter un rôle",
     "new": "Nouveau rôle",
-    "intro": "Un rôle ne donne et ne retire que les rôles placés sous lui. Le rôle par défaut est à part : qui peut donner un rôle peut y déplacer une personne, ou l’en sortir."
+    "intro": "Un rôle ne donne et ne retire que les rôles placés sous lui. Le rôle par défaut est à part : qui peut donner un rôle peut y déplacer une personne, ou l’en sortir.",
+    "bypasses": "Passe outre toutes les règles"
   },
   "preview": {
     "intro": "Le droit le plus fort de chaque rôle sur chaque table, de rien jusqu'à supprimer. Pour changer un droit, passez par l'onglet Droits.",

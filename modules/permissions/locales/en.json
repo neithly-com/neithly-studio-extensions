@@ -30,7 +30,8 @@
     "apart": "Default role",
     "add": "Add a role",
     "new": "New role",
-    "intro": "A role gives or takes back only the roles under it. The default role stands apart: whoever can give a role can move a person to and from it."
+    "intro": "A role gives or takes back only the roles under it. The default role stands apart: whoever can give a role can move a person to and from it.",
+    "bypasses": "Passes every rule"
   },
   "preview": {
     "intro": "The strongest right each role has on each table: from nothing to delete. Change a right in the Rights tab.",

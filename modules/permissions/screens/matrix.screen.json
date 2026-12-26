@@ -48,7 +48,13 @@
                           "key": "roles.system"
                         }
                       }
-                    ]
+                    ],
+                    "bypass": {
+                      "when": "system",
+                      "text": {
+                        "key": "roles.bypasses"
+                      }
+                    }
                   },
                   "extend": {
                     "at": "permissions#matrix.row@1"
@@ -371,7 +377,13 @@
                           "key": "roles.system"
                         }
                       }
-                    ]
+                    ],
+                    "bypass": {
+                      "when": "system",
+                      "text": {
+                        "key": "roles.bypasses"
+                      }
+                    }
                   },
                   "cells": [
                     {
