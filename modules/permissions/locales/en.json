@@ -33,7 +33,10 @@
     "intro": "A role gives or takes back only the roles under it. The default role stands apart: whoever can give a role can move a person to and from it."
   },
   "preview": {
-    "intro": "The strongest right each role has on each table: from nothing to delete. Change a right in the Rights tab."
+    "intro": "The strongest right each role has on each table: from nothing to delete. Change a right in the Rights tab.",
+    "person": "A person",
+    "personPlaceholder": "Search for a person",
+    "simulation": "What this person can do"
   },
   "heat": {
     "none": "No right",

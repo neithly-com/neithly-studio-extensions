@@ -33,7 +33,10 @@
     "intro": "Un rôle ne donne et ne retire que les rôles placés sous lui. Le rôle par défaut est à part : qui peut donner un rôle peut y déplacer une personne, ou l’en sortir."
   },
   "preview": {
-    "intro": "Le droit le plus fort de chaque rôle sur chaque table, de rien jusqu'à supprimer. Pour changer un droit, passez par l'onglet Droits."
+    "intro": "Le droit le plus fort de chaque rôle sur chaque table, de rien jusqu'à supprimer. Pour changer un droit, passez par l'onglet Droits.",
+    "person": "Une personne",
+    "personPlaceholder": "Chercher une personne",
+    "simulation": "Ce que cette personne peut faire"
   },
   "heat": {
     "none": "Aucun droit",
