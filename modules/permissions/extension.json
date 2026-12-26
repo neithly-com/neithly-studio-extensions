@@ -30,7 +30,8 @@
       "ui.project-page@1"
     ],
     "hooks": [
-      "api.person-created@1"
+      "api.person-created@1",
+      "api.simulation@1"
     ]
   },
   "docs": {
