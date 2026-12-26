@@ -26,6 +26,7 @@
         "src/role-of.node.ts",
         "src/role-of.ts",
         "src/roles.provider.ts",
+        "src/row-counter.ts",
         "src/simulate.ts",
         "src/simulation.hook.ts",
         "src/user-roles.table.ts"

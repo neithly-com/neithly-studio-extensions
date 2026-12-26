@@ -70,3 +70,56 @@ test("rules narrowed by Scope: with no person the rows reached depend on who it 
 test("a role that the rules do not have is an error, never an empty answer", async () => {
   await assert.rejects(simulatePermissions(parse(base), {}, { role: "r_ghost", profiles: [] }), /not in the rules/);
 });
+
+const counterOf = (visible: (table: string, scope: unknown) => number | null = () => 3) => ({
+  total: async (table: string) => (table === "orders" ? 340 : 20),
+  visible: async (table: string, scope: unknown) => visible(table, scope),
+});
+
+test("counting: a role that reads all sees every row, a role that cannot read sees none", async () => {
+  const { rows } = await simulatePermissions(parse(base), {}, { role: "r_mgr", profiles: [] }, counterOf());
+  const orders = rows.find((r) => r.table === "orders");
+  const clients = rows.find((r) => r.table === "clients");
+  assert.deepEqual([orders?.count, orders?.visible, orders?.total], ["exact", 340, 340]);
+  assert.deepEqual([clients?.count, clients?.visible, clients?.total], ["exact", 0, 20]);
+});
+
+test("counting: Admin with the bypass sees every row", async () => {
+  const { rows } = await simulatePermissions(parse(base), {}, { role: "r_admin", profiles: [] }, counterOf());
+  assert.deepEqual([rows[0]?.visible, rows[0]?.total], [340, 340]);
+});
+
+test("counting: with Scope and no person the total is known and the rows reached depend", async () => {
+  const { rows } = await simulatePermissions(parse({ ...base, scoped: true }), {}, { role: "r_mgr", profiles: [] }, counterOf());
+  assert.deepEqual([rows[0]?.count, rows[0]?.visible, rows[0]?.total], ["depends", null, 340]);
+});
+
+test("counting: profiles that could grant the read leave the rows reached open", async () => {
+  const { rows } = await simulatePermissions(parse(base), {}, { role: "r_user", profiles: ["p_seller"] }, counterOf());
+  assert.deepEqual([rows[0]?.count, rows[0]?.visible, rows[0]?.total], ["depends", null, 340]);
+});
+
+test("counting: for a person, the rows of their own scope are counted by the column Scope gives", async () => {
+  const asked: unknown[] = [];
+  const services = { scope: { scopeOf: async () => ({ kind: "own" as const, column: "owner_id", userId: "ada" }) } };
+  const { rows } = await simulatePermissions(
+    parse({ ...base, scoped: true }),
+    services,
+    { role: "r_mgr", profiles: [], person: "ada" },
+    counterOf((table, scope) => {
+      asked.push([table, scope]);
+      return 12;
+    }),
+  );
+  assert.deepEqual([rows[0]?.count, rows[0]?.visible, rows[0]?.total], ["exact", 12, 340]);
+  assert.deepEqual(asked[0], ["orders", { kind: "own", column: "owner_id", userId: "ada" }]);
+});
+
+test("counting: a count that was stopped says too-long, and no number", async () => {
+  const services = { scope: { scopeOf: async () => ({ kind: "own" as const, column: "owner_id", userId: "ada" }) } };
+  const stopped = { total: async () => 340, visible: async () => null };
+  const { rows } = await simulatePermissions(parse({ ...base, scoped: true }), services, { role: "r_mgr", profiles: [], person: "ada" }, stopped);
+  assert.deepEqual([rows[0]?.count, rows[0]?.visible, rows[0]?.total], ["too-long", null, 340]);
+  const none = await simulatePermissions(parse(base), {}, { role: "r_mgr", profiles: [] }, { total: async () => null, visible: async () => null });
+  assert.deepEqual([none.rows[0]?.count, none.rows[0]?.visible, none.rows[0]?.total], ["too-long", null, null]);
+});

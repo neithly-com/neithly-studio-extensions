@@ -23,7 +23,8 @@
     "label": "Sections",
     "rights": "Droits",
     "roles": "Rôles",
-    "preview": "Aperçu"
+    "preview": "Aperçu",
+    "simulation": "Simulation"
   },
   "roles": {
     "system": "Système",
@@ -45,5 +46,9 @@
     "create": "Créer",
     "update": "Modifier",
     "delete": "Supprimer"
+  },
+  "simulation": {
+    "intro": "Choisissez un rôle et des profils : les lignes que chacun verrait, comptées sur Dev, sans rien modifier.",
+    "title": "Ce que ce rôle et ces profils peuvent faire"
   }
 }

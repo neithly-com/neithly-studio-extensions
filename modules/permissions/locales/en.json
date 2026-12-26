@@ -23,7 +23,8 @@
     "label": "Sections",
     "rights": "Rights",
     "roles": "Roles",
-    "preview": "Overview"
+    "preview": "Overview",
+    "simulation": "Simulation"
   },
   "roles": {
     "system": "System",
@@ -45,5 +46,9 @@
     "create": "Create",
     "update": "Modify",
     "delete": "Delete"
+  },
+  "simulation": {
+    "intro": "Choose a role and some profiles: the rows each one would see, counted on Dev, nothing is changed.",
+    "title": "What this role and these profiles can do"
   }
 }

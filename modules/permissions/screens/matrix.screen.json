@@ -574,6 +574,39 @@
               }
             }
           ]
+        },
+        {
+          "id": "simulation",
+          "label": {
+            "key": "tabs.simulation"
+          },
+          "body": [
+            {
+              "type": "text",
+              "text": {
+                "key": "simulation.intro"
+              }
+            },
+            {
+              "type": "simulate",
+              "title": {
+                "key": "simulation.title"
+              },
+              "roles": {
+                "document": "permissions.json",
+                "path": "roles",
+                "key": "id",
+                "title": "name"
+              },
+              "profiles": {
+                "extension": "neithly-com--profiles",
+                "document": "profiles.json",
+                "path": "profiles",
+                "key": "id",
+                "title": "name"
+              }
+            }
+          ]
         }
       ],
       "extend": {
