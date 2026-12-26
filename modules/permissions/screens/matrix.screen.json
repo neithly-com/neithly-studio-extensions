@@ -53,7 +53,8 @@
                       "when": "system",
                       "text": {
                         "key": "roles.bypasses"
-                      }
+                      },
+                      "with": "adminBypass"
                     }
                   },
                   "extend": {
@@ -382,7 +383,8 @@
                       "when": "system",
                       "text": {
                         "key": "roles.bypasses"
-                      }
+                      },
+                      "with": "adminBypass"
                     }
                   },
                   "cells": [
