@@ -92,9 +92,10 @@ async function groupsOf(db: Db, userId: string): Promise<string[]> {
       where ${table.columns.person}::text = ${userId} and ${stillThere(table.columns.group)}`);
     return rowsOf<{ id: string }>(result).map((row) => row.id);
   }
+  const column = people.columns.group;
+  if (column === undefined) return [];
   const result = await db.execute(sql`
-    select ${people.columns.group}::text as id from ${people.table}
-    where ${people.columns.id}::text = ${userId} and ${people.columns.group} is not null
-      and ${stillThere(people.columns.group)}`);
+    select ${column}::text as id from ${people.table}
+    where ${people.columns.id}::text = ${userId} and ${column} is not null and ${stillThere(column)}`);
   return rowsOf<{ id: string }>(result).map((row) => row.id);
 }
