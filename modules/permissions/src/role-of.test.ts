@@ -375,17 +375,37 @@ test("a chain of three thousand roles is read at once, not in minutes", () => {
   assert.ok("problems" in cyclic);
 });
 
-test("a person made again has the role kept under their id cleared, only while they have no row", async () => {
-  const { default: hook } = await import("./person-created.hook.ts");
-  assert.equal(hook.at, "api.person-created@1");
-  const statements: string[] = [];
-  const db = {
-    execute: async (query: { text: string }) => {
-      statements.push(query.text);
+test("a role is never given to a person with no row: create the row first", async () => {
+  const file = readPermissions(
+    JSON.stringify({
+      version: 1,
+      adminBypass: true,
+      defaultRole: "r_user",
+      tables: [],
+      roles: [
+        { id: "r_admin", name: "Admin", system: true },
+        { id: "r_user", name: "User" },
+        { id: "r_seller", name: "Seller", parent: "r_admin" },
+      ],
+    }),
+  );
+  assert.ok("permissions" in file);
+  const written: string[] = [];
+  const store: RolesStore = {
+    copyOldRolesOnce: async () => {},
+    roleIdOf: async () => null,
+    countWithRole: async () => 5,
+    personExists: async (id) => id === "known",
+    writeRoleId: async (id) => {
+      written.push(id);
     },
   };
-  await hook.run({ id: "ada", provider: "basic", name: null }, { services: { db } } as never);
-  assert.equal(statements.length, 1);
-  // One statement, guarded by the absence of the row: no read-then-delete window for a race.
-  assert.match(statements[0] ?? "", /delete from permissions_user_roles[\s\S]*not exists \(select 1 from auth_users/);
+  await assert.rejects(giveRole(file.permissions, store, "ghost", "Seller"), /create the row first/);
+  await assert.rejects(
+    giveRoleAs(file.permissions, store, { id: "known" }, "ghost", "Seller"),
+    /create the row first/,
+  );
+  assert.deepEqual(written, []);
+  await giveRole(file.permissions, store, "known", "Seller");
+  assert.deepEqual(written, ["known"]);
 });
