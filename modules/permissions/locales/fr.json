@@ -17,29 +17,39 @@
   },
   "legend": {
     "none": "Pointillé : aucune règle, les profils décident.",
-    "denied": "Barré : refusé par le rôle, quoi que disent les profils."
+    "denied": "Rouge : refusé par le rôle, quoi que disent les profils."
   },
   "tabs": {
     "label": "Sections",
     "rights": "Droits",
     "roles": "Rôles",
-    "preview": "Aperçu"
+    "preview": "Aperçu",
+    "simulation": "Simulation"
   },
   "roles": {
     "system": "Système",
     "apart": "Rôle par défaut",
     "add": "Ajouter un rôle",
     "new": "Nouveau rôle",
-    "intro": "Un rôle ne donne et ne retire que les rôles placés sous lui. Le rôle par défaut est à part : qui peut donner un rôle peut y déplacer une personne, ou l’en sortir."
+    "intro": "Un rôle ne donne et ne retire que les rôles placés sous lui. Le rôle par défaut est à part : qui peut donner un rôle peut y déplacer une personne, ou l’en sortir.",
+    "bypasses": "Passe outre toutes les règles",
+    "default": "Par défaut"
   },
   "preview": {
-    "intro": "Le droit le plus fort de chaque rôle sur chaque table, de rien jusqu'à supprimer. Pour changer un droit, passez par l'onglet Droits."
+    "intro": "Le droit le plus fort de chaque rôle et profil sur chaque table, de rien jusqu'à tout. Pour changer un droit, passez par l'onglet Droits."
   },
   "heat": {
     "none": "Aucun droit",
     "read": "Lire",
     "create": "Créer",
     "update": "Modifier",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "all": "Tout"
+  },
+  "simulation": {
+    "intro": "Choisissez une personne ou un groupe : les lignes que chacun verrait, comptées sur Dev, sans rien modifier.",
+    "title": "Ce que ce rôle et ces profils peuvent faire",
+    "person": "Utilisateur",
+    "group": "Groupe"
   }
 }

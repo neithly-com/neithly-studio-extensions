@@ -13,7 +13,7 @@ const STUBS: Record<string, string> = {
   "drizzle-orm": `
     export const eq = (column, value) => ({ column, value });
     export const inArray = (column, values) => ({ column, values });
-    export const sql = (parts, column) => ({ column, increment: parts[1] });`,
+    export const sql = (parts, column) => ({ column, increment: parts[1], text: parts.join("?") });`,
   // A column is known by the name the table gives it, whatever its type and its options.
   "drizzle-orm/pg-core": `
     const column = () => new Proxy({}, { get: (_, key, self) => (key === "then" ? undefined : () => self) });

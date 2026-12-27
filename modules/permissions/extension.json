@@ -30,7 +30,8 @@
       "ui.project-page@1"
     ],
     "hooks": [
-      "api.person-created@1"
+      "api.person-created@1",
+      "api.simulation@1"
     ]
   },
   "docs": {
@@ -40,5 +41,13 @@
     "plan": "1",
     "ui": "1",
     "neithly-studio": ">=2026.12.25"
-  }
+  },
+  "integrates": [
+    {
+      "extension": "neithly-com/profiles"
+    },
+    {
+      "extension": "neithly-com/scope"
+    }
+  ]
 }

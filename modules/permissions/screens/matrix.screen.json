@@ -47,8 +47,21 @@
                         "text": {
                           "key": "roles.system"
                         }
+                      },
+                      {
+                        "keyAt": "defaultRole",
+                        "text": {
+                          "key": "roles.default"
+                        }
                       }
-                    ]
+                    ],
+                    "bypass": {
+                      "when": "system",
+                      "text": {
+                        "key": "roles.bypasses"
+                      },
+                      "with": "adminBypass"
+                    }
                   },
                   "extend": {
                     "at": "permissions#matrix.row@1"
@@ -323,14 +336,14 @@
                   },
                   {
                     "max": 25,
-                    "tone": "info",
+                    "tone": "success",
                     "label": {
                       "key": "heat.read"
                     }
                   },
                   {
                     "max": 50,
-                    "tone": "success",
+                    "tone": "info",
                     "label": {
                       "key": "heat.create"
                     }
@@ -346,7 +359,7 @@
                     "max": 100,
                     "tone": "danger",
                     "label": {
-                      "key": "heat.delete"
+                      "key": "heat.all"
                     }
                   }
                 ]
@@ -366,7 +379,14 @@
                           "key": "roles.system"
                         }
                       }
-                    ]
+                    ],
+                    "bypass": {
+                      "when": "system",
+                      "text": {
+                        "key": "roles.bypasses"
+                      },
+                      "with": "adminBypass"
+                    }
                   },
                   "cells": [
                     {
@@ -518,8 +538,84 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "type": "slot",
+                  "at": "permissions#preview.column@1"
                 }
               ]
+            }
+          ]
+        },
+        {
+          "id": "simulation",
+          "label": {
+            "key": "tabs.simulation"
+          },
+          "body": [
+            {
+              "type": "text",
+              "text": {
+                "key": "simulation.intro"
+              }
+            },
+            {
+              "type": "simulate",
+              "title": {
+                "key": "simulation.title"
+              },
+              "roles": {
+                "document": "permissions.json",
+                "path": "roles",
+                "key": "id",
+                "title": "name"
+              },
+              "profiles": {
+                "extension": "neithly-com--profiles",
+                "document": "profiles.json",
+                "path": "profiles",
+                "key": "id",
+                "title": "name"
+              },
+              "scenarios": {
+                "document": "scenarios.json",
+                "path": "scenarios"
+              },
+              "choose": {
+                "person": {
+                  "label": {
+                    "key": "simulation.person"
+                  },
+                  "rows": {
+                    "table": "auth_users",
+                    "label": "name",
+                    "value": "id"
+                  }
+                },
+                "group": {
+                  "when": {
+                    "extension": "neithly-com--scope"
+                  },
+                  "label": {
+                    "key": "simulation.group"
+                  },
+                  "rows": {
+                    "table": "scope_groups",
+                    "label": "name",
+                    "value": "id"
+                  }
+                }
+              },
+              "roleFrom": {
+                "table": "permissions_user_roles",
+                "user": "user_id",
+                "value": "role_id"
+              },
+              "profilesFrom": {
+                "table": "profiles_user_profiles",
+                "user": "user_id",
+                "value": "profile_id"
+              }
             }
           ]
         }
