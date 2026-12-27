@@ -5,7 +5,7 @@ import { registerHooks } from "node:module";
 
 const STUBS: Record<string, string> = {
   "@repo/extension-sdk":
-    "export const [defineProvider, defineRoute, defineTable, privateColumn, defineHook] = Array(5).fill((it) => it);",
+    "export const [defineProvider, defineRoute, defineTable, privateColumn, defineNode, defineHook, defineCheck] = Array(7).fill((it) => it);",
   // Only built, never run: a route's schemas are read by the tool, not by the tests.
   // The table of people of a project: only what the module reads of it, at the first use.
   "@neithly-com/sdk/table": `
@@ -17,7 +17,10 @@ const STUBS: Record<string, string> = {
   "drizzle-orm": `
     export const eq = (column, value) => ({ column, value });
     export const inArray = (column, values) => ({ column, values });
-    export const sql = (parts, column) => ({ column, increment: parts[1], text: parts.join("?") });`,
+    export const sql = Object.assign((parts, column) => ({ column, increment: parts[1], text: parts.join("?") }), {
+      identifier: (name) => name,
+      join: (items) => items,
+    });`,
   // A column is known by the name the table gives it, whatever its type and its options.
   "drizzle-orm/pg-core": `
     const column = () => new Proxy({}, { get: (_, key, self) => (key === "then" ? undefined : () => self) });
