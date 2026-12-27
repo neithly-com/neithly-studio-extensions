@@ -598,9 +598,8 @@
                     "key": "simulation.group"
                   },
                   "rows": {
-                    "table": "scope_groups",
-                    "label": "name",
-                    "value": "id"
+                    "tool": "type",
+                    "type": "groups"
                   }
                 }
               },

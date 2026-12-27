@@ -24,6 +24,17 @@
           }
         },
         {
+          "type": "typed-table",
+          "tableType": "groups",
+          "label": {
+            "key": "groups.table"
+          },
+          "needs": [
+            "name",
+            "parent"
+          ]
+        },
+        {
           "type": "text",
           "text": {
             "key": "groups.where"
