@@ -65,6 +65,11 @@
   "license": "0BSD",
   "icon": "assets/icon.png",
   "repository": "https://github.com/neithly-com/neithly-studio-extensions",
-  "docs": { "readme": "README.md" },
+  "docs": {
+    "readme": "README.md",
+    "locales": {
+      "fr": "README.fr.md"
+    }
+  },
   "engines": { "plan": "1" }
 }

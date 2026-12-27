@@ -9,10 +9,5 @@
   "roles": {
     "r_manager": { "np_cancel_order": "group", "np_cancel_delivery": "all", "np_export_invoices": "all", "np_refund": "all" },
     "r_support": { "np_cancel_order": "denied", "np_refund": "all" }
-  },
-  "profiles": {
-    "p_seller": { "np_cancel_order": "own" },
-    "p_courier": { "np_cancel_delivery": "own" },
-    "p_accounting": { "np_export_invoices": "group", "np_cancel_order": "all" }
   }
 }
