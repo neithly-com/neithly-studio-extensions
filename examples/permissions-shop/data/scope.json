@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "groups": { "source": "table", "peopleTable": null, "peopleIdColumn": null, "peopleGroupColumn": null, "hierarchical": true },
   "tables": {
     "clients": { "ownerColumn": "owner_id", "groupColumn": "team_id" },
     "orders": { "ownerColumn": "owner_id", "groupColumn": "team_id" },

@@ -26,13 +26,30 @@ export const clients = snakeCase.table("clients", {
   firstName: text(),
 });
 TS
+# Scope also asks for a table of type Groups (ADR 0100): a table of the project, whose id is a number here.
+extra_import=""; extra_type=""
+if [ "$key" = neithly-com--scope ]; then
+  cat > "$witness/packages/db/src/tables/crews.table.ts" <<'TS'
+import { serial, snakeCase, text } from "drizzle-orm/pg-core";
+
+export const crews = snakeCase.table("crews", {
+  id: serial().primaryKey(),
+  title: text(),
+  parentId: text(),
+});
+TS
+  grep -q crews.table "$witness/packages/db/src/schema.ts" || echo 'export * from "./tables/crews.table";' >> "$witness/packages/db/src/schema.ts"
+  extra_import='import { crews } from "./tables/crews.table";'
+  extra_type=', "neithly-com--scope:groups": [linked(crews, { id: "id", columns: { "neithly-com--scope": { name: "title", parent: "parentId" } } })]'
+fi
 cat > "$witness/packages/db/src/table-types.ts" <<TS
 import { linked, tableTypes } from "@repo/extension-sdk/table-types";
 
 import { clients } from "./tables/clients.table";
+$extra_import
 
 export const types = tableTypes({
-  users: linked(clients, { id: "id", name: ["firstName"], columns: { "$key": {} } }),
+  users: linked(clients, { id: "id", name: ["firstName"], columns: { "$key": {} } })$extra_type,
 });
 TS
 grep -q clients.table "$witness/packages/db/src/schema.ts" || echo 'export * from "./tables/clients.table";' >> "$witness/packages/db/src/schema.ts"
@@ -44,13 +61,15 @@ url=$(node -e 'const u=new URL(process.argv[1]); u.pathname="/"+process.argv[2];
 # What the module keeps for each person: its table, the columns, and a row for person 1 and one for person 2.
 case "$key" in
   neithly-com--scope)
-    kept=scope_user_groups; columns="user_id, group_id"; rows="(1, 'g1'), (2, 'g1')"; extra="(99, 'g1')" ;;
+    kept=scope_user_groups; columns="user_id, group_id"; rows="(1, 1), (2, 1)"; extra="(99, 1)" ;;
   *)
     kept=permissions_user_roles; columns="user_id, role_id"; rows="(1, 'r_admin'), (2, 'r_seller')"; extra="(99, 'r_seller')" ;;
 esac
+groups_sql=""
+[ "$key" = neithly-com--scope ] && groups_sql="insert into crews (title) values ('G1');"
 psql "$url" -v ON_ERROR_STOP=1 -q <<SQL
 insert into clients (first_name) values ('Ada'), ('Bob');
-insert into $kept ($columns) values $rows;
+$groups_sqlinsert into $kept ($columns) values $rows;
 delete from clients where id = 1;
 do \$\$ begin
   if (select count(*) from $kept) <> 1 then raise exception 'what a deleted person had stayed'; end if;

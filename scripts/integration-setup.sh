@@ -15,11 +15,30 @@ mkdir -p "$people"
 echo '{"name":"@neithly-com/sdk","version":"0.0.0","type":"module","exports":{"./table":"./table.js"}}' > "$people/package.json"
 cat > "$people/table.js" <<'JS'
 import { snakeCase, text } from "drizzle-orm/pg-core";
-const table = snakeCase.table("auth_users", { id: text().primaryKey() });
-const rows = {
-  table,
-  columns: { id: table.id },
-  link: () => text().notNull().references(() => table.id, { onDelete: "cascade" }),
+// What a project links (ADR 0100), as a test chooses it: `globalThis.linking` = { group, groups }.
+// `group` is the column of the people that answers "Group" (or none); `groups` is whether a table has the type.
+const linking = () => globalThis.linking ?? { group: false, groups: true };
+const table = snakeCase.table("auth_users", { id: text().primaryKey(), team: text() });
+const link = (target, onDelete = "cascade") => () =>
+  text().notNull().references(() => target.id, { onDelete });
+export const column = (label, builder, options = {}) => ({ label, builder, options });
+export const self = () => text();
+export const users = {
+  with: () => ({
+    table,
+    columns: { id: table.id, get group() { return linking().group ? table.team : undefined; } },
+    has: (name) => name === "group" && linking().group,
+    link: link(table),
+  }),
 };
-export const users = { with: () => rows };
+const equipes = snakeCase.table("equipes", { id: text().primaryKey(), label: text(), parentId: text() });
+export const tableType = () => ({
+  get table() {
+    if (!linking().groups) throw new Error("No table of the project has the type Groups");
+    return equipes;
+  },
+  columns: { id: equipes.id, name: equipes.label, parent: equipes.parentId },
+  has: (name) => name !== "parent" || linking().parent !== false,
+  link: link(equipes),
+});
 JS

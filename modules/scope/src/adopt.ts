@@ -1,4 +1,4 @@
-import { NO_GROUPS, type ScopeSettings } from "./settings";
+import type { ScopeSettings } from "./settings";
 import type { Action } from "./resolve";
 
 /**
@@ -45,7 +45,7 @@ export function settingsForExistingRights(files: RightsFiles): ScopeSettings {
     return rules;
   };
   const rules = collect(files.permissions);
-  return { version: 1, groups: NO_GROUPS, tables, rules, profileRules: collect(files.profiles) };
+  return { version: 1, tables, rules, profileRules: collect(files.profiles) };
 }
 
 export type RightWithoutScope = { holder: "role" | "profile"; id: string; table: string; action: Action };

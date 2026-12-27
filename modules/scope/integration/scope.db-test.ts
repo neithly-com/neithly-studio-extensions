@@ -10,11 +10,10 @@ import { snakeCase, text, uuid } from "drizzle-orm/pg-core";
 import { pushSchema } from "drizzle-kit/api-postgres";
 import pg from "pg";
 
-import { scopeGroupPaths } from "../src/group-paths.table.ts";
-import { scopeGroups } from "../src/groups.table.ts";
+import { groups as groupsType } from "../src/groups.type.ts";
 import { people as peopleOfProject } from "../src/people.ts";
 import { scopeUserGroups } from "../src/user-groups.table.ts";
-import { groupAdmin, TreeRefused } from "../src/group-admin.ts";
+import { memberAdmin } from "../src/members.ts";
 import { missingIndexes, warnMissingIndexes } from "../src/index-check.ts";
 import type { Action, Question } from "../src/resolve.ts";
 import { decideForGroup, kindOf } from "../src/resolve.ts";
@@ -54,7 +53,6 @@ const roleOf: Record<string, string | null> = {
 };
 const settingsDoc = (): Record<string, any> => ({
   version: 1,
-  groups: { source: "table", peopleTable: null, peopleIdColumn: null, peopleGroupColumn: null, hierarchical: true },
   tables: { orders: { ownerColumn: "owner_id", groupColumn: "team_id" } },
   rules: {
     orders: {
@@ -90,13 +88,20 @@ const scope = {
   canWrite: async (table: any, user: { id: string }, action: "create" | "update", values: Record<string, unknown>) =>
     valuesInDecision(table, await resolve(question(user.id, getTableName(table), action)), action, values),
 };
-const groups = groupAdmin(db as never);
+const groups = memberAdmin(db as never);
+// What the project linked (`scripts/integration-setup.sh`): groups by the table `equipes` and the column "Parent", no column "Group".
+const linking = globalThis as unknown as { linking: { group: boolean; groups: boolean; parent?: boolean } };
+const link = (what: { group?: boolean; groups?: boolean; parent?: boolean }) => {
+  linking.linking = { group: false, groups: true, ...what };
+};
+link({});
+const teams = groupsType.table as any;
 const titlesOf = async (where: ReturnType<typeof sql>) =>
   (await db.select({ title: orders.title }).from(orders).where(where).orderBy(orders.title)).map((r) => r.title);
 
 before(async () => {
   await admin.query(`create database ${databaseName}`);
-  const schema = { scopeGroups, scopeGroupPaths, scopeUserGroups, orders, people, authUsers: peopleOfProject.table };
+  const schema = { teams, scopeUserGroups, orders, people, authUsers: peopleOfProject.table };
   const { apply } = await pushSchema(schema, db as never);
   await apply();
 
@@ -105,12 +110,14 @@ before(async () => {
     ["ada", "bob", "cat", "dan", "hal", "pat", "eve", "gil", "fay", "root"].map((id) => ({ id })) as never,
   );
   // Direction > North > Lille, Paris; Lille > Sales.
-  await groups.createGroup("dir", "Direction");
-  await groups.createGroup("north", "North", "dir");
-  await groups.createGroup("lille", "Lille", "north");
-  await groups.createGroup("paris", "Paris", "north");
-  await groups.createGroup("sales", "Sales", "lille");
-  await groups.createGroup("south", "South", "dir");
+  await db.insert(teams).values([
+    { id: "dir", label: "Direction", parentId: null },
+    { id: "north", label: "North", parentId: "dir" },
+    { id: "lille", label: "Lille", parentId: "north" },
+    { id: "paris", label: "Paris", parentId: "north" },
+    { id: "sales", label: "Sales", parentId: "lille" },
+    { id: "south", label: "South", parentId: "dir" },
+  ]);
   await db.insert(scopeUserGroups).values([
     { userId: "ada", groupId: "lille" },
     { userId: "bob", groupId: "paris" },
@@ -258,27 +265,33 @@ test("a document that cannot work is refused: nothing starts on it, nothing is o
   use(settingsDoc());
 });
 
-test("moving a group changes who sees what, at once", async () => {
+const moveTeam = (id: string, parentId: string | null) => db.update(teams).set({ parentId }).where(eq(teams.id, id));
+
+test("moving a group in the table of the project changes who sees what, at once", async () => {
   // Paris moves under South: cat (North, n+1) no longer reaches it.
-  await groups.moveGroup("paris", "south");
+  await moveTeam("paris", "south");
   assert.ok(!(await titlesOf(await scope.scoped(orders, { id: "cat" }, "update"))).includes("bob-paris"));
-  await groups.moveGroup("paris", "north");
+  await moveTeam("paris", "north");
   assert.ok((await titlesOf(await scope.scoped(orders, { id: "cat" }, "update"))).includes("bob-paris"));
 });
 
-test("the tree refuses a cycle and a tree that is too tall, and keeps what it had", async () => {
-  await assert.rejects(groups.moveGroup("dir", "sales"), (e) => e instanceof TreeRefused && e.reason === "cycle");
-  // Ten levels below a root are allowed, the eleventh is refused with a message that says the limit.
+test("a cycle in the table cannot loop: the levels asked are the most that are read", async () => {
+  await moveTeam("dir", "sales"); // dir > north > lille > sales > dir
+  const wide = settingsDoc();
+  wide.rules.orders.r_seller.read = "group+3";
+  use(wide);
+  const seen = await titlesOf(await scope.scoped(orders, { id: "ada" })); // ada is in lille
+  assert.ok(seen.includes("ada-sales") && seen.includes("ada-lille"));
+  await moveTeam("dir", null);
+  use(settingsDoc());
+});
+
+test("n+3 reaches three levels and no more, however tall the tree below", async () => {
   let parent = "sales"; // dir > north > lille > sales: 3 levels
   for (let level = 4; level <= 10; level++) {
-    await groups.createGroup(`deep${level}`, `Deep ${level}`, parent);
+    await db.insert(teams).values({ id: `deep${level}`, label: `Deep ${level}`, parentId: parent });
     parent = `deep${level}`;
   }
-  await assert.rejects(
-    groups.createGroup("deep11", "Deep 11", parent),
-    (e) => e instanceof TreeRefused && e.reason === "too-deep" && /at most 10 levels/.test(e.message),
-  );
-  // A person at the root still sees n+3 and no more, however tall the tree below.
   await db.insert(scopeUserGroups).values({ userId: "hal", groupId: "dir" });
   const wide = settingsDoc();
   wide.rules.orders.r_seller.read = "group+3";
@@ -292,35 +305,43 @@ test("the tree refuses a cycle and a tree that is too tall, and keeps what it ha
   await db.delete(scopeUserGroups).where(eq(scopeUserGroups.userId, "hal"));
   use(settingsDoc());
   await db.delete(orders).where(sql`title in ('d-sales','d-deep4')`);
-  await assert.rejects(groups.deleteGroup("north"), (e) => e instanceof TreeRefused && e.reason === "has-children");
-  const [{ n }] = (await db.execute(sql`select count(*)::int as n from scope_group_paths`)).rows as { n: number }[];
-  // 6 groups: 6 at 0, 5 at 1 (north, south, lille, paris, sales...), ... counted by the builder.
-  assert.ok(n > 6);
+  await db.delete(teams).where(sql`id like 'deep%'`);
 });
 
-test("two moves at once that would make a cycle together: one is refused", async () => {
-  await groups.createGroup("a", "A");
-  await groups.createGroup("b", "B");
-  const results = await Promise.allSettled([groups.moveGroup("a", "b"), groups.moveGroup("b", "a")]);
-  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
-  assert.equal(results.filter((r) => r.status === "rejected").length, 1);
+test("without the column Parent the groups are flat: n+1 is the group alone", async () => {
+  link({ parent: false });
+  // cat is in North, and sees Lille and Paris at n+1 only with a hierarchy.
+  assert.ok(!(await titlesOf(await scope.scoped(orders, { id: "cat" }, "update"))).includes("bob-paris"));
+  link({});
 });
 
-test("the groups can come from a column of the table of the people", async () => {
-  await db.insert(people).values([{ id: "gil", teamId: "paris" }]);
+test("deleting a group of the project takes it out of its members", async () => {
+  await db.insert(teams).values({ id: "temp", label: "Temp", parentId: null });
+  await groups.addMember("fay", "temp");
+  await db.delete(teams).where(eq(teams.id, "temp"));
+  const left = await db.select().from(scopeUserGroups).where(eq(scopeUserGroups.groupId, "temp"));
+  assert.equal(left.length, 0);
+});
+
+test("a project with no table of groups and no column Group has no group: a group rule is closed", async () => {
+  link({ groups: false });
   const doc = settingsDoc();
-  doc.groups = { source: "column", peopleTable: "employees", peopleIdColumn: "id", peopleGroupColumn: "team_id", hierarchical: true };
+  doc.rules.orders.r_nothing = { row: "group" };
+  use(doc);
+  assert.deepEqual(await titlesOf(await scope.scoped(orders, { id: "gil" })), []);
+  link({});
+  use(settingsDoc());
+});
+
+test("the group can come from a column of the table of the people", async () => {
+  link({ group: true });
+  await db.update(peopleOfProject.table as never).set({ team: "paris" } as never).where(sql`id = 'gil'`);
+  const doc = settingsDoc();
   doc.rules.orders.r_nothing = { row: "group" };
   use(doc);
   assert.deepEqual(await titlesOf(await scope.scoped(orders, { id: "gil" })), ["bob-paris"]);
-  // A name that is not a plain identifier never reaches a query: the document is refused, and a
-  // settings object built by hand is refused where it is used.
-  doc.groups.peopleTable = 'employees"; drop table orders; --';
-  assert.throws(() => parseSettings(JSON.stringify(doc)), /peopleTable/);
-  settings = doc as never;
-  resolve = resolverFor(db as never, settings);
-  await assert.rejects(scope.scoped(orders, { id: "gil" }));
   assert.ok((await all()) > 0);
+  link({});
   use(settingsDoc());
 });
 

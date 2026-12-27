@@ -2,18 +2,11 @@
   "title": "Scope",
   "intro": "How \"their own\" and \"the group\" are worked out. The rows each role reaches are set in the Rights tab.",
   "groups": {
-    "none": "No group",
-    "column": "A column of the table of the people",
-    "table": "A table of groups, several groups per person",
-    "source": "Where does the group of a person come from?",
     "heading": "The groups",
-    "peopleTable": "Table of the people",
-    "peopleIdColumn": "Id column",
-    "peopleGroupColumn": "Group column"
+    "where": "The groups come from your tables linked to Scope: a table of type Groups (Name, optional Parent) and, for one group per person, a Group column on your users. Edit them in the table list."
   },
   "tree": {
-    "hierarchical": "Groups have a parent",
-    "limits": "With a hierarchy, the rights can aim at \"their group\" and up to 3 levels below or above. A tree has at most 10 levels; a cycle is refused."
+    "limits": "With a Parent column, the rights can aim at \"their group\" and up to 3 levels below or above. Without it, the groups are flat."
   },
   "cell": {
     "title": "Scope",

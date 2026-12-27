@@ -15,14 +15,13 @@
         "src/adopt.ts",
         "src/context.ts",
         "src/drizzle-store.ts",
-        "src/group-admin.ts",
         "src/group-of-person.node.ts",
-        "src/group-paths.table.ts",
-        "src/groups.table.ts",
         "src/groups.ts",
+        "src/groups.type.ts",
         "src/identifier.ts",
         "src/in-scope.ts",
         "src/index-check.ts",
+        "src/members.ts",
         "src/people.ts",
         "src/resolve.ts",
         "src/row-in-scope.node.ts",
@@ -31,18 +30,9 @@
         "src/scope.provider.ts",
         "src/scope.ts",
         "src/settings.ts",
+        "src/source.ts",
         "src/user-groups.table.ts"
       ]
-    },
-    {
-      "op": "table",
-      "name": "scope_group_paths",
-      "file": "src/group-paths.table.ts"
-    },
-    {
-      "op": "table",
-      "name": "scope_groups",
-      "file": "src/groups.table.ts"
     },
     {
       "op": "table",
@@ -50,9 +40,36 @@
       "file": "src/user-groups.table.ts"
     },
     {
+      "op": "type",
+      "file": "src/groups.type.ts",
+      "label": "Groups",
+      "unique": true,
+      "columns": [
+        {
+          "name": "name",
+          "label": "Name",
+          "kind": "text"
+        },
+        {
+          "name": "parent",
+          "label": "Parent",
+          "kind": "link",
+          "to": "self",
+          "optional": true
+        }
+      ]
+    },
+    {
       "op": "people",
       "file": "src/people.ts",
-      "columns": []
+      "columns": [
+        {
+          "name": "group",
+          "label": "Group",
+          "kind": "text",
+          "optional": true
+        }
+      ]
     },
     {
       "op": "provider",

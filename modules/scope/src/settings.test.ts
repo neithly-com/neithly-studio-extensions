@@ -35,7 +35,6 @@ test("a scope that cannot apply is refused, not saved to be closed in silence", 
 
 const sound = () => ({
   version: 1,
-  groups: { source: "table", peopleTable: null, peopleIdColumn: null, peopleGroupColumn: null, hierarchical: true },
   tables: { orders: { ownerColumn: "owner_id", groupColumn: "team_id" } },
   rules: { orders: { r_seller: { row: "own", read: "group+2" } } },
 });
@@ -53,7 +52,6 @@ test("a sound document has no problem, and its rules read back", () => {
 test("each fault of a document is named with its path", () => {
   const bad = sound() as Record<string, any>;
   bad.version = 2;
-  bad.groups.source = "everyone";
   bad.tables['orders"; drop'] = { ownerColumn: "o" };
   bad.tables.orders.ownerColumn = "owner id";
   bad.rules.invoices = { r_seller: { row: "all" } };
@@ -62,7 +60,6 @@ test("each fault of a document is named with its path", () => {
   const lines = settingsProblems(bad, ["r_seller"]);
   for (const part of [
     "version",
-    "groups.source",
     "tables.orders\"; drop",
     "tables.orders.ownerColumn",
     "rules.invoices: the table is not in",
@@ -73,12 +70,9 @@ test("each fault of a document is named with its path", () => {
   }
 });
 
-test("a column source needs its three names, and a group rule needs groups", () => {
-  const doc = sound() as Record<string, any>;
-  doc.groups = { source: "column", peopleTable: "employees", peopleIdColumn: "id", peopleGroupColumn: null, hierarchical: false };
-  assert.ok(settingsProblems(doc).some((line) => line.startsWith("groups.peopleGroupColumn")));
-  doc.groups = { source: "none", peopleTable: null, peopleIdColumn: null, peopleGroupColumn: null, hierarchical: false };
-  assert.ok(settingsProblems(doc).some((line) => line.includes("orders.r_seller.read: no-groups")));
+test("a group rule is refused when the project is known to have no groups", () => {
+  assert.deepEqual(settingsProblems(sound()), []);
+  assert.ok(settingsProblems(sound(), undefined, undefined, false).some((line) => line.includes("orders.r_seller.read: no-groups")));
 });
 
 test("a file that is not valid refuses to be read: the application will not start on it", () => {

@@ -22,7 +22,6 @@ test("adding Scope to a project with rights writes `all` for each right, so no o
   });
   assert.deepEqual(settings.profileRules, { orders: { p_seller: { row: "all" } } });
   assert.deepEqual(Object.keys(settings.tables).sort(), ["clients", "orders"]);
-  assert.equal(settings.groups.source, "none");
   // The file it writes is sound, and leaves no right without a scope.
   assert.deepEqual(settingsProblems(settings), []);
   assert.deepEqual(rightsWithoutScope(files, settings), []);

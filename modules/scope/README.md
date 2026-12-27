@@ -10,13 +10,12 @@ a role with no rule on it, and removing Scope closes, never opens.
 `data/scope.json` is a **file of the project**, like the one of the core: versioned with the code, it goes
 from Dev to Production by a merge. It is read at start; a file that is invalid or missing refuses to start the
 application, and nothing is ever opened by an error. Roles are keyed by their **stable id** in
-`data/permissions.json` (`r_7k2f`), so a renamed role loses no one. The database keeps only the groups,
-their tree and their members (`scope_groups`, `scope_group_paths`, `scope_user_groups`).
+`data/permissions.json` (`r_7k2f`), so a renamed role loses no one. The groups are tables of the project (ADR 0100); the database of
+Scope keeps only `scope_user_groups`, and only for a project with a table of groups and no column "Group".
 
 ```json
 {
   "version": 1,
-  "groups": { "source": "table", "peopleTable": null, "peopleIdColumn": null, "peopleGroupColumn": null, "hierarchical": true },
   "tables": { "orders": { "ownerColumn": "owner_id", "groupColumn": "team_id" } },
   "profileRules": { "orders": { "p_courier": { "row": "group" } } },
   "rules": {
@@ -86,12 +85,18 @@ screen and for `check`.
 
 ## Where the groups come from
 
-`groups.source` in the file: no group (and "group" is not offered); a **column of the table of the
-people** (`peopleTable`, `peopleIdColumn`, `peopleGroupColumn`); or **a table of groups**
-(`scope_user_groups`, several groups for a person; a row points at the person of the project and goes with them, a group is given only to a person who has a row). With `hierarchical`, a group may have a parent
-(`scope_groups.parent_id`): no cycle, at most 10 levels below a root (the rules still ask for n±x up to 3),
-checked in a transaction under a lock. The package keeps a table of paths (`scope_group_paths`), so that
-n±x is one indexed read.
+From the tables of the project that are linked to Scope when it is added (ADR 0100), never from a file:
+
+- a table of type **Groups** (`src/groups.type.ts`): a Name column and an optional **Parent** column. The
+  project marks its own table (its teams, its offices) or lets Scope make one in the add window;
+- an optional column **Group** on the table of type Users (`src/people.ts`): one group per person;
+- or `scope_user_groups`, several groups per person: both sides point at rows of the project and go with
+  them (a deleted person or group leaves no row, and a person made again takes back no group).
+
+The source is read at each request: the column Group if it is linked, else the table of groups, else no
+group (a rule on the group is closed). The hierarchy is the column Parent: the levels n+x and n-x (up to 3)
+are read one level at a time, with at most three small queries on the table of groups, so a cycle in the
+data cannot loop. Put an index on the Parent column of a big table of groups.
 
 ## In code
 

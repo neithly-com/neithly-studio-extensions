@@ -24,105 +24,16 @@
           }
         },
         {
-          "type": "field",
-          "document": "scope.json",
-          "path": "groups.source",
-          "label": {
-            "key": "groups.source"
-          },
-          "control": "select",
-          "options": [
-            {
-              "value": "none",
-              "label": {
-                "key": "groups.none"
-              }
-            },
-            {
-              "value": "column",
-              "label": {
-                "key": "groups.column"
-              }
-            },
-            {
-              "value": "table",
-              "label": {
-                "key": "groups.table"
-              }
-            }
-          ]
+          "type": "text",
+          "text": {
+            "key": "groups.where"
+          }
         },
         {
-          "type": "if",
-          "document": "scope.json",
-          "path": "groups.source",
-          "equals": "column",
-          "children": [
-            {
-              "type": "field",
-              "document": "scope.json",
-              "path": "groups.peopleTable",
-              "label": {
-                "key": "groups.peopleTable"
-              },
-              "control": "select",
-              "from": {
-                "tool": "tables"
-              }
-            },
-            {
-              "type": "field",
-              "document": "scope.json",
-              "path": "groups.peopleIdColumn",
-              "label": {
-                "key": "groups.peopleIdColumn"
-              },
-              "control": "select",
-              "from": {
-                "tool": "columns",
-                "table": "groups.peopleTable"
-              }
-            },
-            {
-              "type": "field",
-              "document": "scope.json",
-              "path": "groups.peopleGroupColumn",
-              "label": {
-                "key": "groups.peopleGroupColumn"
-              },
-              "control": "select",
-              "from": {
-                "tool": "columns",
-                "table": "groups.peopleTable"
-              }
-            },
-            {
-              "type": "field",
-              "document": "scope.json",
-              "path": "groups.hierarchical",
-              "label": {
-                "key": "tree.hierarchical"
-              },
-              "control": "toggle"
-            }
-          ]
-        },
-        {
-          "type": "if",
-          "document": "scope.json",
-          "path": "groups.source",
-          "equals": "table",
-          "children": [
-            {
-              "type": "field",
-              "document": "scope.json",
-              "path": "groups.hierarchical",
-              "label": {
-                "key": "tree.hierarchical"
-              },
-              "control": "toggle"
-            }
-          ]
+          "type": "text",
+          "text": {
+            "key": "tree.limits"
+          }
         }
       ]
     },

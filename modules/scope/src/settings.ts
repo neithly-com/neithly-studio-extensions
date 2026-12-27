@@ -5,20 +5,10 @@ import type { Action, Holder, ProtectedTable, Rule, RuleScope } from "./resolve"
 /**
  * `data/scope.json`: the rules of Scope, a file of the project like those of the core, so that they go
  * from Dev to Production by a merge. Roles are keyed by their stable id in `data/permissions.json` (`r_7k2f`), not by name: a renamed role loses no one, and an id is a name in a file, not a row of one database.
- * Only the groups, their tree and their members stay in the database.
+ * The groups are the project's own tables (ADR 0100), linked when Scope is added: nothing about them is written here.
  */
-export type GroupSettings = {
-  /** `none`: no group, and "group" is not offered. `column`: a column of the table of the people. `table`: `scope_user_groups`. */
-  source: "none" | "column" | "table";
-  peopleTable: string | null;
-  peopleIdColumn: string | null;
-  peopleGroupColumn: string | null;
-  hierarchical: boolean;
-};
-
 export type ScopeSettings = {
   version: 1;
-  groups: GroupSettings;
   /** The protected tables, and the columns that say whose a row is. */
   tables: Record<string, ProtectedTable>;
   /** By table, then role id, then action. */
@@ -47,14 +37,6 @@ export function parseCode(code: unknown): { scope: RuleScope; levels: number } |
 /** The code of a scope and its levels. */
 export const codeOf = (scope: RuleScope, levels = 0): ScopeCode =>
   scope === "group" && levels !== 0 ? `group${levels > 0 ? "+" : ""}${levels}` : scope;
-
-export const NO_GROUPS: GroupSettings = {
-  source: "none",
-  peopleTable: null,
-  peopleIdColumn: null,
-  peopleGroupColumn: null,
-  hierarchical: false,
-};
 
 export type RuleRefusal = "unknown-action" | "unknown-scope" | "levels" | "no-groups" | "no-column";
 
@@ -88,24 +70,12 @@ export function settingsProblems(
   doc: unknown,
   roleIds?: readonly string[],
   profileIds?: readonly string[],
+  /** Whether the project has groups. A file alone cannot tell: unknown is taken as yes. */
+  groupsOn = true,
 ): string[] {
   if (!isObject(doc)) return ["The document is not an object"];
   const problems: string[] = [];
   if (doc["version"] !== 1) problems.push("version: must be 1");
-  const groups = doc["groups"];
-  let groupsOn = false;
-  if (!isObject(groups)) problems.push("groups: missing");
-  else {
-    const source = groups["source"];
-    if (source !== "none" && source !== "column" && source !== "table") problems.push("groups.source: none, column or table");
-    groupsOn = source === "column" || source === "table";
-    if (source === "column") {
-      for (const key of ["peopleTable", "peopleIdColumn", "peopleGroupColumn"] as const) {
-        if (!isIdentifier(groups[key])) problems.push(`groups.${key}: a table or column name, with a column source`);
-      }
-    }
-    if (typeof groups["hierarchical"] !== "boolean") problems.push("groups.hierarchical: true or false");
-  }
   const tables = doc["tables"];
   const tableColumns: Record<string, { ownerColumn: string | null; groupColumn: string | null }> = {};
   if (!isObject(tables)) problems.push("tables: missing");
