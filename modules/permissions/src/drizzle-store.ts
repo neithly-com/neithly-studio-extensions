@@ -94,3 +94,16 @@ export const drizzleStore = (db: Db): RolesStore => ({
       .onConflictDoUpdate({ target: permissionsUserRoles.userId, set: { roleId } });
   },
 });
+
+/**
+ * Clears the role kept under an id, only while that id has no row in `auth_users`: one statement, so
+ * a workflow that makes the row and gives the role in the same moment is never undone by a late call
+ * of the hook (the guard read "no row" a few milliseconds before). A role under an id with no row is
+ * a leftover of a person deleted, and is what the hook is there to clear.
+ */
+export async function clearRoleOfAbsent(db: Db, userId: string): Promise<void> {
+  await db.execute(
+    sql`delete from permissions_user_roles r where r.user_id = ${userId}
+        and not exists (select 1 from auth_users u where u.id = ${userId})`,
+  );
+}
