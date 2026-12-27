@@ -158,6 +158,11 @@ jobs:
           CLI: ${{ github.workspace }}/tool/packages/cli/dist/neithly-studio.js
           PGURL: postgres://postgres:postgres@localhost:5432/postgres
         run: ./scripts/witness-people.sh modules/permissions neithly-com--permissions
+      - name: Profiles on the people of a project
+        env:
+          CLI: ${{ github.workspace }}/tool/packages/cli/dist/neithly-studio.js
+          PGURL: postgres://postgres:postgres@localhost:5432/postgres
+        run: ./scripts/witness-people.sh modules/profiles neithly-com--profiles profiles_user_profiles profile_id p_seller
 
   # Every extension.json is JSON, with the fields every type has, in the folder of its type. A
   # manifest 1 has `type` and an id that is its folder; a manifest 2 has `kind` and an id
