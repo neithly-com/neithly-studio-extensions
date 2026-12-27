@@ -50,7 +50,10 @@ and nothing opens. The application still starts and says why in its log, once at
 the table, its type is not the type of the id it must hold (a person's, a group's), or no column is set at all.
 The database is read once at start: a column added later is seen after a restart, which a deploy does; if the
 database cannot answer, every such rule stays closed until it can. `check` of the project reads the files only
-and says a rule with no column set; a column missing from the database is said by the log. Any other fault of
+(`data/scope.json`, and `packages/db/src/table-types.ts` as text): it says a rule with no column set, a column
+name the database cannot have, and a rule on "group" when no group is linked to the people (no column
+"Group", no table of memberships), which the log also says at start; a column missing from the database is
+said by the log only. Any other fault of
 the file (unreadable, unknown scope, unknown role) still stops the application from starting.
 
 A person with no role, or a role with no
