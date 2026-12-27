@@ -133,6 +133,73 @@ jobs:
           done
           exit $status
 
+  # What a module does to rows is proved against a real PostgreSQL: a row out of a person's scope is
+  # not read, not changed and not deleted. Drizzle and the driver are installed for the run only.
+  module-database-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: ./scripts/integration-setup.sh
+      - name: Test each module with a database
+        env:
+          PGURL: postgres://postgres:postgres@localhost:5432/postgres
+        run: |
+          shopt -s nullglob globstar
+          tests=(modules/*/integration/*.db-test.ts)
+          [ ${#tests[@]} -eq 0 ] || node --import ./scripts/resolve-ts.mjs --test "${tests[@]}"
+
+  # A module that points at the people of a project is built as the tool builds it (the tool of the
+  # `dev` branch, its CLI), in a witness project whose people are a table that is not `auth_users`, and
+  # its foreign key is tried on a real PostgreSQL (ADR 0100): scripts/witness-people.sh.
+  module-people:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: neithly-com/neithly-studio
+          ref: dev
+          path: tool
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: tool/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Build the CLI of the tool
+        working-directory: tool
+        run: |
+          pnpm install --frozen-lockfile
+          # The console is embedded in the CLI: its client of the API is generated first.
+          pnpm turbo run generate --filter=@repo/web...
+          pnpm turbo run build --filter=@repo/cli...
+      - name: The permissions core on the people of a project
+        env:
+          CLI: ${{ github.workspace }}/tool/packages/cli/dist/neithly-studio.js
+          PGURL: postgres://postgres:postgres@localhost:5432/postgres
+        run: ./scripts/witness-people.sh modules/permissions neithly-com--permissions
+
   # Every extension.json is JSON, with the fields every type has, in the folder of its type. A
   # manifest 1 has `type` and an id that is its folder; a manifest 2 has `kind` and an id
   # `owner/name`, its name being the folder (ADR 0051). A module has a plan per combination of its

@@ -375,17 +375,37 @@ test("a chain of three thousand roles is read at once, not in minutes", () => {
   assert.ok("problems" in cyclic);
 });
 
-test("a person made again has the role kept under their id cleared, before their call goes on", async () => {
-  const { default: hook } = await import("./person-created.hook.ts");
-  assert.equal(hook.at, "api.person-created@1");
-  let deleted = 0;
-  const db = {
-    delete: () => ({
-      where: async () => {
-        deleted += 1;
-      },
+test("a role is never given to a person with no row: create the row first", async () => {
+  const file = readPermissions(
+    JSON.stringify({
+      version: 1,
+      adminBypass: true,
+      defaultRole: "r_user",
+      tables: [],
+      roles: [
+        { id: "r_admin", name: "Admin", system: true },
+        { id: "r_user", name: "User" },
+        { id: "r_seller", name: "Seller", parent: "r_admin" },
+      ],
     }),
+  );
+  assert.ok("permissions" in file);
+  const written: string[] = [];
+  const store: RolesStore = {
+    copyOldRolesOnce: async () => {},
+    roleIdOf: async () => null,
+    countWithRole: async () => 5,
+    personExists: async (id) => id === "known",
+    writeRoleId: async (id) => {
+      written.push(id);
+    },
   };
-  await hook.run({ id: "ada", provider: "basic", name: null }, { services: { db } } as never);
-  assert.equal(deleted, 1);
+  await assert.rejects(giveRole(file.permissions, store, "ghost", "Seller"), /create the row first/);
+  await assert.rejects(
+    giveRoleAs(file.permissions, store, { id: "known" }, "ghost", "Seller"),
+    /create the row first/,
+  );
+  assert.deepEqual(written, []);
+  await giveRole(file.permissions, store, "known", "Seller");
+  assert.deepEqual(written, ["known"]);
 });

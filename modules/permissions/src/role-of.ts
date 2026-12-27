@@ -8,6 +8,11 @@ export interface RolesStore {
   roleIdOf(userId: string): Promise<string | null>;
   /** How many people have the role of that id, by their row. */
   countWithRole(roleId: string): Promise<number>;
+  /**
+   * Whether the person has a row in the table of people. A role is never given to someone with none
+   * (ADR 0100): create the row first. Absent: every person exists, as in a test of the rules.
+   */
+  personExists?(userId: string): Promise<boolean>;
   /** Writes the id of the role of a person, or deletes it with null. */
   writeRoleId(userId: string, roleId: string | null): Promise<void>;
   /**
@@ -18,6 +23,13 @@ export interface RolesStore {
    * the lock would starve the pool. Absent: `work` runs on this store, as in a test of one call.
    */
   serialized?<T>(work: (store: RolesStore) => Promise<T>): Promise<T>;
+}
+
+/** A role goes to a person who has a row: the foreign key would refuse it, with no sentence. */
+async function assertPerson(store: RolesStore, userId: string) {
+  if (store.personExists !== undefined && !(await store.personExists(userId))) {
+    throw new Error("This person has no row yet: create the row first");
+  }
 }
 
 const alone = <T>(store: RolesStore, work: (store: RolesStore) => Promise<T>) =>
@@ -83,6 +95,7 @@ export async function giveRole(
   if (name === null) return store.writeRoleId(userId, null);
   const role = file.roles.find((each) => each.name === name);
   if (!role) throw new Error(`No role ${name}`);
+  await assertPerson(store, userId);
   await store.writeRoleId(userId, role.id);
 }
 
@@ -118,6 +131,8 @@ async function giveRoleAlone(
   userId: string,
   name: string | null,
 ) {
+  // Before the rules of the tree: a person with no row cannot have any role, whoever asks.
+  if (name !== null) await assertPerson(store, userId);
   const find = (id: string | null) => file.roles.find((role) => role.id === id);
   const standard = find(file.defaultRole)!;
   const mine = find(await store.roleIdOf(caller.id)) ?? standard;

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "groups": { "source": "table", "peopleTable": null, "peopleIdColumn": null, "peopleGroupColumn": null, "hierarchical": true },
+  "tables": {
+    "clients": { "ownerColumn": "owner_id", "groupColumn": "team_id" },
+    "orders": { "ownerColumn": "owner_id", "groupColumn": "team_id" },
+    "deliveries": { "ownerColumn": "courier_id", "groupColumn": "team_id" },
+    "invoices": { "ownerColumn": null, "groupColumn": "team_id" }
+  },
+  "rules": {
+    "clients": { "r_manager": { "row": "all" }, "r_support": { "row": "group" } },
+    "orders": { "r_manager": { "row": "group+1", "delete": "group" }, "r_support": { "row": "group" } },
+    "deliveries": { "r_manager": { "row": "group-1" } },
+    "invoices": { "r_manager": { "row": "all" } }
+  },
+  "profileRules": {
+    "clients": { "p_seller": { "row": "own" } },
+    "orders": { "p_seller": { "row": "own" }, "p_courier": { "row": "group" }, "p_accounting": { "row": "group+1" } },
+    "deliveries": { "p_courier": { "row": "own", "read": "group" } },
+    "invoices": { "p_accounting": { "row": "group" } }
+  }
+}

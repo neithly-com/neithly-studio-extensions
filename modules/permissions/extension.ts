@@ -6,5 +6,5 @@ export default defineExtension({
   name: "Permissions",
   version: "1.0.0",
   targets: ["nestjs"],
-  exclude: ["**/*.test.ts"],
+  exclude: ["**/*.test.ts", "integration/**", "witness/**"],
 });
