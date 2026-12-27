@@ -68,3 +68,8 @@ test("refuses settings a request cannot be made of, without saying their value",
     );
   }
 });
+
+test("a space typed around the address of the service is left out", () => {
+  const checked = checkedSettings({ ...settings, endpoint: " https://s3.example.com " });
+  assert.equal(addressOf("a.txt", checked), "https://s3.example.com/shop/a.txt");
+});

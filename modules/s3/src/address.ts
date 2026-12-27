@@ -58,7 +58,9 @@ const KEY = /^[\x21-\x7e]+$/;
  * never its value.
  */
 export function checkedSettings(settings: S3Settings): S3Settings {
-  const { bucket, region, endpoint, accessKeyId, secretAccessKey } = settings;
+  const { bucket, region, accessKeyId, secretAccessKey } = settings;
+  // A space after it would stay inside the address of every file.
+  const endpoint = settings.endpoint.trim();
   if (endpoint !== "") {
     const url = URL.canParse(endpoint) ? new URL(endpoint) : undefined;
     const isWeb = url?.protocol === "https:" || url?.protocol === "http:";
