@@ -8,7 +8,6 @@
   "targets": [
     "nestjs"
   ],
-  "settings": {},
   "categories": [
     "auth"
   ],
@@ -22,7 +21,6 @@
   "icon": "assets/icon.png",
   "repository": "https://github.com/neithly-com/neithly-studio-extensions",
   "permissions": {
-    "tables": [],
     "screens": [
       "permissions#tabs.tab@1"
     ],
