@@ -1,8 +1,8 @@
 # Permissions
 
 The roles of an application, and what each role may do on each table. It is the core of the
-permission extensions (ADR 0092 of `neithly-com/neithly-studio`): Scope, Profiles and Named
-permissions plug into it.
+permission extensions (ADR 0092 of `neithly-com/neithly-studio`): Scope and Named permissions
+plug into it, and Profiles will after the release.
 
 - **The rules are a file**, `data/permissions.json`, versioned with the project. Every role has a
   stable id (`r_7k2f`) and a name that can be renamed. Only the Admins and the Devs of the tool
