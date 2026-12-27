@@ -30,7 +30,7 @@ Scope has no table of its own.
 
 ## How a rule reads
 
-A rule is made for a **role** on a **protected table** (one listed in `tables`):
+A rule is made for a **role** on a **protected table** (a table with a rule):
 
 - the scope of the line (`row`): `all`, `group` or `own`;
 - optionally one scope per **action** (`read`, `create`, `update`, `delete`), which wins over the line.

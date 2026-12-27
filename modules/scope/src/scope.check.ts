@@ -25,7 +25,7 @@ const idsOf = (list: unknown): string[] | undefined =>
 /**
  * The check of the rules of this extension, run with the checks of the project (ADR 0092): what the
  * application would refuse to start on, and the rules it only closes (no column that says whose a row is
- * or which group it is in, a table that is not in `tables`), with the same sentence as the warning at start.
+ * or which group it is in), with the same sentence as the warning at start.
  */
 export default defineCheck({
   name: "scope",

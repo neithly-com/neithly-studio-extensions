@@ -86,8 +86,8 @@ export function settingsProblems(
 }
 
 /**
- * A rule that is written but cannot give a row: its table has no column that says whose a row is, or
- * is not in `tables`. It gives no row (closed) and the application still starts, with a warning; any
+ * A rule that is written but cannot give a row: its table has no column that says whose a row is (or which group).
+ * It gives no row (closed) and the application still starts, with a warning; any
  * other fault of the file refuses to start. `message` is what the warning and the check both say.
  */
 export type ClosedRule = { table: string; path: string; message: string };
@@ -190,7 +190,7 @@ export function closedRules(doc: unknown): ClosedRule[] {
 
 /**
  * Reads a document: sound or it throws, which is how an application refuses to start on a bad file.
- * The one exception is a rule that cannot give a row (no column, table not in `tables`): it is kept
+ * The one exception is a rule that cannot give a row (no column to read): it is kept
  * closed, its table is protected with no column so that it can never open, and `closed` says what to
  * warn about. Nothing else is tolerated.
  */
