@@ -19,7 +19,43 @@
         "document": "named-permissions.json",
         "path": "permissions",
         "key": "id",
-        "title": "name"
+        "title": "name",
+        "fields": [
+          {
+            "type": "field",
+            "document": "named-permissions.json",
+            "path": "table",
+            "label": {
+              "key": "definitions.table"
+            },
+            "control": "select",
+            "from": {
+              "tool": "tables"
+            }
+          },
+          {
+            "type": "field",
+            "document": "named-permissions.json",
+            "path": "description",
+            "label": {
+              "key": "definitions.description"
+            },
+            "control": "text"
+          }
+        ],
+        "add": {
+          "label": {
+            "key": "definitions.add"
+          },
+          "default": {
+            "id": {
+              "$generate": "id"
+            },
+            "name": ""
+          }
+        },
+        "removable": true,
+        "editable": true
       },
       "rowTitle": {
         "key": "grid.row"
@@ -393,62 +429,6 @@
       "text": {
         "key": "profilesNote"
       }
-    },
-    {
-      "type": "heading",
-      "text": {
-        "key": "definitions.heading"
-      },
-      "level": 2
-    },
-    {
-      "type": "list",
-      "document": "named-permissions.json",
-      "path": "permissions",
-      "removable": true,
-      "maxItems": 200,
-      "add": {
-        "label": {
-          "key": "definitions.add"
-        },
-        "default": {
-          "id": {
-            "$generate": "id"
-          },
-          "name": "new.permission"
-        },
-        "position": "top"
-      },
-      "item": [
-        {
-          "type": "field",
-          "document": "named-permissions.json",
-          "path": "name",
-          "label": {
-            "key": "definitions.name"
-          },
-          "control": "text"
-        },
-        {
-          "type": "field",
-          "document": "named-permissions.json",
-          "path": "table",
-          "label": {
-            "key": "definitions.table"
-          },
-          "control": "text"
-        },
-        {
-          "type": "field",
-          "document": "named-permissions.json",
-          "path": "description",
-          "label": {
-            "key": "definitions.description"
-          },
-          "control": "text"
-        }
-      ],
-      "layout": "table"
     }
   ]
 }

@@ -34,9 +34,7 @@
   },
   "profilesNote": "Un refus du rôle l'emporte sur les profils ; là où un rôle ne dit rien, les profils décident.",
   "definitions": {
-    "heading": "Permissions",
     "add": "Ajouter une permission",
-    "name": "Nom",
     "table": "Table",
     "description": "Ce qu'elle permet"
   }
