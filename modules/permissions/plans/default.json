@@ -21,10 +21,10 @@
         "src/drizzle-store.ts",
         "src/for-context.ts",
         "src/give-role.node.ts",
+        "src/people.ts",
         "src/permissions-data.ts",
         "src/permissions-file.ts",
         "src/permissions.ts",
-        "src/person-created.hook.ts",
         "src/role-of.node.ts",
         "src/role-of.ts",
         "src/roles.provider.ts",
@@ -43,6 +43,11 @@
       "op": "table",
       "name": "permissions_user_roles",
       "file": "src/user-roles.table.ts"
+    },
+    {
+      "op": "people",
+      "file": "src/people.ts",
+      "columns": []
     },
     {
       "op": "provider",
@@ -70,11 +75,6 @@
       "op": "node",
       "file": "src/role-of.node.ts",
       "category": "permissions"
-    },
-    {
-      "op": "hook",
-      "at": "api.person-created@1",
-      "file": "src/person-created.hook.ts"
     },
     {
       "op": "hook",

@@ -40,7 +40,7 @@
   "engines": {
     "plan": "1",
     "ui": "1",
-    "neithly-studio": ">=2026.12.25"
+    "neithly-studio": ">=2026.12.27"
   },
   "integrates": [
     {

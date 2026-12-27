@@ -3,6 +3,7 @@ import type { NodePgQueryResultHKT } from "drizzle-orm/node-postgres";
 import type { PgAsyncDatabase } from "drizzle-orm/pg-core";
 
 import { permissionsDone } from "./done.table";
+import { people } from "./people";
 import type { RolesStore } from "./role-of";
 import { permissionsUserRoles } from "./user-roles.table";
 
@@ -33,10 +34,23 @@ export const drizzleStore = (db: Db): RolesStore => ({
           .onConflictDoNothing()
           .returning({ name: permissionsDone.name });
         if (won.length === 0) return;
-        const old = await tx.execute(
-          sql`select id, role from auth_users where role is not null`,
+        // Only where `auth_users` still has its old column: a project whose people are in a table of
+        // its own has no role there to copy. Asked first, since a failed query would end the transaction.
+        const hasOld = await tx.execute(
+          sql`select 1 as found from information_schema.columns
+              where table_name = 'auth_users' and column_name = 'role'`,
         );
+        const old =
+          rowsOf(hasOld).length === 0
+            ? []
+            : await tx.execute(sql`select id, role from auth_users where role is not null`);
+        let vanished = 0;
         for (const row of rowsOf<{ id: string; role: string }>(old)) {
+          // A role cannot point at a person with no row (foreign key): said, never silent.
+          if (!(await personRowExists(tx as unknown as Db, row.id))) {
+            vanished += 1;
+            continue;
+          }
           // A name the file does not have keeps its row, under an id the file lacks: the person
           // has no role (closed, said in the log), never the default one.
           const roleId = idOfName(row.role) ?? `unknown:${row.role}`;
@@ -49,6 +63,11 @@ export const drizzleStore = (db: Db): RolesStore => ({
             .insert(permissionsUserRoles)
             .values({ userId: row.id, roleId })
             .onConflictDoNothing();
+        }
+        if (vanished > 0) {
+          console.error(
+            `${vanished} old role(s) belong to people with no row in the table of people: not copied`,
+          );
         }
       })
       .catch((error) => {
@@ -77,12 +96,12 @@ export const drizzleStore = (db: Db): RolesStore => ({
     }),
   async countWithRole(roleId) {
     const result = await db.execute(
-      // Only people who still exist: a row kept for a deleted account is not an Admin to count on.
-      sql`select count(*)::int as n from permissions_user_roles r
-          join auth_users u on u.id = r.user_id where r.role_id = ${roleId}`,
+      // The foreign key takes the role of a person who goes: every row here is a person who exists.
+      sql`select count(*)::int as n from permissions_user_roles where role_id = ${roleId}`,
     );
     return rowsOf<{ n: number }>(result)[0]?.n ?? 0;
   },
+  personExists: (userId) => personRowExists(db, userId),
   async writeRoleId(userId, roleId) {
     if (roleId === null) {
       await db.delete(permissionsUserRoles).where(eq(permissionsUserRoles.userId, userId));
@@ -95,15 +114,10 @@ export const drizzleStore = (db: Db): RolesStore => ({
   },
 });
 
-/**
- * Clears the role kept under an id, only while that id has no row in `auth_users`: one statement, so
- * a workflow that makes the row and gives the role in the same moment is never undone by a late call
- * of the hook (the guard read "no row" a few milliseconds before). A role under an id with no row is
- * a leftover of a person deleted, and is what the hook is there to clear.
- */
-export async function clearRoleOfAbsent(db: Db, userId: string): Promise<void> {
-  await db.execute(
-    sql`delete from permissions_user_roles r where r.user_id = ${userId}
-        and not exists (select 1 from auth_users u where u.id = ${userId})`,
+/** Whether the table of people has a row with that id (ids are read as text, whatever their type). */
+export async function personRowExists(db: Db, userId: string): Promise<boolean> {
+  const found = await db.execute(
+    sql`select 1 as found from ${people.table} where ${people.columns.id}::text = ${userId} limit 1`,
   );
+  return rowsOf(found).length > 0;
 }

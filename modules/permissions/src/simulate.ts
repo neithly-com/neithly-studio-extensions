@@ -190,14 +190,15 @@ async function groupReach(services: Services, groupId: string, profileIds: strin
       one.kind === "members" ? { kind: "group", column: one.column, groups: one.userIds } : one;
     if (found.kind === "any") {
       return {
-        scope: { kind: "any", of: found.of.map(asScope) },
+        scope: { kind: "any" as const, of: found.of.map(asScope) },
         atMost: found.of.some((one) => one.kind === "members"),
       };
     }
     return { scope: asScope(found), atMost: found.kind === "members" };
   } catch (error) {
     console.error(`Permissions: Scope could not be asked for the simulation: ${String(error)}`);
-    return { scope: { kind: "none" } as Scope, atMost: false };
+    const closed: Scope = { kind: "none" };
+    return { scope: closed, atMost: false };
   }
 }
 
