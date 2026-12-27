@@ -8,7 +8,7 @@ export default node(
   "Send an e-mail",
   {
     description: "Sends an e-mail through your SMTP server.",
-    category: "email",
+    category: "e-mails",
     icon: "mail",
     input: {
       to: field("To", z.email()),

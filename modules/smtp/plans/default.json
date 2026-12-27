@@ -49,7 +49,7 @@
     {
       "op": "node",
       "file": "src/send-email.node.ts",
-      "category": "email"
+      "category": "e-mails"
     },
     {
       "op": "answer",

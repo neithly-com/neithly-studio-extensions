@@ -8,7 +8,7 @@ Added to an application, it brings:
 - an answer to the `email` service: choose SMTP for it in the settings of the project, and what
   other extensions and your code send with `email.send` goes through your server;
 - a node for the workflows, **Send an e-mail** (to, subject, message), in the group « Extensions ·
-  email » of the visual editor.
+  e-mails » of the visual editor.
 
 ## Settings
 
