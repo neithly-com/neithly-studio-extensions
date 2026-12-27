@@ -12,7 +12,7 @@ export const profilesUserProfiles = defineTable(
   snakeCase.table(
     "profiles_user_profiles",
     {
-      userId: people.link(),
+      userId: people.link().notNull(),
       profileId: text().notNull(),
       createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     },
