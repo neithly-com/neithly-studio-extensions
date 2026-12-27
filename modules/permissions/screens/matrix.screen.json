@@ -26,6 +26,15 @@
               }
             },
             {
+              "type": "text",
+              "when": {
+                "extension": "neithly-com--profiles"
+              },
+              "text": {
+                "key": "matrix.profilesNote"
+              }
+            },
+            {
               "type": "table",
               "rows": {
                 "tool": "tables"
@@ -317,6 +326,15 @@
               }
             },
             {
+              "type": "text",
+              "when": {
+                "extension": "neithly-com--profiles"
+              },
+              "text": {
+                "key": "preview.profilesNote"
+              }
+            },
+            {
               "type": "table",
               "rows": {
                 "tool": "tables"
@@ -324,7 +342,6 @@
               "rowTitle": {
                 "key": "matrix.table"
               },
-              "search": true,
               "heat": {
                 "scale": [
                   {
@@ -576,10 +593,6 @@
                 "path": "profiles",
                 "key": "id",
                 "title": "name"
-              },
-              "scenarios": {
-                "document": "scenarios.json",
-                "path": "scenarios"
               },
               "choose": {
                 "person": {

@@ -1,8 +1,9 @@
 {
   "matrix": {
     "title": "Permissions",
-    "intro": "Ce que chaque rôle peut faire sur chaque table. Un refus l'emporte sur les profils.",
-    "table": "Table"
+    "intro": "Ce que chaque rôle peut faire sur chaque table.",
+    "table": "Table",
+    "profilesNote": "Un refus l'emporte sur les profils ; là où un rôle n'a pas de règle, les profils décident."
   },
   "action": {
     "read": "Lire",
@@ -16,8 +17,8 @@
     "granted": "Autorisé"
   },
   "legend": {
-    "none": "Pointillé : aucune règle, les profils décident.",
-    "denied": "Rouge : refusé par le rôle, quoi que disent les profils."
+    "none": "Pointillé : aucune règle.",
+    "denied": "Rouge : refusé par le rôle."
   },
   "tabs": {
     "label": "Sections",
@@ -35,7 +36,8 @@
     "default": "Par défaut"
   },
   "preview": {
-    "intro": "Le droit le plus fort de chaque rôle et profil sur chaque table, de rien jusqu'à tout. Pour changer un droit, passez par l'onglet Droits."
+    "intro": "Le droit le plus fort de chaque rôle sur chaque table, de rien jusqu'à tout. Pour changer un droit, passez par l'onglet Droits.",
+    "profilesNote": "Les profils sont listés après les rôles."
   },
   "heat": {
     "none": "Aucun droit",
@@ -46,7 +48,7 @@
   },
   "simulation": {
     "intro": "Choisissez une personne ou un groupe : les lignes que chacun verrait, comptées sur Dev, sans rien modifier.",
-    "title": "Ce que ce rôle et ces profils peuvent faire",
+    "title": "Ce que cette personne ou ce groupe peut faire",
     "person": "Utilisateur",
     "group": "Groupe"
   }
