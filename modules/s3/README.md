@@ -29,9 +29,12 @@ Each is a variable of the application, set in each environment. Nothing is kept 
 Give the key only what it needs on that bucket: reading, writing and deleting its objects (and
 listing it, or a missing file reads as refused on AWS).
 
+Whoever has a link opens the file until it ends, and the link holds the access key ID: it is also
+kept in the journal of the workflow that made it.
+
 A link is built from the address of the service: when the application reaches the storage by a
 private name (`http://minio:9000`), a browser cannot open its links.
 
-A file is held in memory while it is saved or read: the extension is made for documents and
+**Read a file** refuses a file that is not text. A file is held in memory while it is saved or read: the extension is made for documents and
 pictures, not for files of hundreds of megabytes. A refused request is an error with the code of
 the storage (`403 AccessDenied`, for example).

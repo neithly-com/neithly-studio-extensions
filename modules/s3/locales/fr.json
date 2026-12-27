@@ -1,0 +1,18 @@
+{
+  "Bucket": "Bucket",
+  "Region": "Région",
+  "Address of the service, empty for AWS": "Adresse du service, vide pour AWS",
+  "Access key ID": "Identifiant de la clé d'accès",
+  "Secret access key": "Clé d'accès secrète",
+  "Save a file": "Enregistrer un fichier",
+  "Writes a text file in the bucket, over the one that has this path.": "Écrit un fichier texte dans le bucket, à la place de celui qui a ce chemin.",
+  "Read a file": "Lire un fichier",
+  "Reads a text file of the bucket; found is false when there is none.": "Lit un fichier texte du bucket ; found vaut false quand il n'existe pas.",
+  "Link to a file": "Lien vers un fichier",
+  "An address anyone can open for a time, with no key.": "Une adresse que chacun peut ouvrir pendant un temps, sans clé.",
+  "Delete a file": "Supprimer un fichier",
+  "Removes a file of the bucket; nothing happens when there is none.": "Supprime un fichier du bucket ; rien ne se passe s'il n'existe pas.",
+  "Path": "Chemin",
+  "Text": "Texte",
+  "Minutes it works": "Durée en minutes"
+}

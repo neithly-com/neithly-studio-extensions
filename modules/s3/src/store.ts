@@ -1,6 +1,6 @@
 import { AwsClient } from "aws4fetch";
 
-import { addressOf, contentTypeOf, errorCodeOf, type S3Settings } from "./address";
+import { addressOf, checkedSettings, contentTypeOf, errorCodeOf, type S3Settings } from "./address";
 
 /** How long one request may take, in milliseconds. */
 const TIMEOUT = 30_000;
@@ -9,11 +9,23 @@ const clientOf = ({ accessKeyId, secretAccessKey, region }: S3Settings) =>
   // A request that fails for a moment is tried again, not ten times as by default.
   new AwsClient({ accessKeyId, secretAccessKey, region, service: "s3", retries: 2 });
 
-async function call(settings: S3Settings, path: string, init: RequestInit) {
-  const response = await clientOf(settings).fetch(addressOf(path, settings), {
-    ...init,
-    signal: AbortSignal.timeout(TIMEOUT),
-  });
+/** An error of the client may quote what it was given: only a sentence of ours goes up. */
+async function reaching<T>(request: () => Promise<T>) {
+  try {
+    return await request();
+  } catch {
+    throw new Error("The storage could not be reached: check the S3 variables");
+  }
+}
+
+async function call(given: S3Settings, path: string, init: RequestInit) {
+  const settings = checkedSettings(given);
+  const response = await reaching(() =>
+    clientOf(settings).fetch(addressOf(path, settings), {
+      ...init,
+      signal: AbortSignal.timeout(TIMEOUT),
+    }),
+  );
   if (response.ok) return response;
   const code = errorCodeOf(await response.text());
   // A missing file is for the caller to say; a missing bucket is a mistake of the settings.
@@ -46,9 +58,12 @@ export async function remove(settings: S3Settings, path: string) {
 }
 
 /** A signed address: whoever has it opens the file for `seconds`, with no key. */
-export async function link(settings: S3Settings, path: string, seconds: number) {
+export async function link(given: S3Settings, path: string, seconds: number) {
+  const settings = checkedSettings(given);
   const address = new URL(addressOf(path, settings));
   address.searchParams.set("X-Amz-Expires", String(seconds));
-  const signed = await clientOf(settings).sign(address.toString(), { aws: { signQuery: true } });
+  const signed = await reaching(() =>
+    clientOf(settings).sign(address.toString(), { aws: { signQuery: true } }),
+  );
   return signed.url;
 }

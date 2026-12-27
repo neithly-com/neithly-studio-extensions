@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { addressOf, contentTypeOf, errorCodeOf, isFilePath } from "./address.ts";
+import { addressOf, checkedSettings, contentTypeOf, errorCodeOf, isFilePath } from "./address.ts";
 
 const settings = {
   bucket: "shop",
@@ -51,4 +51,20 @@ test("reads the code of an error, and nothing else of it", () => {
     "<Error><Code>SignatureDoesNotMatch</Code><AWSAccessKeyId>k</AWSAccessKeyId></Error>";
   assert.equal(errorCodeOf(body), "SignatureDoesNotMatch");
   assert.equal(errorCodeOf("<html>502</html>"), undefined);
+});
+
+test("refuses settings a request cannot be made of, without saying their value", () => {
+  assert.deepEqual(checkedSettings(settings), settings);
+  for (const wrong of [
+    { endpoint: "localhost:9000" },
+    { endpoint: "http://name:hidden@localhost:9000" },
+    { accessKeyId: "hidden\n" },
+    { secretAccessKey: "hid den" },
+    { region: "hidden region" },
+  ]) {
+    assert.throws(
+      () => checkedSettings({ ...settings, ...wrong }),
+      (error: Error) => error.message.startsWith("S3_") && !error.message.includes("hid"),
+    );
+  }
 });

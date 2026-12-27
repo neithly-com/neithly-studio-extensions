@@ -5,6 +5,7 @@
     {
       "op": "files",
       "paths": [
+        "locales/fr.json",
         "src/address.ts",
         "src/delete-file.node.ts",
         "src/file-path.ts",

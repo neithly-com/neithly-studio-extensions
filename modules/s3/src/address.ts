@@ -49,3 +49,29 @@ export function addressOf(path: string, { bucket, region, endpoint }: S3Settings
 
 /** The code of an error of S3 (`NoSuchKey`): the rest of its answer may repeat the key used. */
 export const errorCodeOf = (body: string) => /<Code>([A-Za-z0-9]{1,60})<\/Code>/.exec(body)?.[1];
+
+/** Printable, with no space: what a key may be, and what a header takes. */
+const KEY = /^[\x21-\x7e]+$/;
+
+/**
+ * The settings, read and checked before a request is made of them. An error names the variable,
+ * never its value.
+ */
+export function checkedSettings(settings: S3Settings): S3Settings {
+  const { bucket, region, endpoint, accessKeyId, secretAccessKey } = settings;
+  if (endpoint !== "") {
+    const url = URL.canParse(endpoint) ? new URL(endpoint) : undefined;
+    const isWeb = url?.protocol === "https:" || url?.protocol === "http:";
+    if (!isWeb || url.username !== "" || url.password !== "" || url.search !== "" || url.hash !== "") {
+      throw new Error("S3_ENDPOINT is an address such as https://host, with no user nor password");
+    }
+  }
+  if (!/^[A-Za-z0-9-]+$/.test(region)) throw new Error("S3_REGION is a name such as eu-west-3");
+  if (!KEY.test(accessKeyId)) {
+    throw new Error("S3_ACCESS_KEY_ID holds a space or a line break, or is not a key");
+  }
+  if (!KEY.test(secretAccessKey)) {
+    throw new Error("S3_SECRET_ACCESS_KEY holds a space or a line break, or is not a key");
+  }
+  return { bucket, region, endpoint, accessKeyId, secretAccessKey };
+}
