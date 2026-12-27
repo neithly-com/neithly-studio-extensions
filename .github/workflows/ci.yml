@@ -151,7 +151,8 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           # The console is embedded in the CLI: its client of the API is generated first.
-          pnpm turbo run generate build --filter=@repo/cli...
+          pnpm turbo run generate --filter=@repo/web...
+          pnpm turbo run build --filter=@repo/cli...
       - name: The permissions core on the people of a project
         env:
           CLI: ${{ github.workspace }}/tool/packages/cli/dist/neithly-studio.js
