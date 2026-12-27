@@ -73,23 +73,52 @@ export function settingsProblems(
   /** Whether the project has groups. A file alone cannot tell: unknown is taken as yes. */
   groupsOn = true,
 ): string[] {
-  if (!isObject(doc)) return ["The document is not an object"];
-  const problems: string[] = [];
-  if (doc["version"] !== 1) problems.push("version: must be 1");
+  return settingsFaults(doc, roleIds, profileIds, groupsOn).map((fault) => fault.line);
+}
+
+/**
+ * A rule that is written but cannot give a row: its table has no column that says whose a row is, or
+ * is not in `tables`. It gives no row (closed) and the application still starts, with a warning; any
+ * other fault of the file refuses to start. `message` is what the warning and the check both say.
+ */
+export type ClosedRule = { table: string; path: string; message: string };
+
+const closedMessage = (table: string, path: string, refusal: RuleRefusal | "no-table", scope?: string) => {
+  const column = scope === "own" ? "ownerColumn" : "groupColumn";
+  const what =
+    refusal === "no-table"
+      ? `${table} is not in "tables" of data/scope.json, so ${path} cannot say whose its rows are. Add tables.${table} with its ownerColumn and groupColumn, or remove the rule.`
+      : `${path} gives "${scope}" rows of ${table} but no column of ${table} says ${scope === "own" ? "whose a row is" : "which group a row belongs to"}. Write tables.${table}.${column} in data/scope.json, or remove the rule.`;
+  return `${what} Until then the rule gives no row.`;
+};
+
+export type Fault = { line: string; closed?: ClosedRule };
+
+/** The faults of a document: each line with its path, and for the two that only close a rule, what it says. */
+export function settingsFaults(
+  doc: unknown,
+  roleIds?: readonly string[],
+  profileIds?: readonly string[],
+  groupsOn = true,
+): Fault[] {
+  if (!isObject(doc)) return [{ line: "The document is not an object" }];
+  const problems: Fault[] = [];
+  const add = (line: string, closed?: ClosedRule) => problems.push(closed === undefined ? { line } : { line, closed });
+  if (doc["version"] !== 1) add("version: must be 1");
   const tables = doc["tables"];
   const tableColumns: Record<string, { ownerColumn: string | null; groupColumn: string | null }> = {};
-  if (!isObject(tables)) problems.push("tables: missing");
+  if (!isObject(tables)) add("tables: missing");
   else {
     for (const [name, columns] of Object.entries(tables)) {
-      if (!isIdentifier(name)) problems.push(`tables.${name}: not a valid table name`);
+      if (!isIdentifier(name)) add(`tables.${name}: not a valid table name`);
       if (!isObject(columns)) {
-        problems.push(`tables.${name}: an object with ownerColumn and groupColumn`);
+        add(`tables.${name}: an object with ownerColumn and groupColumn`);
         continue;
       }
       const owner = columns["ownerColumn"] ?? null;
       const group = columns["groupColumn"] ?? null;
-      if (owner !== null && !isIdentifier(owner)) problems.push(`tables.${name}.ownerColumn: not a valid column name`);
-      if (group !== null && !isIdentifier(group)) problems.push(`tables.${name}.groupColumn: not a valid column name`);
+      if (owner !== null && !isIdentifier(owner)) add(`tables.${name}.ownerColumn: not a valid column name`);
+      if (group !== null && !isIdentifier(group)) add(`tables.${name}.groupColumn: not a valid column name`);
       tableColumns[name] = { ownerColumn: isIdentifier(owner) ? owner : null, groupColumn: isIdentifier(group) ? group : null };
     }
   }
@@ -97,34 +126,40 @@ export function settingsProblems(
     const rules = doc[name];
     if (!isObject(rules)) {
       // Older files have no profileRules: none is no rule, which is closed.
-      if (name === "rules" || rules !== undefined) problems.push(`${name}: missing`);
+      if (name === "rules" || rules !== undefined) add(`${name}: missing`);
       return;
     }
     for (const [table, byHolder] of Object.entries(rules)) {
       const columns = tableColumns[table];
-      if (columns === undefined) problems.push(`${name}.${table}: the table is not in "tables"`);
+      if (columns === undefined) {
+        const path = `${name}.${table}`;
+        add(`${path}: the table is not in "tables"`, { table, path, message: closedMessage(table, path, "no-table") });
+      }
       if (!isObject(byHolder)) {
-        problems.push(`${name}.${table}: an object by ${what} id`);
+        add(`${name}.${table}: an object by ${what} id`);
         continue;
       }
       for (const [holder, byAction] of Object.entries(byHolder)) {
-        if (known !== undefined && !known.includes(holder)) problems.push(`${name}.${table}.${holder}: no such ${what} id`);
+        if (known !== undefined && !known.includes(holder)) add(`${name}.${table}.${holder}: no such ${what} id`);
         if (!isObject(byAction)) {
-          problems.push(`${name}.${table}.${holder}: an object by action`);
+          add(`${name}.${table}.${holder}: an object by action`);
           continue;
         }
         for (const [action, one] of Object.entries(byAction)) {
           const where = `${name}.${table}.${holder}.${action}`;
           const parsed = parseCode(one);
           if (parsed === null) {
-            problems.push(`${where}: a scope is all, own, group, or group+1 to group+3 / group-1 to group-3`);
+            add(`${where}: a scope is all, own, group, or group+1 to group+3 / group-1 to group-3`);
             continue;
           }
           const refusal = checkRule(
             { action: action as Rule["action"], ...parsed },
             { groupsOn, ownerColumn: columns?.ownerColumn ?? null, groupColumn: columns?.groupColumn ?? null },
           );
-          if (refusal !== null) problems.push(`${where}: ${refusal}`);
+          // A table that is not in "tables" is said once, for the whole table.
+          if (refusal === "no-column" && columns !== undefined) {
+            add(`${where}: ${refusal}`, { table, path: where, message: closedMessage(table, where, refusal, parsed.scope) });
+          } else if (refusal !== null && !(refusal === "no-column" && columns === undefined)) add(`${where}: ${refusal}`);
         }
       }
     }
@@ -134,19 +169,42 @@ export function settingsProblems(
   return problems;
 }
 
-/** Reads a document: sound or it throws, which is how an application refuses to start on a bad file. */
-export function parseSettings(source: string): ScopeSettings {
+/** The rules of a document that give no row, with what to tell the person (warning and check say the same). */
+export function closedRules(doc: unknown): ClosedRule[] {
+  return settingsFaults(doc).flatMap((fault) => (fault.closed === undefined ? [] : [fault.closed]));
+}
+
+/**
+ * Reads a document: sound or it throws, which is how an application refuses to start on a bad file.
+ * The one exception is a rule that cannot give a row (no column, table not in `tables`): it is kept
+ * closed, its table is protected with no column so that it can never open, and `closed` says what to
+ * warn about. Nothing else is tolerated.
+ */
+export function readSettings(source: string): { settings: ScopeSettings; closed: ClosedRule[] } {
   let doc: unknown;
   try {
     doc = JSON.parse(source);
   } catch {
     throw new Error("data/scope.json is not valid JSON");
   }
-  const problems = settingsProblems(doc);
-  if (problems.length > 0) throw new Error(`data/scope.json is not valid: ${problems.join("; ")}`);
+  const faults = settingsFaults(doc);
+  const fatal = faults.filter((fault) => fault.closed === undefined);
+  if (fatal.length > 0) throw new Error(`data/scope.json is not valid: ${fatal.map((fault) => fault.line).join("; ")}`);
   const settings = doc as Omit<ScopeSettings, "profileRules"> & { profileRules?: RulesByTable };
-  return { ...settings, profileRules: settings.profileRules ?? {} };
+  const tables = { ...settings.tables };
+  // A table with rules but no entry would be taken as not protected, which opens every row: protect it with no column.
+  for (const fault of faults) {
+    if (fault.closed !== undefined && tables[fault.closed.table] === undefined) {
+      tables[fault.closed.table] = { ownerColumn: null, groupColumn: null };
+    }
+  }
+  return {
+    settings: { ...settings, tables, profileRules: settings.profileRules ?? {} },
+    closed: faults.flatMap((fault) => (fault.closed === undefined ? [] : [fault.closed])),
+  };
 }
+
+export const parseSettings = (source: string): ScopeSettings => readSettings(source).settings;
 
 /** The rules of a role on a table, as the resolver reads them. */
 export function rulesOf(settings: ScopeSettings, who: Holder, table: string): Rule[] {

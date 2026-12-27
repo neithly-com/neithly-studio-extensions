@@ -215,3 +215,25 @@ test("simulation: a group reaches its members' own rows, or its groups with the 
   assert.deepEqual(await decideForGroup(store, { ...who(), groupId: "empty" }), { kind: "none" });
   assert.deepEqual(await decideForGroup(store, { ...who({ roleId: "r_other" }), groupId: "g1" }), { kind: "none" });
 });
+
+test("a closed rule gives no row to read, change, delete or create, and does not close the valid rule of another holder", async () => {
+  // Two profiles: one asks for the group of a table that has no group column, the other for its own rows.
+  const rules = {
+    "p_group:orders": [{ action: "row", scope: "group", levels: 0 }] as Rule[],
+    "p_own:orders": [{ action: "row", scope: "own", levels: 0 }] as Rule[],
+  };
+  const world = { tables: { orders: { ownerColumn: "owner_id", groupColumn: null } }, rules, groups: { "0": ["lille"] } };
+  for (const action of ["read", "update", "delete", "create"] as const) {
+    const closed = await decideFor(world, { action, ...profiles("p_group") });
+    assert.deepEqual(closed, { kind: "none" });
+    assert.equal(allowsRow(closed, { team_id: "lille", owner_id: "ada" }), false);
+    const kept = await decideFor(world, { action, ...profiles("p_group", "p_own") });
+    assert.deepEqual(kept, { kind: "own", column: "owner_id", userId: "ada" });
+    assert.equal(allowsRow(kept, { team_id: "lille", owner_id: "bob" }), false);
+  }
+  // A table with rules and no column at all, as the file reads it when it is not in "tables": closed for everyone.
+  const bare = { tables: { orders: { ownerColumn: null, groupColumn: null } }, rules: { "r_seller:orders": [{ action: "row", scope: "all" as const, levels: 0 }, ] as Rule[] } };
+  assert.deepEqual(await decideFor(bare), { kind: "all" });
+  const nobody = { ...bare, rules: { "r_seller:orders": [{ action: "row", scope: "own" as const, levels: 0 }] as Rule[] } };
+  assert.deepEqual(await decideFor(nobody), { kind: "none" });
+});

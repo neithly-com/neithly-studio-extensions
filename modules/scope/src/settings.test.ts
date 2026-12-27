@@ -4,7 +4,7 @@ import { test } from "node:test";
 import "../../../scripts/provider-stubs.ts";
 
 // After the stubs, which let the files import each other without their extension.
-const { checkRule, parseSettings, rulesOf, settingsProblems } = await import("./settings.ts");
+const { checkRule, parseSettings, readSettings, rulesOf, settingsProblems } = await import("./settings.ts");
 
 const full = { groupsOn: true, ownerColumn: "owner_id", groupColumn: "team_id" };
 const rule = (scope: "all" | "group" | "own", levels = 0, action: "row" | "read" = "row") =>
@@ -95,4 +95,35 @@ test("profile rules are checked like role rules, apart, and an older file withou
   assert.deepEqual(rulesOf(parseSettings(JSON.stringify(good)), { kind: "profile", id: "p_courier" }, "orders"), [
     { action: "row", scope: "own", levels: 0 },
   ]);
+});
+
+test("a rule with no column, or on a table that is not in tables, is closed and the file still reads", () => {
+  const noGroup = sound() as Record<string, any>;
+  noGroup.tables.orders.groupColumn = null;
+  const read = readSettings(JSON.stringify(noGroup));
+  assert.equal(read.closed.length, 1);
+  assert.equal(read.closed[0]!.table, "orders");
+  assert.match(read.closed[0]!.message, /tables\.orders\.groupColumn/);
+  assert.deepEqual(read.settings.tables.orders, { ownerColumn: "owner_id", groupColumn: null });
+
+  const noOwner = sound() as Record<string, any>;
+  noOwner.tables.orders.ownerColumn = null;
+  noOwner.rules.orders.r_seller.row = "own";
+  assert.ok(readSettings(JSON.stringify(noOwner)).closed.some((rule) => /ownerColumn/.test(rule.message)));
+
+  // A table with rules and no entry is protected with no column: taken as unprotected it would open every row.
+  const absent = sound() as Record<string, any>;
+  absent.rules.invoices = { r_seller: { row: "all" } };
+  const gone = readSettings(JSON.stringify(absent));
+  assert.deepEqual(gone.settings.tables.invoices, { ownerColumn: null, groupColumn: null });
+  assert.equal(gone.closed.length, 1);
+});
+
+test("only those two faults are tolerated: any other still refuses, even next to them", () => {
+  const doc = sound() as Record<string, any>;
+  doc.tables.orders.groupColumn = null;
+  doc.rules.orders.r_seller.read = "group+9";
+  assert.throws(() => readSettings(JSON.stringify(doc)), /not valid/);
+  const noGroups = sound() as Record<string, any>;
+  assert.deepEqual(readSettings(JSON.stringify(noGroups)).closed, []);
 });

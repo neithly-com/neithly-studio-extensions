@@ -28,6 +28,7 @@
         "src/row-in-scope.node.ts",
         "src/rows.ts",
         "src/scope-data.ts",
+        "src/scope.check.ts",
         "src/scope.provider.ts",
         "src/scope.ts",
         "src/settings.ts",
@@ -103,6 +104,10 @@
       "op": "node",
       "file": "src/row-in-scope.node.ts",
       "category": "auth"
+    },
+    {
+      "op": "check",
+      "file": "src/scope.check.ts"
     }
   ]
 }
