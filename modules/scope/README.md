@@ -55,7 +55,7 @@ rules only, the Admin bypass stays the core's). In code, the same through the `s
 
 `filterServiceFor(db, settings)` gives `filterFor({ userId, table, scope })`: the rows a person reaches under a
 scope code (`own`, `group+1`…) given by an extension that holds its own scopes, such as the named permissions.
-It reads the table's columns and the groups, not the rules of roles and profiles. A table Scope does not
+It reads the table's columns and the groups, not the rules of the roles. A table Scope does not
 protect is not narrowed; a code that is not one is closed. How it is lent to the other extensions (the
 services of the application) is the core's to decide.
 
@@ -120,7 +120,7 @@ that a row out of scope is not read, not changed and not deleted.
 - `screens/scope.screen.json`: the page "Scope" (where the groups come from, the hierarchy).
 - `screens/scope-cell.screen.json`: at `permissions#matrix.cell@1`, a `choice-group` in the menu of each right of
   the grid of the core. It writes one value, the scope code, in `data/scope.json` at
-  `rules.{row}.{column}.{field}` (table, role or profile id, action: the order of the two files of the core and of Profiles) and its mark shows on the icon: `●` all,
+  `rules.{row}.{column}.{field}` (table, role id, action: the order of the file of the core) and its mark shows on the icon: `●` all,
   `▲` group (n, n±x), `■` their own. The scope comes from Scope, not from the core.
 
 - `screens/scope-row.screen.json`: at `permissions#matrix.row@1`, the same choice for the scope of the whole
