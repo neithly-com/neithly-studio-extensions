@@ -33,7 +33,8 @@ export const drizzleStore = (db: Db, settings: ScopeSettings): GroupStore => ({
         .select({ id: scopeUserGroups.userId })
         .from(scopeUserGroups)
         .where(eq(scopeUserGroups.groupId, groupId));
-      return rows.map((row) => row.id);
+      // The id of a person is the type of the table of people (a number, a uuid): read as text everywhere.
+      return rows.map((row) => String(row.id));
     }
     const table = assertIdentifier(groups.peopleTable, "The table of the people");
     const idColumn = assertIdentifier(groups.peopleIdColumn, "The id column of the people");
@@ -72,7 +73,7 @@ async function groupsOf(
     const rows = await db
       .select({ id: scopeUserGroups.groupId })
       .from(scopeUserGroups)
-      .where(eq(scopeUserGroups.userId, userId));
+      .where(eq(scopeUserGroups.userId, userId as never));
     return rows.map((row) => row.id);
   }
   const table = assertIdentifier(config.peopleTable, "The table of the people");

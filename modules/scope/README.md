@@ -88,7 +88,7 @@ screen and for `check`.
 
 `groups.source` in the file: no group (and "group" is not offered); a **column of the table of the
 people** (`peopleTable`, `peopleIdColumn`, `peopleGroupColumn`); or **a table of groups**
-(`scope_user_groups`, several groups for a person). With `hierarchical`, a group may have a parent
+(`scope_user_groups`, several groups for a person; a row points at the person of the project and goes with them, a group is given only to a person who has a row). With `hierarchical`, a group may have a parent
 (`scope_groups.parent_id`): no cycle, at most 10 levels below a root (the rules still ask for n±x up to 3),
 checked in a transaction under a lock. The package keeps a table of paths (`scope_group_paths`), so that
 n±x is one indexed read.

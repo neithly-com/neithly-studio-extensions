@@ -9,3 +9,17 @@ sdk=node_modules/@repo/extension-sdk
 mkdir -p "$sdk"
 echo '{"name":"@repo/extension-sdk","version":"0.0.0","type":"module","exports":"./index.js"}' > "$sdk/package.json"
 echo 'export const defineTable = (table) => table;' > "$sdk/index.js"
+# The people of a project (ADR 0100): a table `auth_users` and a column that points at it, deleting with it.
+people=node_modules/@neithly-com/sdk
+mkdir -p "$people"
+echo '{"name":"@neithly-com/sdk","version":"0.0.0","type":"module","exports":{"./table":"./table.js"}}' > "$people/package.json"
+cat > "$people/table.js" <<'JS'
+import { snakeCase, text } from "drizzle-orm/pg-core";
+const table = snakeCase.table("auth_users", { id: text().primaryKey() });
+const rows = {
+  table,
+  columns: { id: table.id },
+  link: () => text().notNull().references(() => table.id, { onDelete: "cascade" }),
+};
+export const users = { with: () => rows };
+JS

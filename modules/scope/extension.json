@@ -28,8 +28,11 @@
       "scope_group_paths",
       "scope_user_groups"
     ],
-    "hooks": [
-      "api.person-created@1"
+    "screens": [
+      "permissions#matrix.cell@1",
+      "profiles#matrix.cell@1",
+      "permissions#matrix.row@1",
+      "ui.project-page@1"
     ]
   },
   "docs": {
@@ -37,7 +40,7 @@
   },
   "engines": {
     "plan": "1",
-    "neithly-studio": ">=2026.12.25"
+    "neithly-studio": ">=2026.12.27"
   },
   "requires": [
     {

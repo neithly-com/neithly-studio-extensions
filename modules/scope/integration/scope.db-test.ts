@@ -12,6 +12,7 @@ import pg from "pg";
 
 import { scopeGroupPaths } from "../src/group-paths.table.ts";
 import { scopeGroups } from "../src/groups.table.ts";
+import { people as peopleOfProject } from "../src/people.ts";
 import { scopeUserGroups } from "../src/user-groups.table.ts";
 import { groupAdmin, TreeRefused } from "../src/group-admin.ts";
 import { missingIndexes, warnMissingIndexes } from "../src/index-check.ts";
@@ -95,10 +96,14 @@ const titlesOf = async (where: ReturnType<typeof sql>) =>
 
 before(async () => {
   await admin.query(`create database ${databaseName}`);
-  const schema = { scopeGroups, scopeGroupPaths, scopeUserGroups, orders, people };
+  const schema = { scopeGroups, scopeGroupPaths, scopeUserGroups, orders, people, authUsers: peopleOfProject.table };
   const { apply } = await pushSchema(schema, db as never);
   await apply();
 
+  // The people of the project: a group is given only to a person who has a row (ADR 0100).
+  await db.insert(peopleOfProject.table as never).values(
+    ["ada", "bob", "cat", "dan", "hal", "pat", "eve", "gil", "fay", "root"].map((id) => ({ id })) as never,
+  );
   // Direction > North > Lille, Paris; Lille > Sales.
   await groups.createGroup("dir", "Direction");
   await groups.createGroup("north", "North", "dir");
@@ -469,4 +474,14 @@ test("simulation: a group reaches exactly the rows its members reach, over real 
   assert.deepEqual(owners, [...byMembers].sort());
   assert.equal(kindOf(store, { roleId: "r_manager", profileIds: [], table: "orders", action: "read" }), "all");
   assert.equal(kindOf(store, { roleId: "r_manager", profileIds: [], table: "orders", action: "update" }), "group");
+});
+
+test("a group is given only to a person who has a row; their row going takes their groups", async () => {
+  await assert.rejects(groups.addMember("nobody", "lille"), /create the row first/);
+  await db.insert(peopleOfProject.table as never).values({ id: "tmp" } as never);
+  await groups.addMember("tmp", "lille");
+  await groups.addMember("tmp", "lille"); // twice is once
+  assert.deepEqual(await drizzleStore(db as never, settings).visibleGroups("tmp", 0), ["lille"]);
+  await db.delete(peopleOfProject.table as never).where(sql`id = 'tmp'`);
+  assert.deepEqual(await drizzleStore(db as never, settings).visibleGroups("tmp", 0), []);
 });

@@ -3,6 +3,9 @@ import { eq, sql } from "drizzle-orm";
 import type { Db } from "./context";
 import { scopeGroupPaths } from "./group-paths.table";
 import { scopeGroups } from "./groups.table";
+import { people } from "./people";
+import { rowsOf } from "./rows";
+import { scopeUserGroups } from "./user-groups.table";
 import { buildPaths, checkMove, MAX_DEPTH, type MoveRefusal, type Parents } from "./groups";
 
 /** Held for the length of a change to the tree: two changes at once could each pass the check alone. */
@@ -36,6 +39,14 @@ export class TreeRefused extends Error {
   }
 }
 
+/** Nobody to put in a group: the person has no row in the table of people. */
+export class PersonMissing extends Error {
+  constructor(userId: string) {
+    super(`create the row first: ${userId} has no row in the table of people`);
+    this.name = "PersonMissing";
+  }
+}
+
 export function groupAdmin(db: Db) {
   const change = <T>(work: (tx: Tx) => Promise<T>) =>
     db.transaction(async (tx) => {
@@ -62,6 +73,14 @@ export function groupAdmin(db: Db) {
         await tx.update(scopeGroups).set({ parentId }).where(eq(scopeGroups.id, id));
         await rebuildPaths(tx, parents.set(id, parentId));
       }),
+    /** Puts a person in a group. A person with no row in the table of people is refused: create the row first. */
+    addMember: async (userId: string, groupId: string) => {
+      const found = await db.execute(
+        sql`select 1 as found from ${people.table} where ${people.columns.id}::text = ${userId} limit 1`,
+      );
+      if (rowsOf(found).length === 0) throw new PersonMissing(userId);
+      await db.insert(scopeUserGroups).values({ userId, groupId }).onConflictDoNothing();
+    },
     deleteGroup: (id: string) =>
       change(async (tx) => {
         const parents = await parentsOf(tx);

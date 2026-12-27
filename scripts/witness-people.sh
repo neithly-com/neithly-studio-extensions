@@ -41,18 +41,25 @@ database="witness_$$"
 psql "$PGURL" -q -c "create database $database"
 url=$(node -e 'const u=new URL(process.argv[1]); u.pathname="/"+process.argv[2]; console.log(u.href)' "$PGURL" "$database")
 (cd "$witness/packages/db" && DATABASE_URL="$url" node node_modules/drizzle-kit/bin.cjs push --force > /dev/null)
-psql "$url" -v ON_ERROR_STOP=1 -q <<'SQL'
+# What the module keeps for each person: its table, the columns, and a row for person 1 and one for person 2.
+case "$key" in
+  neithly-com--scope)
+    kept=scope_user_groups; columns="user_id, group_id"; rows="(1, 'g1'), (2, 'g1')"; extra="(99, 'g1')" ;;
+  *)
+    kept=permissions_user_roles; columns="user_id, role_id"; rows="(1, 'r_admin'), (2, 'r_seller')"; extra="(99, 'r_seller')" ;;
+esac
+psql "$url" -v ON_ERROR_STOP=1 -q <<SQL
 insert into clients (first_name) values ('Ada'), ('Bob');
-insert into permissions_user_roles (user_id, role_id) values (1, 'r_admin'), (2, 'r_seller');
+insert into $kept ($columns) values $rows;
 delete from clients where id = 1;
-do $$ begin
-  if (select count(*) from permissions_user_roles) <> 1 then raise exception 'the role of a deleted person stayed'; end if;
+do \$\$ begin
+  if (select count(*) from $kept) <> 1 then raise exception 'what a deleted person had stayed'; end if;
   begin
-    insert into permissions_user_roles (user_id, role_id) values (99, 'r_seller');
-    raise exception 'a role was given to a person with no row';
+    insert into $kept ($columns) values $extra;
+    raise exception 'a row was kept for a person with no row';
   exception when foreign_key_violation then null;
   end;
-end $$;
+end \$\$;
 SQL
 psql "$PGURL" -q -c "drop database $database"
-echo "witness-people: a role goes with its person, and none is given to a person with no row"
+echo "witness-people: what a module keeps goes with its person, and none is kept for a person with no row"
