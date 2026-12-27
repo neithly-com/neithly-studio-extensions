@@ -36,17 +36,18 @@
     "default": "By default"
   },
   "preview": {
-    "intro": "The strongest right each role has on each table: from nothing to delete. Change a right in the Rights tab."
+    "intro": "The strongest right each role and profile has on each table: from nothing to everything. Change a right in the Rights tab."
   },
   "heat": {
     "none": "No right",
     "read": "Read",
     "create": "Create",
-    "update": "Modify",
-    "delete": "Delete"
+    "update": "Change",
+    "delete": "Delete",
+    "all": "All"
   },
   "simulation": {
-    "intro": "Choose a role and some profiles: the rows each one would see, counted on Dev, nothing is changed.",
+    "intro": "Choose a person or a group: the rows each one would see, counted on Dev, nothing is changed.",
     "title": "What this role and these profiles can do",
     "person": "User",
     "group": "Group"
