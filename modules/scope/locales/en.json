@@ -1,0 +1,67 @@
+{
+  "title": "Scope",
+  "intro": "How \"their own\" and \"the group\" are worked out. The rows each role reaches are set in the Rights tab.",
+  "groups": {
+    "heading": "The groups",
+    "table": "Table of groups"
+  },
+  "tree": {
+    "limits": "With a Parent column, the rights can aim at \"their group\" and up to 3 levels below or above. Without it, the groups are flat."
+  },
+  "cell": {
+    "title": "Scope",
+    "label": "Rows",
+    "all": "All rows",
+    "group": "Their group",
+    "groupPlus1": "Their group and 1 level below",
+    "groupPlus2": "Their group and 2 levels below",
+    "groupPlus3": "Their group and 3 levels below",
+    "groupMinus1": "Their group and 1 level above",
+    "groupMinus2": "Their group and 2 levels above",
+    "groupMinus3": "Their group and 3 levels above",
+    "own": "Their own rows",
+    "level": {
+      "group": "n",
+      "groupPlus1": "n+1",
+      "groupPlus2": "n+2",
+      "groupPlus3": "n+3",
+      "groupMinus1": "n−1",
+      "groupMinus2": "n−2",
+      "groupMinus3": "n−3"
+    }
+  },
+  "row": {
+    "title": "Scope of the line",
+    "label": "Rows of the line"
+  },
+  "removal": {
+    "title": "Every right closes",
+    "text": "Without Scope, the rights of Permissions that Scope narrows close: nobody reaches those rows until the rights are opened again, table by table. Nothing opens.",
+    "table": "Table",
+    "who": "Role",
+    "action": "Action",
+    "effect": "Effect",
+    "closed": "Closed"
+  },
+  "types": {
+    "groups": {
+      "label": "Groups",
+      "columns": {
+        "name": "Name",
+        "parent": "Parent"
+      }
+    },
+    "memberships": {
+      "label": "Memberships",
+      "columns": {
+        "person": "Person",
+        "group": "Group"
+      }
+    },
+    "users": {
+      "columns": {
+        "group": "Group"
+      }
+    }
+  }
+}

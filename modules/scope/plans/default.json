@@ -1,0 +1,108 @@
+{
+  "plan": 1,
+  "settings": {},
+  "operations": [
+    {
+      "op": "files",
+      "paths": [
+        "data/scope.json",
+        "locales/en.json",
+        "locales/fr.json",
+        "screens/scope-cell.screen.json",
+        "screens/scope-profile-cell.screen.json",
+        "screens/scope-row.screen.json",
+        "screens/scope.screen.json",
+        "src/adopt.ts",
+        "src/context.ts",
+        "src/drizzle-store.ts",
+        "src/group-of-person.node.ts",
+        "src/groups.ts",
+        "src/groups.type.ts",
+        "src/identifier.ts",
+        "src/in-scope.ts",
+        "src/index-check.ts",
+        "src/members.ts",
+        "src/memberships.type.ts",
+        "src/people.ts",
+        "src/resolve.ts",
+        "src/row-in-scope.node.ts",
+        "src/rows.ts",
+        "src/scope-data.ts",
+        "src/scope.provider.ts",
+        "src/scope.ts",
+        "src/settings.ts",
+        "src/source.ts"
+      ]
+    },
+    {
+      "op": "type",
+      "file": "src/groups.type.ts",
+      "label": "Groups",
+      "unique": true,
+      "columns": [
+        {
+          "name": "name",
+          "label": "Name",
+          "kind": "text"
+        },
+        {
+          "name": "parent",
+          "label": "Parent",
+          "kind": "link",
+          "to": "self",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "op": "type",
+      "file": "src/memberships.type.ts",
+      "label": "Memberships",
+      "unique": true,
+      "optional": true,
+      "columns": [
+        {
+          "name": "person",
+          "label": "Person",
+          "kind": "link",
+          "to": "users"
+        },
+        {
+          "name": "group",
+          "label": "Group",
+          "kind": "link",
+          "to": "groups"
+        }
+      ]
+    },
+    {
+      "op": "people",
+      "file": "src/people.ts",
+      "columns": [
+        {
+          "name": "group",
+          "label": "Group",
+          "kind": "link",
+          "to": "groups",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "op": "provider",
+      "kind": "service",
+      "name": "scope",
+      "file": "src/scope.provider.ts"
+    },
+    {
+      "op": "node",
+      "file": "src/group-of-person.node.ts",
+      "category": "auth"
+    },
+    {
+      "op": "node",
+      "file": "src/row-in-scope.node.ts",
+      "category": "auth"
+    }
+  ]
+}

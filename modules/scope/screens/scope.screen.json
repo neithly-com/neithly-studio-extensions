@@ -1,0 +1,46 @@
+{
+  "ui": 1,
+  "id": "scope",
+  "title": {
+    "key": "title"
+  },
+  "at": "permissions#tabs.tab@1",
+  "rank": 50,
+  "body": [
+    {
+      "type": "text",
+      "text": {
+        "key": "intro"
+      }
+    },
+    {
+      "type": "stack",
+      "panel": true,
+      "children": [
+        {
+          "type": "heading",
+          "text": {
+            "key": "groups.heading"
+          }
+        },
+        {
+          "type": "typed-table",
+          "tableType": "groups",
+          "label": {
+            "key": "groups.table"
+          },
+          "needs": [
+            "name",
+            "parent"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": {
+        "key": "tree.limits"
+      }
+    }
+  ]
+}
