@@ -200,6 +200,8 @@ export function kindOf(store: ScopeStore, who: Who): ScopeKind {
   return "none";
 }
 
+const NO_ROWS: { kind: "none" } = { kind: "none" };
+
 /** The rows of a whole group: its groups (a count of rows), or its members' own rows (at most N). */
 export type GroupDecision =
   | { kind: "all" }
@@ -219,17 +221,17 @@ export async function decideForGroup(store: GroupStore, who: Who & { groupId: st
     rulesThatCount(store, who).map(async (rule): Promise<GroupDecision> => {
       if (rule.scope === "all") return { kind: "all" };
       if (rule.scope === "own") {
-        if (table.ownerColumn === null) return NONE;
+        if (table.ownerColumn === null) return NO_ROWS;
         const userIds = await store.membersOf(who.groupId);
-        return userIds.length === 0 ? NONE : { kind: "members", column: table.ownerColumn, userIds };
+        return userIds.length === 0 ? NO_ROWS : { kind: "members", column: table.ownerColumn, userIds };
       }
-      if (table.groupColumn === null) return NONE;
+      if (table.groupColumn === null) return NO_ROWS;
       const groups = await store.expandGroups([who.groupId], rule.levels);
-      return groups.length === 0 ? NONE : { kind: "group", column: table.groupColumn, groups };
+      return groups.length === 0 ? NO_ROWS : { kind: "group", column: table.groupColumn, groups };
     }),
   );
   if (each.some((one) => one.kind === "all")) return { kind: "all" };
   const open = each.filter((one) => one.kind !== "none");
-  if (open.length === 0) return NONE;
+  if (open.length === 0) return NO_ROWS;
   return open.length === 1 ? open[0]! : { kind: "any", of: open };
 }
