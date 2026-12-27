@@ -69,7 +69,8 @@ groups_sql=""
 [ "$key" = neithly-com--scope ] && groups_sql="insert into crews (title) values ('G1');"
 psql "$url" -v ON_ERROR_STOP=1 -q <<SQL
 insert into clients (first_name) values ('Ada'), ('Bob');
-$groups_sqlinsert into $kept ($columns) values $rows;
+${groups_sql}
+insert into $kept ($columns) values $rows;
 delete from clients where id = 1;
 do \$\$ begin
   if (select count(*) from $kept) <> 1 then raise exception 'what a deleted person had stayed'; end if;
