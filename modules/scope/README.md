@@ -17,7 +17,6 @@ Scope has no table of its own.
 {
   "version": 1,
   "tables": { "orders": { "ownerColumn": "owner_id", "groupColumn": "team_id" } },
-  "profileRules": { "orders": { "p_courier": { "row": "group" } } },
   "rules": {
     "orders": {
       "r_manager": { "row": "group+1", "read": "all" },
@@ -43,20 +42,6 @@ column**. `settingsProblems` refuses a rule the table or the groups cannot carry
 with its path; the screens call it before they write the file. A person with no role, or a role with no
 rule, has no row. The core works out whether the person is an Admin and whether "Admin passes over" is on,
 and hands Scope `bypass`: Scope never reads the roles itself.
-
-## With Profiles
-
-A person has one role and may have several profiles (ADR 0092). The role wins: when it writes a verdict for
-the table and the action, its scope is the one. When it writes none, the profiles decide, and the scope of
-the right is the one **the profiles write** (`profileRules`, by profile id, in the same file), never the
-role's. Rules to keep nothing from opening by surprise:
-
-- a profile with no rule for the table grants the right and **no row**: closed, like a role with none;
-- the scopes of several profiles **add up** (their rows are those of any of them; `all` absorbs the rest),
-  as their rights do, so taking a profile away can only close;
-- only the profiles whose grant counted are asked: a profile that grants nothing for this action adds nothing.
-
-The core passes `grantedBy: { by: "role" }` or `{ by: "profiles", profileIds }` with the question.
 
 ## Blocks and code
 

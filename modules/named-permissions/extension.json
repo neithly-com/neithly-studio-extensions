@@ -4,7 +4,7 @@
   "id": "neithly-com/named-permissions",
   "name": "Named permissions",
   "version": "1.0.0",
-  "description": "Permissions for actions, such as orders.cancel, given to roles or profiles, with a scope, and required by a route, a workflow or code.",
+  "description": "Permissions for actions, such as orders.cancel, given to roles, with a scope, and required by a route, a workflow or code.",
   "targets": [
     "nestjs"
   ],

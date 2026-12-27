@@ -1,24 +1,23 @@
 # Named permissions
 
-Permissions for actions, such as `orders.cancel` or `delivery.cancel`, given to roles or profiles,
+Permissions for actions, such as `orders.cancel` or `delivery.cancel`, given to roles,
 with a scope when the table has one, and required by a route, a workflow or code (ADR 0092 of
 `neithly-com/neithly-studio`).
 
-It works with the Permissions core alone. Profiles adds grants to profiles, and Scope makes `own` and
-`group` mean something; neither is needed.
+It works with the Permissions core alone. Scope makes `own` and `group` mean
+something; it is not needed.
 
 ## The rules are a file
 
 `data/named-permissions.json` is versioned with the project and goes from Dev to Production by a
-merge. The database holds nothing of this extension: who has which role or profile belongs to
-Permissions and Profiles. Ids are stable, names can be renamed.
+merge. The database holds nothing of this extension: who has which role belongs to
+Permissions. Ids are stable, names can be renamed.
 
 ```json
 {
   "version": 1,
   "permissions": [{ "id": "np_8k2f", "name": "orders.cancel", "table": "orders" }],
-  "roles": { "r_manager": { "np_8k2f": "group" } },
-  "profiles": { "pf_courier": { "np_8k2f": "own" } }
+  "roles": { "r_manager": { "np_8k2f": "group" } }
 }
 ```
 
@@ -31,8 +30,7 @@ Admin, gives a right.
 
 - An unknown permission refuses everyone, and `check` reports it.
 - Admin passes when the core says Admin passes every rule.
-- The role wins: if it writes allow or deny for the permission, that is the answer. Only when it
-  writes nothing do the profiles decide, and a profile only grants, so taking one away can only close.
+- The role decides: if it writes allow or deny for the permission, that is the answer.
 - A scope that cannot apply (Scope not installed) closes: the grant stays written and refuses.
 - Removing the extension never opens a route: `@Requires` is gone from the code with it, and a route
   that still asks refuses everyone. A broken or missing file stops the application from starting.
@@ -59,6 +57,6 @@ when *Required* is on.
 ## The screen
 
 The tab "Named permissions" (`permissions#tabs.tab@1`) is a grid: one row per permission, one column
-per role (read from the Permissions document `permissions.json`) and per profile (`profiles.json`),
+per role (read from the Permissions document `permissions.json`),
 written into `named-permissions.json` by stable id. Both documents must declare `"shared": true` to
 be read; without them the grid shows no columns. Texts are `locales/en.json` and `locales/fr.json`.
