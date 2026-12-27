@@ -1,4 +1,5 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import { type Db } from "./context";
 import { groups } from "./groups.type";
@@ -36,7 +37,7 @@ export const drizzleStore = (db: Db, settings: ScopeSettings): GroupStore => ({
       // The id of a person is the type of the table of people (a number, a uuid): read as text everywhere.
       const result = await db.execute(sql`
         select ${table.columns.person}::text as id from ${table.table}
-        where ${table.columns.group}::text = ${groupId}`);
+        where ${table.columns.group}::text = ${groupId} and ${stillThere(table.columns.group)}`);
       return rowsOf<{ id: string }>(result).map((row) => row.id);
     }
     const result = await db.execute(sql`
@@ -71,6 +72,14 @@ async function expand(db: Db, own: string[], levels: number): Promise<string[]> 
   return [...found];
 }
 
+/**
+ * Whether the group a row names is still a row of the table of groups. A table the project marked itself
+ * may keep a row for a deleted group (no cascade): such a row gives no access, so a right never outlives
+ * its group.
+ */
+const stillThere = (column: SQL | AnyPgColumn) =>
+  sql`exists (select 1 from ${groups.table} where ${groups.columns.id}::text = ${column}::text)`;
+
 /** The groups of a person themselves, from where the project says they are. */
 async function groupsOf(db: Db, userId: string): Promise<string[]> {
   const source = sourceOf();
@@ -80,11 +89,12 @@ async function groupsOf(db: Db, userId: string): Promise<string[]> {
     if (table === undefined) return [];
     const result = await db.execute(sql`
       select ${table.columns.group}::text as id from ${table.table}
-      where ${table.columns.person}::text = ${userId}`);
+      where ${table.columns.person}::text = ${userId} and ${stillThere(table.columns.group)}`);
     return rowsOf<{ id: string }>(result).map((row) => row.id);
   }
   const result = await db.execute(sql`
     select ${people.columns.group}::text as id from ${people.table}
-    where ${people.columns.id}::text = ${userId} and ${people.columns.group} is not null`);
+    where ${people.columns.id}::text = ${userId} and ${people.columns.group} is not null
+      and ${stillThere(people.columns.group)}`);
   return rowsOf<{ id: string }>(result).map((row) => row.id);
 }

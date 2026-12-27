@@ -92,8 +92,8 @@ From the tables of the project that are linked to Scope when it is added (ADR 01
 - an optional column **Group** on the table of type Users (`src/people.ts`): one group per person;
 - or a table of type **Memberships** (`src/memberships.type.ts`, optional), several groups per person: both columns link to rows of the project and go with
   them (a deleted person or group leaves no row, and a person made again takes back no group). That holds for
-  the table Scope makes. A table the project marks itself keeps its own keys: with no cascade a row may stay
-  for a deleted group, and a row that names a group still in `orders` keeps giving that group's rows.
+  the table Scope makes. A table the project marks itself keeps its own keys, and a row that names a deleted
+  group gives nothing: a group is read only while it is still a row of the table of groups.
 
 The source is read at each request: the column Group if it is linked, else the table of memberships, else no
 group (a rule on the group is closed). The hierarchy is the column Parent: the levels n+x and n-x (up to 3)

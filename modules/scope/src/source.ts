@@ -35,9 +35,10 @@ export function isHierarchical(): boolean {
 
 function hasMemberships(): boolean {
   try {
-    return memberships.table() !== undefined;
+    // Memberships point at groups: with no table of groups they name nothing.
+    return memberships.table() !== undefined && groups.table !== undefined;
   } catch {
-    // Expected: no table of the project has the type Users or Groups yet, so the links cannot be read.
+    // Expected: no table of the project has the type Users or Groups yet, so there is nothing to read.
     return false;
   }
 }

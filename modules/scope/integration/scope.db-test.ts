@@ -324,6 +324,27 @@ test("deleting a group of the project takes it out of its members", async () => 
   assert.equal(left.length, 0);
 });
 
+test("a membership of a table with no cascade does not outlive its group", async () => {
+  await db.execute(sql`create table loose_members (user_id text not null, group_id text not null)`);
+  link({ memberships: "loose" });
+  await db.insert(teams).values({ id: "tmp", label: "Tmp", parentId: null });
+  await db.execute(sql`insert into loose_members values ('pat', 'tmp'), ('pat', 'lille')`);
+  await db.insert(orders).values({ title: "tmp-order", ownerId: "q", teamId: "tmp" });
+  const doc = settingsDoc();
+  doc.rules.orders.r_nothing = { row: "group" };
+  use(doc);
+  roleOf["pat"] = "r_nothing";
+  assert.ok((await titlesOf(await scope.scoped(orders, { id: "pat" }))).includes("tmp-order"));
+  await db.delete(teams).where(eq(teams.id, "tmp")); // the row stays in loose_members
+  const left = await titlesOf(await scope.scoped(orders, { id: "pat" }));
+  assert.ok(!left.includes("tmp-order"), "the deleted group still gives its rows");
+  assert.ok(left.includes("ada-lille"), "the groups that remain are still read");
+  delete roleOf["pat"];
+  link({});
+  use(settingsDoc());
+  await db.delete(orders).where(sql`title = 'tmp-order'`);
+});
+
 test("a project with no table of groups and no column Group has no group: a group rule is closed", async () => {
   link({ groups: false });
   const doc = settingsDoc();

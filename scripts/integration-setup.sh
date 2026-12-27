@@ -36,10 +36,19 @@ const members = snakeCase.table("team_members", {
   userId: text().notNull().references(() => table.id, { onDelete: "cascade" }),
   groupId: text().notNull().references(() => equipes.id, { onDelete: "cascade" }),
 });
+// A table the project marked itself, with no cascade: a deleted group leaves its rows.
+const loose = snakeCase.table("loose_members", { userId: text().notNull(), groupId: text().notNull() });
 const rowsOf = (t, columns) => ({ table: t, columns, has: () => true, link: link(t) });
 export const tableType = (label) =>
   label === "Memberships"
-    ? { table: () => (linking().memberships === false ? undefined : rowsOf(members, { person: members.userId, group: members.groupId })) }
+    ? {
+        table: () => {
+          const which = linking().memberships;
+          if (which === false) return undefined;
+          const t = which === "loose" ? loose : members;
+          return rowsOf(t, { person: t.userId, group: t.groupId });
+        },
+      }
     : {
         get table() {
           if (!linking().groups) throw new Error("No table of the project has the type Groups");
