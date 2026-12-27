@@ -342,7 +342,6 @@
               "rowTitle": {
                 "key": "matrix.table"
               },
-              "search": true,
               "heat": {
                 "scale": [
                   {
@@ -594,10 +593,6 @@
                 "path": "profiles",
                 "key": "id",
                 "title": "name"
-              },
-              "scenarios": {
-                "document": "scenarios.json",
-                "path": "scenarios"
               },
               "choose": {
                 "person": {
