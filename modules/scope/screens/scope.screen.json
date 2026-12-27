@@ -33,12 +33,6 @@
             "name",
             "parent"
           ]
-        },
-        {
-          "type": "text",
-          "text": {
-            "key": "groups.where"
-          }
         }
       ]
     },

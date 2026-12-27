@@ -3,7 +3,6 @@
   "intro": "How \"their own\" and \"the group\" are worked out. The rows each role reaches are set in the Rights tab.",
   "groups": {
     "heading": "The groups",
-    "where": "The groups come from your tables linked to Scope: a table of type Groups (Name, optional Parent) and, for one group per person, a Group column on your users. Edit them in the table list.",
     "table": "Table of groups"
   },
   "tree": {

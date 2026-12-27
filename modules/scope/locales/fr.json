@@ -3,7 +3,6 @@
   "intro": "Comment « les siens » et « le groupe » se calculent. Les lignes que chaque rôle atteint se règlent dans l'onglet Droits.",
   "groups": {
     "heading": "Les groupes",
-    "where": "Les groupes viennent de vos tables liées à Portée : une table de type Groupes (Nom, Parent facultatif) et, pour un groupe par personne, une colonne Groupe des utilisateurs. Voir la liste des tables.",
     "table": "Table des groupes"
   },
   "tree": {
