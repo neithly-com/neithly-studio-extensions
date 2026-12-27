@@ -39,12 +39,6 @@
           "text": {
             "key": "groups.where"
           }
-        },
-        {
-          "type": "text",
-          "text": {
-            "key": "tree.limits"
-          }
         }
       ]
     },
