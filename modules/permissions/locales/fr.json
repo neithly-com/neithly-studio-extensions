@@ -30,7 +30,6 @@
     "system": "Système",
     "apart": "Rôle par défaut",
     "add": "Ajouter un rôle",
-    "new": "Nouveau rôle",
     "intro": "Un rôle ne donne et ne retire que les rôles placés sous lui. Le rôle par défaut est à part : qui peut donner un rôle peut y déplacer une personne, ou l’en sortir.",
     "bypasses": "Passe outre toutes les règles",
     "default": "Par défaut"
@@ -43,7 +42,6 @@
     "read": "Lire",
     "create": "Créer",
     "update": "Modifier",
-    "delete": "Supprimer",
     "all": "Tout"
   },
   "simulation": {
