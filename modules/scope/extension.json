@@ -8,7 +8,6 @@
   "targets": [
     "nestjs"
   ],
-  "settings": {},
   "categories": [
     "auth"
   ],

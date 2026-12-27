@@ -16,7 +16,9 @@ Scope has no table of its own.
 ```json
 {
   "version": 1,
-  "tables": { "orders": { "ownerColumn": "owner_id", "groupColumn": "team_id" } },
+  "ownerColumn": "owner_id",
+  "groupColumn": "team_id",
+  "tables": { "legacy_orders": { "ownerColumn": "created_by" } },
   "rules": {
     "orders": {
       "r_manager": { "row": "group+1", "read": "all" },
@@ -38,8 +40,20 @@ A rule is made for a **role** on a **protected table** (one listed in `tables`):
   (**n−x**).
 
 A protected table says whose a row is: an **owner column** (the id of the person) and/or a **group
-column**. `settingsProblems` refuses a rule the table or the groups cannot carry out, and names each fault
-with its path; the screens call it before they write the file. A person with no role, or a role with no
+column**. They are two settings of the Scope tab, **one name each, the same on every table** that has a
+rule (`ownerColumn`, `groupColumn` in `data/scope.json`); `tables.<table>` is only for a table whose
+columns are named otherwise, written by hand (an existing database), and it wins for that table. A table is
+protected as soon as it has a rule.
+
+A rule that needs a column the table cannot give is **closed**: no row to read, change, delete or create,
+and nothing opens. The application still starts and says why in its log, once at start: the column is not in
+the table, its type is not the type of the id it must hold (a person's, a group's), or no column is set at all.
+The database is read once at start: a column added later is seen after a restart, which a deploy does; if the
+database cannot answer, every such rule stays closed until it can. `check` of the project reads the files only
+and says a rule with no column set; a column missing from the database is said by the log. Any other fault of
+the file (unreadable, unknown scope, unknown role) still stops the application from starting.
+
+A person with no role, or a role with no
 rule, has no row. The core works out whether the person is an Admin and whether "Admin passes over" is on,
 and hands Scope `bypass`: Scope never reads the roles itself.
 

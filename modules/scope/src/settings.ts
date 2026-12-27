@@ -9,7 +9,16 @@ import type { Action, Holder, ProtectedTable, Rule, RuleScope } from "./resolve"
  */
 export type ScopeSettings = {
   version: 1;
-  /** The protected tables, and the columns that say whose a row is. */
+  /**
+   * The column that says whose a row is, and the one that says its group, the same name on every table
+   * that has a rule: one setting of the Scope tab, not one per table. Empty: no column, so no row.
+   */
+  ownerColumn?: string | null;
+  groupColumn?: string | null;
+  /**
+   * The exceptions, written by hand: a table whose columns are named otherwise (an existing database).
+   * A table named here is protected even with no rule; any other table is protected by having one.
+   */
   tables: Record<string, ProtectedTable>;
   /** By table, then role id, then action. */
   rules: RulesByTable;
@@ -83,13 +92,13 @@ export function settingsProblems(
  */
 export type ClosedRule = { table: string; path: string; message: string };
 
-const closedMessage = (table: string, path: string, refusal: RuleRefusal | "no-table", scope?: string) => {
-  const column = scope === "own" ? "ownerColumn" : "groupColumn";
-  const what =
-    refusal === "no-table"
-      ? `${table} is not in "tables" of data/scope.json, so ${path} cannot say whose its rows are. Add tables.${table} with its ownerColumn and groupColumn, or remove the rule.`
-      : `${path} gives "${scope}" rows of ${table} but no column of ${table} says ${scope === "own" ? "whose a row is" : "which group a row belongs to"}. Write tables.${table}.${column} in data/scope.json, or remove the rule.`;
-  return `${what} Until then the rule gives no row.`;
+const closedMessage = (table: string, path: string, scope: string) => {
+  const owner = scope === "own";
+  return (
+    `${path} gives "${scope}" rows of ${table} but Scope has no ${owner ? "owner" : "group"} column to read: ` +
+    `set the ${owner ? "owner" : "group"} column in the Scope tab (or tables.${table}.${owner ? "ownerColumn" : "groupColumn"} ` +
+    `in data/scope.json for this table only). Until then the rule gives no row.`
+  );
 };
 
 export type Fault = { line: string; closed?: ClosedRule };
@@ -107,6 +116,12 @@ export function settingsFaults(
   if (doc["version"] !== 1) add("version: must be 1");
   const tables = doc["tables"];
   const tableColumns: Record<string, { ownerColumn: string | null; groupColumn: string | null }> = {};
+  const global = (name: "ownerColumn" | "groupColumn") => {
+    const value = doc[name] ?? null;
+    if (value !== null && !isIdentifier(value)) add(`${name}: not a valid column name`);
+    return isIdentifier(value) ? value : null;
+  };
+  const globalColumns = { ownerColumn: global("ownerColumn"), groupColumn: global("groupColumn") };
   if (!isObject(tables)) add("tables: missing");
   else {
     for (const [name, columns] of Object.entries(tables)) {
@@ -119,7 +134,10 @@ export function settingsFaults(
       const group = columns["groupColumn"] ?? null;
       if (owner !== null && !isIdentifier(owner)) add(`tables.${name}.ownerColumn: not a valid column name`);
       if (group !== null && !isIdentifier(group)) add(`tables.${name}.groupColumn: not a valid column name`);
-      tableColumns[name] = { ownerColumn: isIdentifier(owner) ? owner : null, groupColumn: isIdentifier(group) ? group : null };
+      tableColumns[name] = {
+        ownerColumn: isIdentifier(owner) ? owner : globalColumns.ownerColumn,
+        groupColumn: isIdentifier(group) ? group : globalColumns.groupColumn,
+      };
     }
   }
   const checkRules = (name: "rules" | "profileRules", known: readonly string[] | undefined, what: string) => {
@@ -130,11 +148,7 @@ export function settingsFaults(
       return;
     }
     for (const [table, byHolder] of Object.entries(rules)) {
-      const columns = tableColumns[table];
-      if (columns === undefined) {
-        const path = `${name}.${table}`;
-        add(`${path}: the table is not in "tables"`, { table, path, message: closedMessage(table, path, "no-table") });
-      }
+      const columns = tableColumns[table] ?? globalColumns;
       if (!isObject(byHolder)) {
         add(`${name}.${table}: an object by ${what} id`);
         continue;
@@ -154,12 +168,11 @@ export function settingsFaults(
           }
           const refusal = checkRule(
             { action: action as Rule["action"], ...parsed },
-            { groupsOn, ownerColumn: columns?.ownerColumn ?? null, groupColumn: columns?.groupColumn ?? null },
+            { groupsOn, ownerColumn: columns.ownerColumn, groupColumn: columns.groupColumn },
           );
-          // A table that is not in "tables" is said once, for the whole table.
-          if (refusal === "no-column" && columns !== undefined) {
-            add(`${where}: ${refusal}`, { table, path: where, message: closedMessage(table, where, refusal, parsed.scope) });
-          } else if (refusal !== null && !(refusal === "no-column" && columns === undefined)) add(`${where}: ${refusal}`);
+          if (refusal === "no-column") {
+            add(`${where}: ${refusal}`, { table, path: where, message: closedMessage(table, where, parsed.scope) });
+          } else if (refusal !== null) add(`${where}: ${refusal}`);
         }
       }
     }
@@ -191,15 +204,19 @@ export function readSettings(source: string): { settings: ScopeSettings; closed:
   const fatal = faults.filter((fault) => fault.closed === undefined);
   if (fatal.length > 0) throw new Error(`data/scope.json is not valid: ${fatal.map((fault) => fault.line).join("; ")}`);
   const settings = doc as Omit<ScopeSettings, "profileRules"> & { profileRules?: RulesByTable };
-  const tables = { ...settings.tables };
-  // A table with rules but no entry would be taken as not protected, which opens every row: protect it with no column.
-  for (const fault of faults) {
-    if (fault.closed !== undefined && tables[fault.closed.table] === undefined) {
-      tables[fault.closed.table] = { ownerColumn: null, groupColumn: null };
-    }
+  // Every table with a rule is protected, with the columns the file says for it, else the common ones. A table
+  // with rules and no column is closed, never taken as unprotected, which would open every row.
+  const { tables, profileRules = {}, rules } = settings;
+  const effective: Record<string, ProtectedTable> = {};
+  const named = new Set([...Object.keys(tables), ...Object.keys(rules ?? {}), ...Object.keys(profileRules)]);
+  for (const table of named) {
+    effective[table] = {
+      ownerColumn: tables[table]?.ownerColumn ?? settings.ownerColumn ?? null,
+      groupColumn: tables[table]?.groupColumn ?? settings.groupColumn ?? null,
+    };
   }
   return {
-    settings: { ...settings, tables, profileRules: settings.profileRules ?? {} },
+    settings: { ...settings, tables: effective, profileRules },
     closed: faults.flatMap((fault) => (fault.closed === undefined ? [] : [fault.closed])),
   };
 }

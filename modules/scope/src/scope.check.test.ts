@@ -34,16 +34,15 @@ test("a rule with no group column is said with the table and what to write", asy
   assert.equal(problems[0]!.file, FILE);
   assert.equal(problems[0]!.path, "rules.orders.r_mgr.row");
   assert.match(problems[0]!.message, /orders/);
-  assert.match(problems[0]!.message, /tables\.orders\.groupColumn/);
+  assert.match(problems[0]!.message, /group column in the Scope tab/);
   assert.match(problems[0]!.message, /no row/);
 });
 
-test("a rule with no owner column, and a rule on a table that is not in tables, are said too", async () => {
+test("a rule with no owner column is said, and the common columns settle a table that is not in tables", async () => {
   const own = await check.run(project({ [FILE]: doc({ rules: { orders: { r_mgr: { read: "own" } } }, tables: { orders: { groupColumn: "t" } } }) }));
-  assert.match(own[0]!.message, /tables\.orders\.ownerColumn/);
-  const absent = await check.run(project({ [FILE]: doc({ rules: { invoices: { r_mgr: { row: "all" } } } }) }));
-  assert.equal(absent.length, 1);
-  assert.match(absent[0]!.message, /invoices is not in "tables"/);
+  assert.match(own[0]!.message, /owner column in the Scope tab/);
+  const common = JSON.stringify({ version: 1, ownerColumn: "owner_id", groupColumn: "team_id", tables: {}, rules: { invoices: { r_mgr: { row: "group" } } }, profileRules: {} });
+  assert.deepEqual(await check.run(project({ [FILE]: common })), []);
 });
 
 test("what the application refuses to start on is said as such, and an unreadable file too", async () => {

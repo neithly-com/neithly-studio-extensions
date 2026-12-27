@@ -32,7 +32,8 @@
         "src/scope.provider.ts",
         "src/scope.ts",
         "src/settings.ts",
-        "src/source.ts"
+        "src/source.ts",
+        "src/verify-columns.ts"
       ]
     },
     {

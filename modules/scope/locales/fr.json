@@ -63,5 +63,11 @@
         "group": "Groupe"
       }
     }
+  },
+  "columns": {
+    "heading": "Les colonnes des tables",
+    "owner": "Colonne du propriétaire (ex. owner_id)",
+    "group": "Colonne du groupe (ex. team_id)",
+    "note": "Le même nom sur toutes les tables qui ont une règle « les siens » ou « son groupe ». Sans la colonne, une table ne donne aucune ligne, et le journal le dit au démarrage."
   }
 }

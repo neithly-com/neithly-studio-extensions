@@ -62,7 +62,6 @@ test("each fault of a document is named with its path", () => {
     "version",
     "tables.orders\"; drop",
     "tables.orders.ownerColumn",
-    "rules.invoices: the table is not in",
     "rules.orders.r_seller.read: a scope is",
     "rules.orders.r_ghost: no such role id",
   ]) {
@@ -88,7 +87,8 @@ test("profile rules are checked like role rules, apart, and an older file withou
   doc.profileRules = { orders: { p_courier: { read: "group+9" } }, ghosts: { p_courier: { row: "all" } } };
   const lines = settingsProblems(doc, undefined, ["p_seller"]);
   assert.ok(lines.some((line) => line.includes("profileRules.orders.p_courier.read: a scope is")));
-  assert.ok(lines.some((line) => line.includes("profileRules.ghosts: the table is not in")));
+  // A table with rules and not in "tables" is no fault any more: the common columns apply to it.
+  assert.ok(!lines.some((line) => line.includes("the table is not in")));
   assert.ok(lines.some((line) => line.includes("profileRules.orders.p_courier: no such profile id")));
   const good = sound() as Record<string, any>;
   good.profileRules = { orders: { p_courier: { row: "own" } } };
@@ -97,33 +97,50 @@ test("profile rules are checked like role rules, apart, and an older file withou
   ]);
 });
 
-test("a rule with no column, or on a table that is not in tables, is closed and the file still reads", () => {
+test("a rule with no column is closed and the file still reads; the common columns apply to every table", () => {
   const noGroup = sound() as Record<string, any>;
   noGroup.tables.orders.groupColumn = null;
   const read = readSettings(JSON.stringify(noGroup));
   assert.equal(read.closed.length, 1);
   assert.equal(read.closed[0]!.table, "orders");
+  assert.match(read.closed[0]!.message, /group column in the Scope tab/);
   assert.match(read.closed[0]!.message, /tables\.orders\.groupColumn/);
   assert.deepEqual(read.settings.tables.orders, { ownerColumn: "owner_id", groupColumn: null });
 
-  const noOwner = sound() as Record<string, any>;
-  noOwner.tables.orders.ownerColumn = null;
-  noOwner.rules.orders.r_seller.row = "own";
-  assert.ok(readSettings(JSON.stringify(noOwner)).closed.some((rule) => /ownerColumn/.test(rule.message)));
+  // The same names for every table: a table not in "tables" with a rule is protected with them.
+  const common = sound() as Record<string, any>;
+  common.ownerColumn = "owner_id";
+  common.groupColumn = "team_id";
+  common.tables = {};
+  common.rules.invoices = { r_seller: { row: "group" } };
+  const all = readSettings(JSON.stringify(common));
+  assert.deepEqual(all.closed, []);
+  assert.deepEqual(all.settings.tables.invoices, { ownerColumn: "owner_id", groupColumn: "team_id" });
+  assert.deepEqual(all.settings.tables.orders, { ownerColumn: "owner_id", groupColumn: "team_id" });
+  // A table named by hand keeps its own names over the common ones.
+  common.tables = { orders: { ownerColumn: "created_by", groupColumn: null } };
+  assert.deepEqual(readSettings(JSON.stringify(common)).settings.tables.orders, { ownerColumn: "created_by", groupColumn: "team_id" });
 
-  // A table with rules and no entry is protected with no column: taken as unprotected it would open every row.
-  const absent = sound() as Record<string, any>;
-  absent.rules.invoices = { r_seller: { row: "all" } };
-  const gone = readSettings(JSON.stringify(absent));
-  assert.deepEqual(gone.settings.tables.invoices, { ownerColumn: null, groupColumn: null });
-  assert.equal(gone.closed.length, 1);
+  // No common column and none for the table: the rule is closed, never the table unprotected.
+  const none = sound() as Record<string, any>;
+  none.tables = {};
+  none.rules.invoices = { r_seller: { row: "all" } };
+  const bare = readSettings(JSON.stringify(none));
+  assert.deepEqual(bare.settings.tables.invoices, { ownerColumn: null, groupColumn: null });
+  assert.ok(bare.closed.every((rule) => /Scope tab/.test(rule.message)));
 });
 
-test("only those two faults are tolerated: any other still refuses, even next to them", () => {
+test("a common column name must be a column name", () => {
+  const doc = sound() as Record<string, any>;
+  doc.groupColumn = "team id";
+  assert.ok(settingsProblems(doc).some((line) => line.includes("groupColumn: not a valid column name")));
+  assert.throws(() => readSettings(JSON.stringify(doc)), /not valid/);
+});
+
+test("only the closed rules are tolerated: any other fault still refuses, even next to them", () => {
   const doc = sound() as Record<string, any>;
   doc.tables.orders.groupColumn = null;
   doc.rules.orders.r_seller.read = "group+9";
   assert.throws(() => readSettings(JSON.stringify(doc)), /not valid/);
-  const noGroups = sound() as Record<string, any>;
-  assert.deepEqual(readSettings(JSON.stringify(noGroups)).closed, []);
+  assert.deepEqual(readSettings(JSON.stringify(sound())).closed, []);
 });

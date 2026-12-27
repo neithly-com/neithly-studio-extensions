@@ -6,6 +6,11 @@ import { drizzleStore } from "./drizzle-store";
 import { decideForGroup, kindOf } from "./resolve";
 import { filterServiceFor, resolverFor } from "./scope";
 import { scopeData } from "./scope-data";
+import { getTableName } from "drizzle-orm";
+
+import { groups } from "./groups.type";
+import { people } from "./people";
+import { verifyColumns } from "./verify-columns";
 
 /**
  * The service of Scope, lent to the core under `neithly-com--scope` (`api.services@1`): which rows a
@@ -21,10 +26,25 @@ export default defineProvider({
     if (process.env.NODE_ENV === "production") {
       void warnMissingIndexes(db, scopeData(), (message) => console.warn(message));
     }
+    // The columns the rules name are looked up in the database once, at the first question: a column that is
+    // not there, or whose type does not fit, gives no row and is said in the log. A read that failed is asked again.
+    let verified: ReturnType<typeof verifyColumns> | undefined;
+    const settingsNow = async () => {
+      verified ??= verifyColumns(db, scopeData(), {
+        owner: { table: getTableName(people.table), column: people.columns.id.name },
+        group: { table: getTableName(groups.table), column: groups.columns.id.name },
+      }).then((result) => {
+        for (const problem of result.problems) console.warn(`Scope: ${problem.message}`);
+        if (!result.answered) verified = undefined;
+        return result;
+      });
+      return (await verified).settings;
+    };
+    // Said at start, not at the first question.
+    void settingsNow();
     return {
       scopeOf: async (question: Parameters<ReturnType<typeof resolverFor>>[0] & { grantedBy?: unknown }) => {
-        const settings = scopeData();
-        return resolverFor(db, settings)(question);
+        return resolverFor(db, await settingsNow())(question);
       },
       // For the simulation: what limits an action for a role and profiles, with no person.
       scopeKindOf: async (question: {
@@ -32,7 +52,7 @@ export default defineProvider({
         profileIds: readonly string[];
         table: string;
         action: "read" | "create" | "update" | "delete";
-      }) => kindOf(drizzleStore(db, scopeData()), question),
+      }) => kindOf(drizzleStore(db, await settingsNow()), question),
       // For the simulation: the rows of a whole group, by the same rules as a person.
       scopeOfGroup: async (question: {
         groupId: string;
@@ -40,11 +60,10 @@ export default defineProvider({
         profileIds: readonly string[];
         table: string;
         action: "read" | "create" | "update" | "delete";
-      }) => decideForGroup(drizzleStore(db, scopeData()), question),
+      }) => decideForGroup(drizzleStore(db, await settingsNow()), question),
       // For the named permissions, which hold their own scope codes.
       filterFor: async (question: { userId: string; table: string; scope: string }) => {
-        const settings = scopeData();
-        return filterServiceFor(db, settings)(question);
+        return filterServiceFor(db, await settingsNow())(question);
       },
     };
   },

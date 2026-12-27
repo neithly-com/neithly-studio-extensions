@@ -37,6 +37,42 @@
       ]
     },
     {
+      "type": "stack",
+      "panel": true,
+      "children": [
+        {
+          "type": "heading",
+          "text": {
+            "key": "columns.heading"
+          }
+        },
+        {
+          "type": "field",
+          "document": "scope.json",
+          "path": "ownerColumn",
+          "label": {
+            "key": "columns.owner"
+          },
+          "control": "text"
+        },
+        {
+          "type": "field",
+          "document": "scope.json",
+          "path": "groupColumn",
+          "label": {
+            "key": "columns.group"
+          },
+          "control": "text"
+        },
+        {
+          "type": "text",
+          "text": {
+            "key": "columns.note"
+          }
+        }
+      ]
+    },
+    {
       "type": "text",
       "text": {
         "key": "tree.limits"
