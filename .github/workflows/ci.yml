@@ -131,7 +131,7 @@ jobs:
             # The witness project of the generic check has no table of people, which these ask for
             # (ADR 0100): their build is tried in the `module-people` job, in a witness that has one.
             level=""
-            case "${folder##*/}" in permissions|named-permissions|profiles|scope) level="--level files" ;; esac
+            case "${folder##*/}" in permissions|named-permissions|scope) level="--level files" ;; esac
             node tool/packages/cli/dist/neithly-studio.js extension check "$folder" $level || status=1
             echo "::endgroup::"
           done

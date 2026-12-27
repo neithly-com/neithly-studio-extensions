@@ -14,7 +14,6 @@ with the repository `neithly-com/neithly-studio-extensions`.
 | `modules/github-auth/` | `module`   | Sign in with GitHub (OAuth), to NestJS applications                         |
 | `modules/permissions/` | `module`   | Roles of an application: Admin, a default role, one role per person         |
 | `modules/scope/`       | `module`   | Which rows a person sees or changes: all, their group's, their own         |
-| `modules/profiles/`    | `module`   | Business profiles on top of the roles: several per person, the role wins    |
 | `modules/named-permissions/` | `module` | Permissions for actions (`orders.cancel`), by role or profile, with a scope |
 | `modules/smtp/`         | `module`   | E-mails through your own SMTP server, to NestJS applications                |
 
