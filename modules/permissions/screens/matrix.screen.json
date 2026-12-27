@@ -587,9 +587,7 @@
                     "key": "simulation.person"
                   },
                   "rows": {
-                    "table": "auth_users",
-                    "label": "name",
-                    "value": "id"
+                    "tool": "people"
                   }
                 },
                 "group": {

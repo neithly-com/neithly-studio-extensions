@@ -66,7 +66,8 @@
         {
           "name": "group",
           "label": "Group",
-          "kind": "text",
+          "kind": "link",
+          "to": "groups",
           "optional": true
         }
       ]
