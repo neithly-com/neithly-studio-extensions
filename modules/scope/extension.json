@@ -32,7 +32,7 @@
       "permissions#matrix.cell@1",
       "profiles#matrix.cell@1",
       "permissions#matrix.row@1",
-      "ui.project-page@1"
+      "permissions#tabs.tab@1"
     ]
   },
   "docs": {

@@ -1,32 +1,19 @@
 {
   "title": "Portée",
-  "intro": "Comment « les siens » et « le groupe » se calculent. Les lignes que chaque rôle atteint se règlent dans Permissions.",
+  "intro": "Comment « les siens » et « le groupe » se calculent. Les lignes que chaque rôle atteint se règlent dans l'onglet Droits.",
   "groups": {
-    "heading": "Les groupes",
-    "source": "D'où vient le groupe d'une personne ?",
-    "none": "Pas de groupe : les choix « groupe » n'apparaissent pas",
+    "none": "Pas de groupe",
     "column": "Une colonne de la table des personnes",
     "table": "Une table de groupes, plusieurs groupes par personne",
+    "source": "D'où vient le groupe d'une personne ?",
+    "heading": "Les groupes",
     "peopleTable": "Table des personnes",
     "peopleIdColumn": "Colonne de l'identifiant",
-    "peopleGroupColumn": "Colonne du groupe",
-    "columnHint": "Pour une colonne de la table des personnes. Le groupe d'une ligne est une colonne de chaque table, choisie table par table.",
-    "columnCard": "Le groupe d'une personne est une colonne de la table des personnes.",
-    "tableCard": "Une table de groupes : plusieurs groupes par personne."
+    "peopleGroupColumn": "Colonne du groupe"
   },
   "tree": {
-    "heading": "La hiérarchie des groupes",
-    "hierarchical": "Les groupes ont un parent (un groupe sans parent est une racine)",
-    "levels": "Dans les droits, on peut alors choisir :",
-    "limits": "Un arbre a au plus 10 niveaux sous une racine. Un cycle est refusé.",
-    "n": "son groupe",
-    "plus": "son groupe et les sous-groupes jusqu'à x niveaux en dessous (x jusqu'à 3)",
-    "minus": "son groupe et les groupes jusqu'à x niveaux au-dessus (x jusqu'à 3)",
-    "badge": {
-      "n": "▲ n",
-      "plus": "▲ n+1 · n+2 · n+3",
-      "minus": "▲ n−1 · n−2 · n−3"
-    }
+    "hierarchical": "Les groupes ont un parent",
+    "limits": "Avec une hiérarchie, les droits peuvent viser « son groupe » et jusqu'à 3 niveaux en dessous ou au-dessus. Un arbre a au plus 10 niveaux ; un cycle est refusé."
   },
   "cell": {
     "title": "Portée",
@@ -53,12 +40,6 @@
   "row": {
     "title": "Portée de la ligne",
     "label": "Lignes de toute la ligne"
-  },
-  "example": {
-    "heading": "Ce que ça donne",
-    "tree": "Direction — Région Nord — Agence Lille",
-    "camille": "Camille est dans « Agence Lille » : n : Agence Lille · n−1 : + Région Nord · n−2 : + Direction",
-    "marc": "Marc est dans « Région Nord » : n+1 : + toutes les agences de la région"
   },
   "removal": {
     "title": "Tous les droits se ferment",
