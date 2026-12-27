@@ -8,6 +8,9 @@ permissions plug into it.
   stable id (`r_7k2f`) and a name that can be renamed. Only the Admins and the Devs of the tool
   change what a role allows.
 - **The database holds who has which role**, by role id: `permissions_user_roles`.
+  This is a table of the extension, not a column of your table of people (the type Users), on
+  purpose: a role in your own table could be changed by any route or workflow that edits a person, and
+  so be taken by someone who may not give it. The role stays where only this extension writes it.
 - **Admin** is a system role: it always exists. **User** is the default role, empty; a default
   role always exists and is never Admin.
 - **One role per person, kept in the table of people of the project** (the table of type Users): the
