@@ -599,7 +599,8 @@
                   },
                   "rows": {
                     "tool": "type",
-                    "type": "groups"
+                    "type": "groups",
+                    "extension": "neithly-com--scope"
                   }
                 }
               },
