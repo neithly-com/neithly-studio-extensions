@@ -33,6 +33,12 @@
             "name",
             "parent"
           ]
+        },
+        {
+          "type": "text",
+          "text": {
+            "key": "tree.limits"
+          }
         }
       ]
     },
@@ -71,12 +77,6 @@
           }
         }
       ]
-    },
-    {
-      "type": "text",
-      "text": {
-        "key": "tree.limits"
-      }
     }
   ]
 }

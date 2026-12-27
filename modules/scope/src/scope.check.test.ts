@@ -51,3 +51,27 @@ test("what the application refuses to start on is said as such, and an unreadabl
   const broken = await check.run(project({ [FILE]: "{" }));
   assert.match(broken[0]!.message, /not valid JSON/);
 });
+
+const TYPES = "packages/db/src/table-types.ts";
+const typesWith = (scope: string) => `export const types = tableTypes({ users: linked(authUsersTable, { id: "id", columns: { "neithly-com--scope": ${scope} } }) });`;
+
+test("a rule on the group of a person is said when no group is linked to the people", async () => {
+  const none = await check.run(project({ [FILE]: doc(), [TYPES]: typesWith("{}") }));
+  assert.equal(none.length, 1);
+  assert.equal(none[0]!.file, TYPES);
+  assert.match(none[0]!.message, /no group is linked to the people/);
+  assert.match(none[0]!.message, /"Group"/);
+  // The column linked, or a table of memberships, or no table types to read, or a rule that needs no group.
+  assert.deepEqual(await check.run(project({ [FILE]: doc(), [TYPES]: typesWith('{ group: "group_id" }') })), []);
+  assert.deepEqual(await check.run(project({ [FILE]: doc(), [TYPES]: `${typesWith("{}")} "neithly-com--scope:memberships": []` })), []);
+  assert.deepEqual(await check.run(project({ [FILE]: doc() })), []);
+  assert.deepEqual(await check.run(project({ [FILE]: doc({ rules: { orders: { r_mgr: { read: "all" } } } }), [TYPES]: typesWith("{}") })), []);
+});
+
+test("a column name with a space is said with its path, as what stops the application, and an empty one is not", async () => {
+  const bad = await check.run(project({ [FILE]: JSON.stringify({ version: 1, ownerColumn: "owner_id", groupColumn: "Team Id!", tables: {}, rules: {}, profileRules: {} }) }));
+  assert.equal(bad.length, 1);
+  assert.match(bad[0]!.message, /groupColumn: not a valid column name/);
+  assert.match(bad[0]!.message, /will not start/);
+  assert.deepEqual(await check.run(project({ [FILE]: JSON.stringify({ version: 1, ownerColumn: "", groupColumn: "team_id", tables: {}, rules: {}, profileRules: {} }) })), []);
+});

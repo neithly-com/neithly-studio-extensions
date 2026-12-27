@@ -1,8 +1,10 @@
 import { defineCheck } from "@repo/extension-sdk";
 
-import { settingsFaults } from "./settings";
+import { groupLinked, noGroupProblem } from "./group-link";
+import { parseSettings, settingsFaults } from "./settings";
 
 const FILE = "packages/neithly-com--scope/data/scope.json";
+const TABLE_TYPES_FILE = "packages/db/src/table-types.ts";
 const ROLES_FILE = "packages/neithly-com--permissions/data/permissions.json";
 const PROFILES_FILE = "packages/neithly-com--profiles/data/profiles.json";
 
@@ -41,7 +43,9 @@ export default defineCheck({
     const roleIds = idsOf(json(await project.read(ROLES_FILE))?.roles);
     const profilesFile = json(await project.read(PROFILES_FILE));
     const profileIds = profilesFile === undefined ? undefined : (idsOf(profilesFile.profiles) ?? []);
-    return settingsFaults(doc, roleIds, profileIds).map((fault) => {
+    const faults = settingsFaults(doc, roleIds, profileIds);
+    const noGroup = await missingGroup((path) => project.read(path), text);
+    const said = faults.map((fault) => {
       const path = fault.closed?.path ?? fault.line.split(":")[0];
       return {
         file: FILE,
@@ -49,5 +53,21 @@ export default defineCheck({
         message: fault.closed?.message ?? `${fault.line}: the application will not start`,
       };
     });
+    const more = noGroup === undefined ? [] : [{ file: TABLE_TYPES_FILE, message: noGroup }];
+    return [...said, ...more];
   },
 });
+
+/** The rules say "group" and the table types of the project link no group, or nothing when it cannot be told. */
+async function missingGroup(read: (path: string) => Promise<string | undefined>, scopeText: string) {
+  const tableTypes = await read(TABLE_TYPES_FILE);
+  // No file: the project has no table types yet, which is said by what asks for them, not here.
+  if (tableTypes === undefined) return undefined;
+  try {
+    return noGroupProblem(parseSettings(scopeText), groupLinked(tableTypes));
+  } catch {
+    // Rules that do not parse are already said above, as what stops the application.
+    return undefined;
+  }
+}
+

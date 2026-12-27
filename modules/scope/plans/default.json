@@ -15,6 +15,7 @@
         "src/adopt.ts",
         "src/context.ts",
         "src/drizzle-store.ts",
+        "src/group-link.ts",
         "src/group-of-person.node.ts",
         "src/groups.ts",
         "src/groups.type.ts",

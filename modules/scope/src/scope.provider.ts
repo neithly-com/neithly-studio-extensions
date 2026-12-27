@@ -10,7 +10,9 @@ import { getTableName } from "drizzle-orm";
 
 import { groups } from "./groups.type";
 import { people } from "./people";
-import { verifyColumns } from "./verify-columns";
+import { NO_GROUP_MESSAGE } from "./group-link";
+import { sourceOf } from "./source";
+import { usesGroup, verifyColumns } from "./verify-columns";
 
 /**
  * The service of Scope, lent to the core under `neithly-com--scope` (`api.services@1`): which rows a
@@ -36,6 +38,8 @@ export default defineProvider({
       }).then((result) => {
         for (const problem of result.problems) console.warn(`Scope: ${problem.message}`);
         if (!result.answered) verified = undefined;
+        // Said once per read, with the problems of the columns: nobody has a group to be "in".
+        if (usesGroup(result.settings) && sourceOf() === "none") console.warn(NO_GROUP_MESSAGE);
         return result;
       });
       return (await verified).settings;

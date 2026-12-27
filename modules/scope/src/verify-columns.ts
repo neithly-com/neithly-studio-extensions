@@ -27,6 +27,12 @@ function needed(settings: ScopeSettings, table: string): Set<Kind> {
   return kinds;
 }
 
+/** Whether a rule of any table says "their group". */
+export const usesGroup = (settings: ScopeSettings) =>
+  [...Object.keys(settings.rules), ...Object.keys(settings.profileRules)].some((table) =>
+    needed(settings, table).has("group"),
+  );
+
 /**
  * What is wrong with the columns the rules rely on, from what the database says of them: the column is
  * not there, or its type is not the type of the id it must hold (the id of a person for the owner

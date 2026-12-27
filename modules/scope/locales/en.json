@@ -66,8 +66,8 @@
   },
   "columns": {
     "heading": "The columns of the tables",
-    "owner": "Owner column (e.g. owner_id)",
-    "group": "Group column (e.g. group_id)",
+    "owner": "Owner column",
+    "group": "Group column",
     "note": "The same name on every table with a \"their own rows\" or \"their group\" rule. A table without the column gives no row for it, and the log says so at start."
   }
 }
