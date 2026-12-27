@@ -80,7 +80,7 @@
     "readme": "README.md"
   },
   "engines": {
-    "neithly-studio": ">=2026.12.28",
-    "plan": "1"
+    "plan": "1",
+    "neithly-studio": ">=2026.12.28"
   }
 }
