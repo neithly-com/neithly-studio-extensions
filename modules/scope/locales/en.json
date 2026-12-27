@@ -57,6 +57,11 @@
         "person": "Person",
         "group": "Group"
       }
+    },
+    "users": {
+      "columns": {
+        "group": "Group"
+      }
     }
   }
 }
