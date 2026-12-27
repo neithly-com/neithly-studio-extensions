@@ -15,6 +15,7 @@
     },
     {
       "type": "stack",
+      "panel": true,
       "children": [
         {
           "type": "heading",
