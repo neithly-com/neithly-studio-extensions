@@ -67,3 +67,10 @@ test("the codes of Scope are read: group+1 to group+3, group-1 to group-3, and n
   assert.throws(() => parseRules(file({ roles: { r: { p1: "group+0" } } })), /must be none, all, own/);
   assert.throws(() => parseRules(file({ roles: { r: { p2: "group-1" } } })), /no table, so no scope/);
 });
+
+test("a name may hold dashes, as order-items.cancel", () => {
+  const only = (name: string) =>
+    file({ permissions: [{ id: "a", name }], roles: {}, profiles: {} });
+  assert.equal(parseRules(only("order-items.cancel")).permissions[0]?.name, "order-items.cancel");
+  assert.throws(() => parseRules(only("-order.cancel")), /orders.cancel/);
+});

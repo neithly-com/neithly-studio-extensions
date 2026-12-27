@@ -43,7 +43,10 @@ export interface Permissions {
 
 export const ADMIN_ID = "r_admin";
 const ID = /^r_[a-z0-9_]{1,40}$/;
-const NAME = /^[A-Za-z][A-Za-z0-9 _-]{0,39}$/;
+// A role is stored by its id, never by its name: the name is a label (and a string of the generated
+// code, written quoted, so `"` and `\` stay refused). Letters of any script, digits, an apostrophe,
+// a space, `_` and `-` are fine, up to 100 characters. Everything the first rule let through still passes.
+const NAME = /^[\p{L}\p{N}][\p{L}\p{N} '’_-]{0,99}$/u;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

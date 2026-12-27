@@ -36,7 +36,8 @@ export interface NamedRules {
 
 export const emptyRules: NamedRules = { version: 1, permissions: [], roles: {}, profiles: {} };
 
-const NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+// `orders.cancel`, with `_` or `-` inside a part (`order-items.cancel`): the name is a key and a string, never an identifier.
+const NAME = /^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)+$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
