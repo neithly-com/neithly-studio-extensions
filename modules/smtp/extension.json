@@ -13,7 +13,7 @@
       "type": "string",
       "label": {
         "en": "SMTP server",
-        "fr": "SMTP server"
+        "fr": "Serveur SMTP"
       },
       "env": "SMTP_HOST"
     },
@@ -21,7 +21,7 @@
       "type": "number",
       "label": {
         "en": "SMTP port",
-        "fr": "SMTP port"
+        "fr": "Port SMTP"
       },
       "default": 587,
       "env": "SMTP_PORT"
@@ -30,7 +30,7 @@
       "type": "string",
       "label": {
         "en": "Encryption: starttls, tls or none",
-        "fr": "Encryption: starttls, tls or none"
+        "fr": "Chiffrement : starttls, tls ou none"
       },
       "default": "starttls",
       "env": "SMTP_SECURITY"
@@ -39,7 +39,7 @@
       "type": "string",
       "label": {
         "en": "User name, if the server asks for one",
-        "fr": "User name, if the server asks for one"
+        "fr": "Nom d'utilisateur, si le serveur en demande un"
       },
       "default": "",
       "env": "SMTP_USER"
@@ -56,7 +56,7 @@
       "type": "string",
       "label": {
         "en": "Sender of the e-mails",
-        "fr": "Sender of the e-mails"
+        "fr": "Expéditeur des e-mails"
       },
       "env": "SMTP_FROM"
     }

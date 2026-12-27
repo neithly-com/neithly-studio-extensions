@@ -1,0 +1,13 @@
+{
+  "SMTP server": "Serveur SMTP",
+  "SMTP port": "Port SMTP",
+  "Encryption: starttls, tls or none": "Chiffrement : starttls, tls ou none",
+  "User name, if the server asks for one": "Nom d'utilisateur, si le serveur en demande un",
+  "Password of that user": "Mot de passe de ce compte",
+  "Sender of the e-mails": "Expéditeur des e-mails",
+  "Send an e-mail": "Envoyer un e-mail",
+  "Sends an e-mail through your SMTP server.": "Envoie un e-mail par votre serveur SMTP.",
+  "To": "Destinataire",
+  "Subject": "Objet",
+  "Message": "Message"
+}

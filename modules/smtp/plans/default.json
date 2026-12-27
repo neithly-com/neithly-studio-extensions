@@ -5,6 +5,7 @@
     {
       "op": "files",
       "paths": [
+        "locales/fr.json",
         "src/send-email.node.ts",
         "src/send.ts",
         "src/smtp.answer.ts",
