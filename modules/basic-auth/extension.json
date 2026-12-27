@@ -49,7 +49,10 @@
     "env": ["BASIC_AUTH_SECRET", "BASIC_AUTH_TOKEN_TTL"]
   },
   "docs": {
-    "readme": "README.md"
+    "readme": "README.md",
+    "locales": {
+      "fr": "README.fr.md"
+    }
   },
   "engines": {
     "plan": "1"
