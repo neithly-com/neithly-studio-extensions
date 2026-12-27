@@ -386,6 +386,15 @@
       }
     },
     {
+      "type": "text",
+      "when": {
+        "extension": "neithly-com--profiles"
+      },
+      "text": {
+        "key": "profilesNote"
+      }
+    },
+    {
       "type": "heading",
       "text": {
         "key": "definitions.heading"

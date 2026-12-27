@@ -19,7 +19,7 @@
       "groupMinus3": "Their group and 3 levels above"
     },
     "hint": {
-      "denied": "Refused by the role: no profile can allow it",
+      "denied": "Refused by the role",
       "limited": "Needs the Scope extension; without it the permission refuses"
     },
     "system": "system",
@@ -27,11 +27,12 @@
     "usedBy": "Used by"
   },
   "legend": {
-    "dotted": "Dotted: the role or profile says nothing. A role that says something wins over the profiles.",
+    "dotted": "Dotted: the role says nothing.",
     "admin": "The Admin of the application passes every rule, unless that is turned off in Permissions.",
     "scope": "● all rows · ▲ their group · ■ their own",
     "noTable": "A permission with no table cannot be limited to some rows."
   },
+  "profilesNote": "A refusal by the role wins over the profiles; where a role says nothing, the profiles decide.",
   "definitions": {
     "heading": "Permissions",
     "add": "Add a permission",

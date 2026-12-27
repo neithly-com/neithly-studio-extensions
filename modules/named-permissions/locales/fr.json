@@ -19,7 +19,7 @@
       "groupMinus3": "Son groupe et 3 niveaux au-dessus"
     },
     "hint": {
-      "denied": "Refusée par le rôle : aucun profil ne peut l'autoriser",
+      "denied": "Refusée par le rôle",
       "limited": "Demande l'extension Portée ; sans elle la permission refuse"
     },
     "system": "système",
@@ -27,11 +27,12 @@
     "usedBy": "Utilisée par"
   },
   "legend": {
-    "dotted": "Pointillé : le rôle ou le profil ne dit rien. Un rôle qui dit quelque chose l'emporte sur les profils.",
+    "dotted": "Pointillé : le rôle ne dit rien.",
     "admin": "L'Admin de l'application passe outre toutes les règles, sauf si l'option est retirée dans Permissions.",
     "scope": "● toutes les lignes · ▲ son groupe · ■ les siennes",
     "noTable": "Une permission sans table ne peut pas être limitée à certaines lignes."
   },
+  "profilesNote": "Un refus du rôle l'emporte sur les profils ; là où un rôle ne dit rien, les profils décident.",
   "definitions": {
     "heading": "Permissions",
     "add": "Ajouter une permission",
