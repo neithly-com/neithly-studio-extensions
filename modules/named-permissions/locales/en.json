@@ -22,7 +22,7 @@
       "denied": "Refused by the role",
       "limited": "Needs the Scope extension; without it the permission refuses"
     },
-    "system": "system",
+    "system": "System",
     "bypasses": "Passes every rule",
     "usedBy": "Used by"
   },
