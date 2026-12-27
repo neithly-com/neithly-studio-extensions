@@ -15,6 +15,6 @@ export const deliveriesTable = snakeCase.table("deliveries", {
     .notNull()
     .default("planned"),
   courier_id: text().notNull(),
-  team_id: text().notNull(),
+  group_id: text().notNull(),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

@@ -15,6 +15,6 @@ export const invoicesTable = snakeCase.table("invoices", {
   status: text({ enum: ["draft", "sent", "paid"] })
     .notNull()
     .default("draft"),
-  team_id: text().notNull(),
+  group_id: text().notNull(),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

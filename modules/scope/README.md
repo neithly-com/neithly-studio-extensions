@@ -17,7 +17,7 @@ Scope has no table of its own.
 {
   "version": 1,
   "ownerColumn": "owner_id",
-  "groupColumn": "team_id",
+  "groupColumn": "group_id",
   "tables": { "legacy_orders": { "ownerColumn": "created_by" } },
   "rules": {
     "orders": {
@@ -41,7 +41,7 @@ A rule is made for a **role** on a **protected table** (a table with a rule):
 
 A protected table says whose a row is: an **owner column** (the id of the person) and/or a **group
 column**. They are two settings of the Scope tab, **one name each, the same on every table** that has a
-rule (`ownerColumn`, `groupColumn` in `data/scope.json`); `tables.<table>` is only for a table whose
+rule (`ownerColumn`, `groupColumn` in `data/scope.json`, shipped as `owner_id` and `group_id`: a project whose tables use those names has nothing to set); `tables.<table>` is only for a table whose
 columns are named otherwise, written by hand (an existing database), and it wins for that table. A table is
 protected as soon as it has a rule.
 

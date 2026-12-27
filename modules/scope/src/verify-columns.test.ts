@@ -11,7 +11,10 @@ const settings = {
     orders: { ownerColumn: "owner_id", groupColumn: "team_id" },
     notes: { ownerColumn: "owner_id", groupColumn: null },
   },
-  rules: {},
+  rules: {
+    orders: { r_a: { row: "own", read: "group" } },
+    notes: { r_a: { row: "own" } },
+  },
   profileRules: {},
 };
 const fact = (table: string, column: string, type: string) => ({ table, column, type });
@@ -61,4 +64,12 @@ test("when the database cannot answer, every column is taken out and the call sa
   } finally {
     console.warn = warn;
   }
+});
+
+test("a column that no rule of the table uses is not asked for: no warning", () => {
+  const unused = { ...settings, rules: { orders: { r_a: { row: "all" } }, notes: { r_a: { read: "own" } } } };
+  // orders uses no column at all; notes uses the owner column only.
+  const problems = judgeColumns(unused, [fact("notes", "owner_id", "uuid")], ids);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(judgeColumns(unused, [], ids).map((one) => `${one.table}.${one.column}`), ["notes.owner_id"]);
 });

@@ -154,3 +154,17 @@ test("a common column the person emptied is no column: the rules close, the file
   assert.deepEqual(read.settings.tables.orders, { ownerColumn: null, groupColumn: null });
   assert.ok(read.closed.length > 0);
 });
+
+test("the file Scope ships names owner_id and group_id and has no rule: nothing to warn about, nothing to read", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = readSettings(readFileSync(new URL("../data/scope.json", import.meta.url), "utf8"));
+  assert.equal(read.settings.ownerColumn, "owner_id");
+  assert.equal(read.settings.groupColumn, "group_id");
+  assert.deepEqual(read.closed, []);
+  // No table has a rule, so none is protected and the database is not asked about any column.
+  assert.deepEqual(read.settings.tables, {});
+  // A table that gets a rule takes the shipped names.
+  const doc = JSON.parse(readFileSync(new URL("../data/scope.json", import.meta.url), "utf8")) as Record<string, any>;
+  doc.rules.orders = { r_a: { row: "group" } };
+  assert.deepEqual(readSettings(JSON.stringify(doc)).settings.tables.orders, { ownerColumn: "owner_id", groupColumn: "group_id" });
+});

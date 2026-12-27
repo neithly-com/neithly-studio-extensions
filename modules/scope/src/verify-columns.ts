@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 
 import type { Db } from "./context";
 import { rowsOf } from "./rows";
-import type { ScopeSettings } from "./settings";
+import { parseCode, type ScopeSettings } from "./settings";
 
 export type ColumnFact = { table: string; column: string; type: string };
 type Kind = "owner" | "group";
@@ -11,6 +11,21 @@ export type ColumnProblem = { table: string; column: string; kind: Kind; message
 /** Types that hold the same ids, as the database names them: a number of any size, a text, or the same. */
 const family = (type: string) =>
   ["int2", "int4", "int8"].includes(type) ? "number" : ["text", "varchar", "bpchar"].includes(type) ? "text" : type;
+
+/** Which kinds of column the rules of a table use: "own" needs the owner column, "group" the group column. */
+function needed(settings: ScopeSettings, table: string): Set<Kind> {
+  const kinds = new Set<Kind>();
+  for (const rules of [settings.rules, settings.profileRules]) {
+    for (const byAction of Object.values(rules[table] ?? {})) {
+      for (const code of Object.values(byAction)) {
+        const scope = parseCode(code)?.scope;
+        if (scope === "own") kinds.add("owner");
+        if (scope === "group") kinds.add("group");
+      }
+    }
+  }
+  return kinds;
+}
 
 /**
  * What is wrong with the columns the rules rely on, from what the database says of them: the column is
@@ -24,7 +39,10 @@ export function judgeColumns(
 ): ColumnProblem[] {
   const problems: ColumnProblem[] = [];
   for (const [table, columns] of Object.entries(settings.tables)) {
+    const used = needed(settings, table);
     for (const kind of ["owner", "group"] as const) {
+      // A column no rule of the table uses is not asked for: a project without it starts in silence.
+      if (!used.has(kind)) continue;
       const column = kind === "owner" ? columns.ownerColumn : columns.groupColumn;
       if (column === null) continue;
       const fact = facts.find((one) => one.table === table && one.column === column);

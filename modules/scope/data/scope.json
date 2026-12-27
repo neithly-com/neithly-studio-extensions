@@ -1,5 +1,7 @@
 {
   "version": 1,
+  "ownerColumn": "owner_id",
+  "groupColumn": "group_id",
   "tables": {},
   "rules": {}
 }

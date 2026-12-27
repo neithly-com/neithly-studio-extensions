@@ -16,6 +16,6 @@ export const ordersTable = snakeCase.table("orders", {
     .notNull()
     .default("pending"),
   owner_id: text().notNull(),
-  team_id: text().notNull(),
+  group_id: text().notNull(),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
