@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "adminBypass": true,
+  "defaultRole": "r_user",
+  "tables": ["clients", "orders", "deliveries", "invoices"],
+  "roles": [
+    { "id": "r_admin", "name": "Admin", "system": true },
+    { "id": "r_manager", "name": "Manager", "parent": "r_admin" },
+    { "id": "r_support", "name": "Support", "parent": "r_manager" },
+    { "id": "r_user", "name": "User" }
+  ],
+  "rules": {
+    "clients": { "r_manager": { "read": "granted", "create": "granted", "update": "granted", "delete": "granted" }, "r_support": { "read": "granted", "update": "granted" } },
+    "orders": { "r_manager": { "read": "granted", "create": "granted", "update": "granted", "delete": "denied" }, "r_support": { "read": "granted", "update": "denied" } },
+    "deliveries": { "r_manager": { "read": "granted", "update": "granted" } },
+    "invoices": { "r_manager": { "read": "granted", "update": "denied" } }
+  }
+}

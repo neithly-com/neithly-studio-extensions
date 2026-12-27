@@ -6,9 +6,11 @@
       "op": "files",
       "paths": [
         "data/permissions.json",
+        "data/scenarios.json",
         "locales/en.json",
         "locales/fr.json",
         "permissions.document.json",
+        "scenarios.document.json",
         "screens/matrix.screen.json",
         "src/access.provider.ts",
         "src/access.ts",
@@ -26,6 +28,9 @@
         "src/role-of.node.ts",
         "src/role-of.ts",
         "src/roles.provider.ts",
+        "src/row-counter.ts",
+        "src/simulate.ts",
+        "src/simulation.hook.ts",
         "src/user-roles.table.ts"
       ]
     },
@@ -70,6 +75,11 @@
       "op": "hook",
       "at": "api.person-created@1",
       "file": "src/person-created.hook.ts"
+    },
+    {
+      "op": "hook",
+      "at": "api.simulation@1",
+      "file": "src/simulation.hook.ts"
     }
   ]
 }

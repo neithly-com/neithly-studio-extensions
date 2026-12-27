@@ -375,17 +375,17 @@ test("a chain of three thousand roles is read at once, not in minutes", () => {
   assert.ok("problems" in cyclic);
 });
 
-test("a person made again has the role kept under their id cleared, before their call goes on", async () => {
+test("a person made again has the role kept under their id cleared, only while they have no row", async () => {
   const { default: hook } = await import("./person-created.hook.ts");
   assert.equal(hook.at, "api.person-created@1");
-  let deleted = 0;
+  const statements: string[] = [];
   const db = {
-    delete: () => ({
-      where: async () => {
-        deleted += 1;
-      },
-    }),
+    execute: async (query: { text: string }) => {
+      statements.push(query.text);
+    },
   };
   await hook.run({ id: "ada", provider: "basic", name: null }, { services: { db } } as never);
-  assert.equal(deleted, 1);
+  assert.equal(statements.length, 1);
+  // One statement, guarded by the absence of the row: no read-then-delete window for a race.
+  assert.match(statements[0] ?? "", /delete from permissions_user_roles[\s\S]*not exists \(select 1 from auth_users/);
 });

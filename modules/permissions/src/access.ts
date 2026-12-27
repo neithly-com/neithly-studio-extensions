@@ -7,6 +7,13 @@ export type Scope =
   | { kind: "own"; column: string; userId: string }
   | { kind: "group"; column: string; groups: string[] };
 
+/** The rows the members of a group reach under one rule, as Scope says it for the simulation. */
+export type GroupRows =
+  | { kind: "all" }
+  | { kind: "none" }
+  | { kind: "group"; column: string; groups: string[] }
+  | { kind: "members"; column: string; userIds: string[] };
+
 /** Who granted the right: the role, or the profiles whose grant counted (ADR 0092). */
 export type GrantedBy = { by: "role" } | { by: "profiles"; profileIds: string[] };
 
@@ -24,8 +31,48 @@ export type Services = {
       table: string;
       action: Action;
     }): Promise<{ granted: boolean; profileIds: string[] }>;
+    /**
+     * For the simulation with no person: which of the profiles chosen by hand grant the action. A
+     * Profiles older than this does not have it, and the simulation then says `depends`.
+     */
+    grantFor?(question: {
+      profileIds: string[];
+      roleId: string;
+      table: string;
+      action: Action;
+    }): Promise<{ granted: boolean; profileIds: string[] }>;
   };
   scope?: {
+    /**
+     * For the simulation with nobody chosen: which scope narrows an action for a role and some
+     * profiles chosen by hand, `all` or `none` when none does. A Scope older than this has no
+     * such answer, and the simulation then leaves the scope unsaid.
+     */
+    scopeKindOf?(question: {
+      roleId: string;
+      profileIds: string[];
+      table: string;
+      action: Action;
+    }): Promise<"all" | "group" | "own" | "none">;
+    /**
+     * For the simulation of a group: the rows the members of the group reach for an action. `group`
+     * is exact (the rows of the group, its levels as the rule says); `members` is the most the
+     * members' own rows could be: the rows whose owner column holds one of `userIds`.
+     */
+    scopeOfGroup?(question: {
+      groupId: string;
+      roleId: string;
+      profileIds: string[];
+      table: string;
+      action: Action;
+    }): Promise<
+      | { kind: "all" }
+      | { kind: "none" }
+      | { kind: "group"; column: string; groups: string[] }
+      | { kind: "members"; column: string; userIds: string[] }
+      /** Several profiles with different scopes: the rows of any of them. */
+      | { kind: "any"; of: readonly GroupRows[] }
+    >;
     scopeOf(question: {
       userId: string;
       roleId: string;
