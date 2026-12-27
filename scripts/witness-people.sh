@@ -58,5 +58,17 @@ do \$\$ begin
   end;
 end \$\$;
 SQL
+# The old roles of `auth_users`, copied once and only for people who have a row: a test of the module
+# that runs its own code, in the `packages/db` of the witness, which already depends on it. The test
+# setup of that package works in the database of the URL with `_test` after its name: made the same way.
+if [ -f witness/old-roles.test.ts ]; then
+  psql "$PGURL" -q -c "create database ${database}_test"
+  test_url=$(node -e 'const u=new URL(process.argv[1]); u.pathname="/"+process.argv[2]+"_test"; console.log(u.href)' "$PGURL" "$database")
+  (cd "$witness/packages/db" && DATABASE_URL="$test_url" node node_modules/drizzle-kit/bin.cjs push --force > /dev/null)
+  cp witness/old-roles.test.ts "$witness/packages/db/src/old-roles.test.ts"
+  (cd "$witness/packages/db" && DATABASE_URL="$url" node node_modules/vitest/vitest.mjs run src/old-roles.test.ts)
+  rm "$witness/packages/db/src/old-roles.test.ts"
+  psql "$PGURL" -q -c "drop database ${database}_test"
+fi
 psql "$PGURL" -q -c "drop database $database"
 echo "witness-people: a role goes with its person, and none is given to a person with no row"
