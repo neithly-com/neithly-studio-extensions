@@ -1,7 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { NodePgQueryResultHKT } from "drizzle-orm/node-postgres";
 import type { PgAsyncDatabase } from "drizzle-orm/pg-core";
 
+import { people } from "./people";
 import type { ProfileHolders } from "./profiles-file";
 import type { ProfilesStore } from "./profiles-of";
 import { profilesUserProfiles } from "./user-profiles.table";
@@ -23,6 +24,12 @@ export const drizzleStore = (db: Db): ProfilesStore & ProfileHolders => ({
       .from(profilesUserProfiles)
       .where(eq(profilesUserProfiles.profileId, profileId));
     return rows.map((row) => row.userId);
+  },
+  async personExists(userId) {
+    const found = await db.execute(
+      sql`select 1 as found from ${people.table} where ${people.columns.id}::text = ${userId} limit 1`,
+    );
+    return (Array.isArray(found) ? found : (found as { rows: unknown[] }).rows).length > 0;
   },
   async add(userId, profileId) {
     await db.insert(profilesUserProfiles).values({ userId, profileId }).onConflictDoNothing();

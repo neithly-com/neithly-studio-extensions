@@ -3,12 +3,16 @@
 # in a witness project of the tool whose people are a table that is NOT `auth_users` (`clients`, with a
 # serial id), its tables are made by drizzle-kit, and the foreign key is tried: a role goes with its
 # person, and none is given to someone with no row.
-#   usage: witness-people.sh <module folder> <extension key>
+#   usage: witness-people.sh <module folder> <extension key> [table [column value]]
+#   the table defaults to permissions_user_roles (role_id, r_seller); another module names its own.
 # Needs: CLI (path of the built `neithly-studio.js` of the tool), PGURL (a superuser of a PostgreSQL).
 # WITNESS_PREPARE: a program given the witness folder once it exists (only a sandbox with no access to the net needs it).
 set -eu
 module="$1"
 key="$2"
+table="${3:-permissions_user_roles}"
+column="${4:-role_id}"
+value="${5:-r_seller}"
 : "${CLI:?the built neithly-studio.js of the tool}"
 : "${PGURL:?a superuser of a PostgreSQL}"
 cd "$module"
@@ -41,18 +45,18 @@ database="witness_$$"
 psql "$PGURL" -q -c "create database $database"
 url=$(node -e 'const u=new URL(process.argv[1]); u.pathname="/"+process.argv[2]; console.log(u.href)' "$PGURL" "$database")
 (cd "$witness/packages/db" && DATABASE_URL="$url" node node_modules/drizzle-kit/bin.cjs push --force > /dev/null)
-psql "$url" -v ON_ERROR_STOP=1 -q <<'SQL'
+psql "$url" -v ON_ERROR_STOP=1 -q <<SQL
 insert into clients (first_name) values ('Ada'), ('Bob');
-insert into permissions_user_roles (user_id, role_id) values (1, 'r_admin'), (2, 'r_seller');
+insert into $table (user_id, $column) values (1, '$value'), (2, '$value');
 delete from clients where id = 1;
-do $$ begin
-  if (select count(*) from permissions_user_roles) <> 1 then raise exception 'the role of a deleted person stayed'; end if;
+do \$\$ begin
+  if (select count(*) from $table) <> 1 then raise exception 'the role of a deleted person stayed'; end if;
   begin
-    insert into permissions_user_roles (user_id, role_id) values (99, 'r_seller');
+    insert into $table (user_id, $column) values (99, '$value');
     raise exception 'a role was given to a person with no row';
   exception when foreign_key_violation then null;
   end;
-end $$;
+end \$\$;
 SQL
 psql "$PGURL" -q -c "drop database $database"
 echo "witness-people: a role goes with its person, and none is given to a person with no row"

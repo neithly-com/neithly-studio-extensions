@@ -355,3 +355,17 @@ test("grant and grantFor agree for the same profiles", async () => {
     grantFor(file, { ...asked, profileIds: ["p_seller", "p_mgr"] }),
   );
 });
+
+test("a profile is never given to a person with no row: create the row first", async () => {
+  const { store, log } = holders();
+  const noRow: ProfileHolders = { ...store, personExists: async (id) => id !== "ghost" };
+  const give = (userId: string, action: "give" | "take" = "give") =>
+    changeProfile(file, noRow, { action, userId, userRoleId: "r_user", profile: "Seller", caller: caller({ isAdmin: true }) });
+  const refused = await give("ghost");
+  assert.deepEqual(refused.done, false);
+  assert.match(refused.done ? "" : refused.message, /create the row first/);
+  assert.equal(log.length, 0);
+  assert.deepEqual(await give("lea"), { done: true });
+  // Taking away is never refused for that: the foreign key already removed what the row held.
+  assert.deepEqual(await give("ghost", "take"), { done: true });
+});

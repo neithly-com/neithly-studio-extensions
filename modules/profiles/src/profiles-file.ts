@@ -182,6 +182,11 @@ export function withoutProfile(file: ProfilesFile, id: string): ProfilesFile {
 
 /** What changing who holds a profile needs of the database. */
 export interface ProfileHolders {
+  /**
+   * Whether the person has a row in the table of people. A profile is never given to someone with none
+   * (ADR 0100): create the row first. Absent: every person exists, as in a test of the rules.
+   */
+  personExists?(userId: string): Promise<boolean>;
   add(userId: string, profileId: string): Promise<void>;
   remove(userId: string, profileId: string): Promise<void>;
 }
@@ -235,6 +240,8 @@ export async function changeProfile(
   const profile = file.profiles.find((one) => one.name === change.profile);
   if (!profile) return { done: false, status: 404, message: `No profile ${change.profile}` };
   const { caller } = change;
+  if (change.action === "give" && holders.personExists && !(await holders.personExists(change.userId)))
+    return { done: false, status: 404, message: "This person has no row yet: create the row first" };
   if (caller) {
     if (caller.id === change.userId)
       return { done: false, status: 403, message: "A person cannot change their own profiles" };

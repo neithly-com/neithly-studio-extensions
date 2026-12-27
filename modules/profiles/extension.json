@@ -25,8 +25,10 @@
     "tables": [
       "profiles_user_profiles"
     ],
-    "hooks": [
-      "api.person-created@1"
+    "screens": [
+      "permissions#matrix.column@1",
+      "permissions#preview.column@1",
+      "ui.project-page@1"
     ]
   },
   "docs": {
@@ -34,7 +36,7 @@
   },
   "engines": {
     "plan": "1",
-    "neithly-studio": ">=2026.12.25"
+    "neithly-studio": ">=2026.12.27"
   },
   "requires": [
     {
