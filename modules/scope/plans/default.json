@@ -22,6 +22,7 @@
         "src/in-scope.ts",
         "src/index-check.ts",
         "src/members.ts",
+        "src/memberships.type.ts",
         "src/people.ts",
         "src/resolve.ts",
         "src/row-in-scope.node.ts",
@@ -30,14 +31,8 @@
         "src/scope.provider.ts",
         "src/scope.ts",
         "src/settings.ts",
-        "src/source.ts",
-        "src/user-groups.table.ts"
+        "src/source.ts"
       ]
-    },
-    {
-      "op": "table",
-      "name": "scope_user_groups",
-      "file": "src/user-groups.table.ts"
     },
     {
       "op": "type",
@@ -56,6 +51,27 @@
           "kind": "link",
           "to": "self",
           "optional": true
+        }
+      ]
+    },
+    {
+      "op": "type",
+      "file": "src/memberships.type.ts",
+      "label": "Memberships",
+      "unique": true,
+      "optional": true,
+      "columns": [
+        {
+          "name": "person",
+          "label": "Person",
+          "kind": "link",
+          "to": "users"
+        },
+        {
+          "name": "group",
+          "label": "Group",
+          "kind": "link",
+          "to": "groups"
         }
       ]
     },

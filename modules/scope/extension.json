@@ -23,9 +23,6 @@
   "icon": "assets/icon.png",
   "repository": "https://github.com/neithly-com/neithly-studio-extensions",
   "permissions": {
-    "tables": [
-      "scope_user_groups"
-    ],
     "screens": [
       "permissions#matrix.cell@1",
       "profiles#matrix.cell@1",

@@ -2,8 +2,8 @@ import { sql } from "drizzle-orm";
 
 import type { Db } from "./context";
 import { people } from "./people";
+import { memberships } from "./memberships.type";
 import { rowsOf } from "./rows";
-import { scopeUserGroups } from "./user-groups.table";
 
 /** Nobody to put in a group: the person has no row in the table of people. */
 export class PersonMissing extends Error {
@@ -13,7 +13,7 @@ export class PersonMissing extends Error {
   }
 }
 
-/** The members of the groups, for a project that keeps several groups per person. The groups are the project's own rows. */
+/** The members of the groups, for a project that keeps several groups per person in a table of memberships. The groups are the project's own rows. */
 export function memberAdmin(db: Db) {
   return {
     /** Puts a person in a group. A person with no row in the table of people is refused: create the row first. */
@@ -22,7 +22,17 @@ export function memberAdmin(db: Db) {
         sql`select 1 as found from ${people.table} where ${people.columns.id}::text = ${userId} limit 1`,
       );
       if (rowsOf(found).length === 0) throw new PersonMissing(userId);
-      await db.insert(scopeUserGroups).values({ userId, groupId }).onConflictDoNothing();
+      const table = memberships.table();
+      if (table === undefined) throw new Error("The project has no table of memberships: mark one, or let Scope make it");
+      const person = sql.identifier(table.columns.person.name);
+      const group = sql.identifier(table.columns.group.name);
+      // Without a unique key in the project's own table, a pair already there is left as it is.
+      const there = await db.execute(sql`
+        select 1 as found from ${table.table}
+        where ${table.columns.person}::text = ${userId} and ${table.columns.group}::text = ${groupId} limit 1`);
+      if (rowsOf(there).length > 0) return;
+      // Values, not a select: the database reads each parameter as the type of its column.
+      await db.execute(sql`insert into ${table.table} (${person}, ${group}) values (${userId}, ${groupId})`);
     },
   };
 }

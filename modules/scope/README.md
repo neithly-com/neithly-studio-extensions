@@ -11,7 +11,7 @@ a role with no rule on it, and removing Scope closes, never opens.
 from Dev to Production by a merge. It is read at start; a file that is invalid or missing refuses to start the
 application, and nothing is ever opened by an error. Roles are keyed by their **stable id** in
 `data/permissions.json` (`r_7k2f`), so a renamed role loses no one. The groups are tables of the project (ADR 0100); the database of
-Scope keeps only `scope_user_groups`, and only for a project with a table of groups and no column "Group".
+Scope has no table of its own.
 
 ```json
 {
@@ -90,10 +90,12 @@ From the tables of the project that are linked to Scope when it is added (ADR 01
 - a table of type **Groups** (`src/groups.type.ts`): a Name column and an optional **Parent** column. The
   project marks its own table (its teams, its offices) or lets Scope make one in the add window;
 - an optional column **Group** on the table of type Users (`src/people.ts`): one group per person;
-- or `scope_user_groups`, several groups per person: both sides point at rows of the project and go with
-  them (a deleted person or group leaves no row, and a person made again takes back no group).
+- or a table of type **Memberships** (`src/memberships.type.ts`, optional), several groups per person: both columns link to rows of the project and go with
+  them (a deleted person or group leaves no row, and a person made again takes back no group). That holds for
+  the table Scope makes. A table the project marks itself keeps its own keys: with no cascade a row may stay
+  for a deleted group, and a row that names a group still in `orders` keeps giving that group's rows.
 
-The source is read at each request: the column Group if it is linked, else the table of groups, else no
+The source is read at each request: the column Group if it is linked, else the table of memberships, else no
 group (a rule on the group is closed). The hierarchy is the column Parent: the levels n+x and n-x (up to 3)
 are read one level at a time, with at most three small queries on the table of groups, so a cycle in the
 data cannot loop. Put an index on the Parent column of a big table of groups.

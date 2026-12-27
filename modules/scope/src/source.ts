@@ -1,4 +1,5 @@
 import { groups } from "./groups.type";
+import { memberships } from "./memberships.type";
 import { people } from "./people";
 
 /** Where the groups of a person come from. */
@@ -6,11 +7,11 @@ export type GroupSource = "none" | "column" | "table";
 
 /**
  * Read from what the project linked, never from a file: a column "Group" on the people (one group), else
- * a table of groups with `scope_user_groups` (several), else no group, and "group" is not offered.
+ * a table of memberships (several groups per person), else no group, and "group" is not offered.
  */
 export function sourceOf(): GroupSource {
   if (hasGroupColumn()) return "column";
-  return hasGroupsTable() ? "table" : "none";
+  return hasMemberships() ? "table" : "none";
 }
 
 function hasGroupColumn(): boolean {
@@ -32,11 +33,11 @@ export function isHierarchical(): boolean {
   }
 }
 
-function hasGroupsTable(): boolean {
+function hasMemberships(): boolean {
   try {
-    return groups.table !== undefined;
+    return memberships.table() !== undefined;
   } catch {
-    // Expected: no table of the project has the type Groups, the case of a project with no group.
+    // Expected: no table of the project has the type Users or Groups yet, so the links cannot be read.
     return false;
   }
 }

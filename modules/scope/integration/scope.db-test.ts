@@ -12,7 +12,7 @@ import pg from "pg";
 
 import { groups as groupsType } from "../src/groups.type.ts";
 import { people as peopleOfProject } from "../src/people.ts";
-import { scopeUserGroups } from "../src/user-groups.table.ts";
+import { memberships } from "../src/memberships.type.ts";
 import { memberAdmin } from "../src/members.ts";
 import { missingIndexes, warnMissingIndexes } from "../src/index-check.ts";
 import type { Action, Question } from "../src/resolve.ts";
@@ -96,6 +96,7 @@ const link = (what: { group?: boolean; groups?: boolean; parent?: boolean }) => 
 };
 link({});
 const teams = groupsType.table as any;
+const scopeUserGroups = memberships.table()!.table as any;
 const titlesOf = async (where: ReturnType<typeof sql>) =>
   (await db.select({ title: orders.title }).from(orders).where(where).orderBy(orders.title)).map((r) => r.title);
 

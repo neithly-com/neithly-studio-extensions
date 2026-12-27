@@ -32,13 +32,21 @@ export const users = {
   }),
 };
 const equipes = snakeCase.table("equipes", { id: text().primaryKey(), label: text(), parentId: text() });
-export const tableType = () => ({
-  get table() {
-    if (!linking().groups) throw new Error("No table of the project has the type Groups");
-    return equipes;
-  },
-  columns: { id: equipes.id, name: equipes.label, parent: equipes.parentId },
-  has: (name) => name !== "parent" || linking().parent !== false,
-  link: link(equipes),
+const members = snakeCase.table("team_members", {
+  userId: text().notNull().references(() => table.id, { onDelete: "cascade" }),
+  groupId: text().notNull().references(() => equipes.id, { onDelete: "cascade" }),
 });
+const rowsOf = (t, columns) => ({ table: t, columns, has: () => true, link: link(t) });
+export const tableType = (label) =>
+  label === "Memberships"
+    ? { table: () => (linking().memberships === false ? undefined : rowsOf(members, { person: members.userId, group: members.groupId })) }
+    : {
+        get table() {
+          if (!linking().groups) throw new Error("No table of the project has the type Groups");
+          return equipes;
+        },
+        columns: { id: equipes.id, name: equipes.label, parent: equipes.parentId },
+        has: (name) => name !== "parent" || linking().parent !== false,
+        link: link(equipes),
+      };
 JS

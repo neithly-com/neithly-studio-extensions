@@ -54,22 +54,19 @@ export const types = tableTypes({
 TS
 grep -q clients.table "$witness/packages/db/src/schema.ts" || echo 'export * from "./tables/clients.table";' >> "$witness/packages/db/src/schema.ts"
 node "$CLI" extension check --level build
+if [ "$key" = neithly-com--scope ]; then
+  # Scope keeps no table of its own: its memberships are a table of the project (ADR 0100, optional type), so there is no key of its own to try.
+  echo "witness-people: scope builds in a project with a table of groups, and keeps no table that follows a person"
+  exit 0
+fi
 database="witness_$$"
 psql "$PGURL" -q -c "create database $database"
 url=$(node -e 'const u=new URL(process.argv[1]); u.pathname="/"+process.argv[2]; console.log(u.href)' "$PGURL" "$database")
 (cd "$witness/packages/db" && DATABASE_URL="$url" node node_modules/drizzle-kit/bin.cjs push --force > /dev/null)
 # What the module keeps for each person: its table, the columns, and a row for person 1 and one for person 2.
-case "$key" in
-  neithly-com--scope)
-    kept=scope_user_groups; columns="user_id, group_id"; rows="(1, 1), (2, 1)"; extra="(99, 1)" ;;
-  *)
-    kept=permissions_user_roles; columns="user_id, role_id"; rows="(1, 'r_admin'), (2, 'r_seller')"; extra="(99, 'r_seller')" ;;
-esac
-groups_sql=""
-[ "$key" = neithly-com--scope ] && groups_sql="insert into crews (title) values ('G1');"
+kept=permissions_user_roles; columns="user_id, role_id"; rows="(1, 'r_admin'), (2, 'r_seller')"; extra="(99, 'r_seller')"
 psql "$url" -v ON_ERROR_STOP=1 -q <<SQL
 insert into clients (first_name) values ('Ada'), ('Bob');
-${groups_sql}
 insert into $kept ($columns) values $rows;
 delete from clients where id = 1;
 do \$\$ begin

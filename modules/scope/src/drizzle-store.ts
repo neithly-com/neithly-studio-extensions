@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 import { type Db } from "./context";
 import { groups } from "./groups.type";
@@ -7,8 +7,8 @@ import { people } from "./people";
 import { rowsOf } from "./rows";
 import type { GroupStore } from "./resolve";
 import { rulesOf, type ScopeSettings } from "./settings";
+import { memberships } from "./memberships.type";
 import { isHierarchical, sourceOf } from "./source";
-import { scopeUserGroups } from "./user-groups.table";
 
 /**
  * The rules come from `data/scope.json`, read once at start; the groups and their members from the
@@ -31,12 +31,13 @@ export const drizzleStore = (db: Db, settings: ScopeSettings): GroupStore => ({
     const source = sourceOf();
     if (source === "none") return [];
     if (source === "table") {
-      const rows = await db
-        .select({ id: scopeUserGroups.userId })
-        .from(scopeUserGroups)
-        .where(eq(scopeUserGroups.groupId, groupId));
+      const table = memberships.table();
+      if (table === undefined) return [];
       // The id of a person is the type of the table of people (a number, a uuid): read as text everywhere.
-      return rows.map((row) => String(row.id));
+      const result = await db.execute(sql`
+        select ${table.columns.person}::text as id from ${table.table}
+        where ${table.columns.group}::text = ${groupId}`);
+      return rowsOf<{ id: string }>(result).map((row) => row.id);
     }
     const result = await db.execute(sql`
       select ${people.columns.id}::text as id from ${people.table}
@@ -75,11 +76,12 @@ async function groupsOf(db: Db, userId: string): Promise<string[]> {
   const source = sourceOf();
   if (source === "none") return [];
   if (source === "table") {
-    const rows = await db
-      .select({ id: scopeUserGroups.groupId })
-      .from(scopeUserGroups)
-      .where(eq(scopeUserGroups.userId, userId as never));
-    return rows.map((row) => String(row.id));
+    const table = memberships.table();
+    if (table === undefined) return [];
+    const result = await db.execute(sql`
+      select ${table.columns.group}::text as id from ${table.table}
+      where ${table.columns.person}::text = ${userId}`);
+    return rowsOf<{ id: string }>(result).map((row) => row.id);
   }
   const result = await db.execute(sql`
     select ${people.columns.group}::text as id from ${people.table}
