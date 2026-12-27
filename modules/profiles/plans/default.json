@@ -11,6 +11,7 @@
         "locales/en.json",
         "locales/fr.json",
         "screens/profile-columns.screen.json",
+        "screens/profile-preview-columns.screen.json",
         "screens/profiles.screen.json",
         "src/check-profile.node.ts",
         "src/context.ts",
