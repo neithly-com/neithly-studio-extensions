@@ -14,9 +14,12 @@ export default node(
   },
   async ({ input, settings }) => {
     const bytes = await read(settings as S3Settings, input.path);
-    return {
-      found: bytes !== null,
-      content: bytes === null ? "" : new TextDecoder().decode(bytes),
-    };
+    if (bytes === null) return { found: false, content: "" };
+    try {
+      // Refused rather than altered: what is not text would come back as other characters.
+      return { found: true, content: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+    } catch {
+      throw new Error("This file is not a text file");
+    }
   },
 );
