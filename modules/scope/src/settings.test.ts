@@ -144,3 +144,13 @@ test("only the closed rules are tolerated: any other fault still refuses, even n
   assert.throws(() => readSettings(JSON.stringify(doc)), /not valid/);
   assert.deepEqual(readSettings(JSON.stringify(sound())).closed, []);
 });
+
+test("a common column the person emptied is no column: the rules close, the file still reads", () => {
+  const doc = sound() as Record<string, any>;
+  doc.ownerColumn = "";
+  doc.groupColumn = "";
+  doc.tables = {};
+  const read = readSettings(JSON.stringify(doc));
+  assert.deepEqual(read.settings.tables.orders, { ownerColumn: null, groupColumn: null });
+  assert.ok(read.closed.length > 0);
+});

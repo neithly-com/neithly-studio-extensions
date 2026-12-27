@@ -41,7 +41,7 @@ export default defineProvider({
       return (await verified).settings;
     };
     // Said at start, not at the first question.
-    void settingsNow();
+    settingsNow().catch((error) => console.warn(`Scope: ${error instanceof Error ? error.message : String(error)}`));
     return {
       scopeOf: async (question: Parameters<ReturnType<typeof resolverFor>>[0] & { grantedBy?: unknown }) => {
         return resolverFor(db, await settingsNow())(question);

@@ -117,7 +117,8 @@ export function settingsFaults(
   const tables = doc["tables"];
   const tableColumns: Record<string, { ownerColumn: string | null; groupColumn: string | null }> = {};
   const global = (name: "ownerColumn" | "groupColumn") => {
-    const value = doc[name] ?? null;
+    // A field the person emptied is no column, not a fault.
+    const value = doc[name] === "" ? null : (doc[name] ?? null);
     if (value !== null && !isIdentifier(value)) add(`${name}: not a valid column name`);
     return isIdentifier(value) ? value : null;
   };
@@ -130,8 +131,8 @@ export function settingsFaults(
         add(`tables.${name}: an object with ownerColumn and groupColumn`);
         continue;
       }
-      const owner = columns["ownerColumn"] ?? null;
-      const group = columns["groupColumn"] ?? null;
+      const owner = columns["ownerColumn"] === "" ? null : (columns["ownerColumn"] ?? null);
+      const group = columns["groupColumn"] === "" ? null : (columns["groupColumn"] ?? null);
       if (owner !== null && !isIdentifier(owner)) add(`tables.${name}.ownerColumn: not a valid column name`);
       if (group !== null && !isIdentifier(group)) add(`tables.${name}.groupColumn: not a valid column name`);
       tableColumns[name] = {
@@ -148,7 +149,7 @@ export function settingsFaults(
       return;
     }
     for (const [table, byHolder] of Object.entries(rules)) {
-      const columns = tableColumns[table] ?? globalColumns;
+      const columns = Object.hasOwn(tableColumns, table) ? tableColumns[table]! : globalColumns;
       if (!isObject(byHolder)) {
         add(`${name}.${table}: an object by ${what} id`);
         continue;
@@ -211,8 +212,8 @@ export function readSettings(source: string): { settings: ScopeSettings; closed:
   const named = new Set([...Object.keys(tables), ...Object.keys(rules ?? {}), ...Object.keys(profileRules)]);
   for (const table of named) {
     effective[table] = {
-      ownerColumn: tables[table]?.ownerColumn ?? settings.ownerColumn ?? null,
-      groupColumn: tables[table]?.groupColumn ?? settings.groupColumn ?? null,
+      ownerColumn: tables[table]?.ownerColumn || settings.ownerColumn || null,
+      groupColumn: tables[table]?.groupColumn || settings.groupColumn || null,
     };
   }
   return {
