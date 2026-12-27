@@ -48,22 +48,22 @@
     {
       "op": "node",
       "file": "src/delete-file.node.ts",
-      "category": "storage"
+      "category": "fichiers"
     },
     {
       "op": "node",
       "file": "src/link-file.node.ts",
-      "category": "storage"
+      "category": "fichiers"
     },
     {
       "op": "node",
       "file": "src/read-file.node.ts",
-      "category": "storage"
+      "category": "fichiers"
     },
     {
       "op": "node",
       "file": "src/save-file.node.ts",
-      "category": "storage"
+      "category": "fichiers"
     },
     {
       "op": "answer",

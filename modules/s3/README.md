@@ -8,7 +8,7 @@ Added to an application, it brings:
 - an answer to the `files` service: choose S3 storage for it in the settings of the project, and
   what other extensions and your code keep with `files.save`, `read`, `link` and `remove` goes to
   your bucket. Each extension writes in a folder of its own;
-- four nodes for the workflows, in the group « Extensions · storage » of the visual editor: **Save
+- four nodes for the workflows, in the group « Extensions · fichiers » of the visual editor: **Save
   a file** (a text), **Read a file**, **Link to a file** and **Delete a file**. They see the whole
   bucket, the folders of the extensions included.
 

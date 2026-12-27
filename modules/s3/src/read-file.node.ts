@@ -8,7 +8,7 @@ export default node(
   "Read a file",
   {
     description: "Reads a text file of the bucket; found is false when there is none.",
-    category: "storage",
+    category: "fichiers",
     icon: "file-text",
     input: { path: field("Path", filePath) },
   },

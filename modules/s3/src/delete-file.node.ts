@@ -8,7 +8,7 @@ export default node(
   "Delete a file",
   {
     description: "Removes a file of the bucket; nothing happens when there is none.",
-    category: "storage",
+    category: "fichiers",
     icon: "trash-2",
     input: { path: field("Path", filePath) },
   },

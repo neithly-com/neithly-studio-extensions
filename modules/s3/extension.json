@@ -77,7 +77,10 @@
     ]
   },
   "docs": {
-    "readme": "README.md"
+    "readme": "README.md",
+    "locales": {
+      "fr": "README.fr.md"
+    }
   },
   "engines": {
     "plan": "1",

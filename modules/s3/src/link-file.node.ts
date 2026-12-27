@@ -9,7 +9,7 @@ export default node(
   "Link to a file",
   {
     description: "An address anyone can open for a time, with no key.",
-    category: "storage",
+    category: "fichiers",
     icon: "link",
     input: {
       path: field("Path", filePath),

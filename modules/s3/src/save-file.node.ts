@@ -9,7 +9,7 @@ export default node(
   "Save a file",
   {
     description: "Writes a text file in the bucket, over the one that has this path.",
-    category: "storage",
+    category: "fichiers",
     icon: "upload",
     input: { path: field("Path", filePath), content: field("Text", z.string()) },
   },
