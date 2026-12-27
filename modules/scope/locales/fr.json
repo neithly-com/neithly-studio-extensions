@@ -32,14 +32,23 @@
     "title": "Portée",
     "label": "Lignes",
     "all": "Toutes les lignes",
-    "group": "Leur groupe (n)",
-    "groupPlus1": "Leur groupe et 1 niveau en dessous (n+1)",
-    "groupPlus2": "Leur groupe et 2 niveaux en dessous (n+2)",
-    "groupPlus3": "Leur groupe et 3 niveaux en dessous (n+3)",
-    "groupMinus1": "Leur groupe et 1 niveau au-dessus (n−1)",
-    "groupMinus2": "Leur groupe et 2 niveaux au-dessus (n−2)",
-    "groupMinus3": "Leur groupe et 3 niveaux au-dessus (n−3)",
-    "own": "Leurs propres lignes"
+    "group": "Leur groupe",
+    "groupPlus1": "Leur groupe et 1 niveau en dessous",
+    "groupPlus2": "Leur groupe et 2 niveaux en dessous",
+    "groupPlus3": "Leur groupe et 3 niveaux en dessous",
+    "groupMinus1": "Leur groupe et 1 niveau au-dessus",
+    "groupMinus2": "Leur groupe et 2 niveaux au-dessus",
+    "groupMinus3": "Leur groupe et 3 niveaux au-dessus",
+    "own": "Leurs propres lignes",
+    "level": {
+      "group": "n",
+      "groupPlus1": "n+1",
+      "groupPlus2": "n+2",
+      "groupPlus3": "n+3",
+      "groupMinus1": "n−1",
+      "groupMinus2": "n−2",
+      "groupMinus3": "n−3"
+    }
   },
   "row": {
     "title": "Portée de la ligne",

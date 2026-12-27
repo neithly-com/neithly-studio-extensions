@@ -27,6 +27,9 @@
           "mark": "triangle",
           "label": {
             "key": "cell.group"
+          },
+          "hint": {
+            "key": "cell.level.group"
           }
         },
         {
@@ -34,6 +37,9 @@
           "mark": "triangle",
           "label": {
             "key": "cell.groupPlus1"
+          },
+          "hint": {
+            "key": "cell.level.groupPlus1"
           }
         },
         {
@@ -41,6 +47,9 @@
           "mark": "triangle",
           "label": {
             "key": "cell.groupPlus2"
+          },
+          "hint": {
+            "key": "cell.level.groupPlus2"
           }
         },
         {
@@ -48,6 +57,9 @@
           "mark": "triangle",
           "label": {
             "key": "cell.groupPlus3"
+          },
+          "hint": {
+            "key": "cell.level.groupPlus3"
           }
         },
         {
@@ -55,6 +67,9 @@
           "mark": "triangle",
           "label": {
             "key": "cell.groupMinus1"
+          },
+          "hint": {
+            "key": "cell.level.groupMinus1"
           }
         },
         {
@@ -62,6 +77,9 @@
           "mark": "triangle",
           "label": {
             "key": "cell.groupMinus2"
+          },
+          "hint": {
+            "key": "cell.level.groupMinus2"
           }
         },
         {
@@ -69,6 +87,9 @@
           "mark": "triangle",
           "label": {
             "key": "cell.groupMinus3"
+          },
+          "hint": {
+            "key": "cell.level.groupMinus3"
           }
         },
         {

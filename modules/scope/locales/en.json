@@ -32,14 +32,23 @@
     "title": "Scope",
     "label": "Rows",
     "all": "All rows",
-    "group": "Their group (n)",
-    "groupPlus1": "Their group and 1 level below (n+1)",
-    "groupPlus2": "Their group and 2 levels below (n+2)",
-    "groupPlus3": "Their group and 3 levels below (n+3)",
-    "groupMinus1": "Their group and 1 level above (n−1)",
-    "groupMinus2": "Their group and 2 levels above (n−2)",
-    "groupMinus3": "Their group and 3 levels above (n−3)",
-    "own": "Their own rows"
+    "group": "Their group",
+    "groupPlus1": "Their group and 1 level below",
+    "groupPlus2": "Their group and 2 levels below",
+    "groupPlus3": "Their group and 3 levels below",
+    "groupMinus1": "Their group and 1 level above",
+    "groupMinus2": "Their group and 2 levels above",
+    "groupMinus3": "Their group and 3 levels above",
+    "own": "Their own rows",
+    "level": {
+      "group": "n",
+      "groupPlus1": "n+1",
+      "groupPlus2": "n+2",
+      "groupPlus3": "n+3",
+      "groupMinus1": "n−1",
+      "groupMinus2": "n−2",
+      "groupMinus3": "n−3"
+    }
   },
   "row": {
     "title": "Scope of the line",
