@@ -43,5 +43,21 @@
     "action": "Action",
     "effect": "Effect",
     "closed": "Closed"
+  },
+  "types": {
+    "groups": {
+      "label": "Groups",
+      "columns": {
+        "name": "Name",
+        "parent": "Parent"
+      }
+    },
+    "memberships": {
+      "label": "Memberships",
+      "columns": {
+        "person": "Person",
+        "group": "Group"
+      }
+    }
   }
 }
