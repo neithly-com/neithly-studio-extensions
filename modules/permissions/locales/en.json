@@ -1,8 +1,9 @@
 {
   "matrix": {
     "title": "Permissions",
-    "intro": "What each role may do on each table. A refusal wins over the profiles.",
-    "table": "Table"
+    "intro": "What each role may do on each table.",
+    "table": "Table",
+    "profilesNote": "A refusal wins over the profiles; where a role has no rule, the profiles decide."
   },
   "action": {
     "read": "Read",
@@ -16,8 +17,8 @@
     "granted": "Allowed"
   },
   "legend": {
-    "none": "Dotted: no rule, the profiles decide.",
-    "denied": "Red: refused by the role, whatever the profiles say."
+    "none": "Dotted: no rule.",
+    "denied": "Red: refused by the role."
   },
   "tabs": {
     "label": "Sections",
@@ -35,7 +36,8 @@
     "default": "By default"
   },
   "preview": {
-    "intro": "The strongest right each role and profile has on each table: from nothing to everything. Change a right in the Rights tab."
+    "intro": "The strongest right each role has on each table: from nothing to everything. Change a right in the Rights tab.",
+    "profilesNote": "The profiles are listed after the roles."
   },
   "heat": {
     "none": "No right",
@@ -46,7 +48,7 @@
   },
   "simulation": {
     "intro": "Choose a person or a group: the rows each one would see, counted on Dev, nothing is changed.",
-    "title": "What this role and these profiles can do",
+    "title": "What this person or group can do",
     "person": "User",
     "group": "Group"
   }

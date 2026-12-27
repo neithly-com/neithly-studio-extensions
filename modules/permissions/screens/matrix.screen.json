@@ -26,6 +26,15 @@
               }
             },
             {
+              "type": "text",
+              "when": {
+                "extension": "neithly-com--profiles"
+              },
+              "text": {
+                "key": "matrix.profilesNote"
+              }
+            },
+            {
               "type": "table",
               "rows": {
                 "tool": "tables"
@@ -314,6 +323,15 @@
               "type": "text",
               "text": {
                 "key": "preview.intro"
+              }
+            },
+            {
+              "type": "text",
+              "when": {
+                "extension": "neithly-com--profiles"
+              },
+              "text": {
+                "key": "preview.profilesNote"
               }
             },
             {
