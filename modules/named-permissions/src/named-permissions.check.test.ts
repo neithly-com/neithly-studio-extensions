@@ -61,6 +61,27 @@ test("a wrong project is told what is wrong, once for each", async () => {
   assert.equal(problems.every((each) => each.file === NAMED), true);
 });
 
+test("a limited permission asked for with the id of the person only has no row", async () => {
+  const without = await check.run(
+    project({
+      [NAMED]: rules({}),
+      "packages/neithly-com--permissions/data/permissions.json": core,
+      ...SCOPE,
+      "apps/api/src/orders.service.ts": `await can("orders.cancel", user.id)`,
+    }),
+  );
+  assert.match(without.map((each) => each.message).join("\n"), /orders\.cancel is asked for with no row/);
+  const withRow = await check.run(
+    project({
+      [NAMED]: rules({}),
+      "packages/neithly-com--permissions/data/permissions.json": core,
+      ...SCOPE,
+      "apps/api/src/orders.service.ts": `await can("orders.cancel", user.id, { id: row })`,
+    }),
+  );
+  assert.deepEqual(withRow, []);
+});
+
 test("a file of rules that cannot be read is one problem, not a crash", async () => {
   const problems = await check.run(project({ [NAMED]: "{ nope" }));
   assert.equal(problems.length, 1);

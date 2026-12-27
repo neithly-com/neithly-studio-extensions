@@ -18,8 +18,6 @@ export interface NamedDeps {
 export type Person = string | { id: string };
 const idOf = (person: Person) => (typeof person === "string" ? person : person.id);
 
-const warned = new Set<string>();
-
 /**
  * `can`, `assertCan` and `scopeFor` (ADR 0092), made once for an application. They hold no state of
  * their own: the rules come from the file read at start, and who has which role or profile is read
@@ -27,6 +25,8 @@ const warned = new Set<string>();
  */
 export function createNamedPermissions(deps: NamedDeps) {
   const scopeInstalled = deps.scope !== undefined;
+  // Said once for each application made, not for the whole process: a second one (a test) says it again.
+  const warned = new Set<string>();
 
   async function accessOf(name: string, userId: string): Promise<Access> {
     const rules = deps.rules();

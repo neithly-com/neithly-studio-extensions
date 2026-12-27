@@ -1,5 +1,6 @@
 import { defineCheck } from "@repo/extension-sdk";
 
+import { readCalls } from "./calls";
 import { callsWithoutRow, checkRules, unknownPermissions } from "./check";
 import { parseRules } from "./rules";
 
@@ -8,9 +9,8 @@ const ROLES_FILE = "packages/neithly-com--permissions/data/permissions.json";
 const PROFILES_FILE = "packages/neithly-com--profiles/data/profiles.json";
 const SCOPE_FILE = "packages/neithly-com--scope/data/scope.json";
 
-/** A name written as the code of the project calls it: `@Requires("a.b")`, `can("a.b", …)`. */
+/** A name written as the code of the project calls it: `@Requires("a.b")`, `can("a.b", person, { id })`. */
 const REQUIRES = /@Requires\(\s*(?:"([a-z][a-z0-9_.]*)"|\{[^)]*?\})\s*(,[^)]*)?\)/g;
-const CALLS = /\b(?:assertCan|can)\(\s*"([a-z][a-z0-9_.]*)"\s*,\s*([^)]*)\)/g;
 const NAMES_IN_OBJECT = /"([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+)"/g;
 
 const json = (text: string | undefined): Record<string, unknown> | undefined => {
@@ -73,9 +73,9 @@ export default defineCheck({
           calls.push({ name, hasId: options.includes("idParam") });
         }
       }
-      for (const match of code.matchAll(CALLS)) {
-        used.push(match[1]!);
-        calls.push({ name: match[1]!, hasId: /\bid\b/.test(match[2] ?? "") });
+      for (const call of readCalls(code)) {
+        used.push(call.name);
+        calls.push(call);
       }
     }
     for (const name of unknownPermissions(rules, used)) {
