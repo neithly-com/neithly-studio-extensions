@@ -37,12 +37,12 @@ export const drizzleStore = (db: Db, settings: ScopeSettings): GroupStore => ({
       // The id of a person is the type of the table of people (a number, a uuid): read as text everywhere.
       const result = await db.execute(sql`
         select ${table.columns.person}::text as id from ${table.table}
-        where ${table.columns.group}::text = ${groupId} and ${stillThere(table.columns.group)}`);
+        where ${table.columns.group} = ${groupId} and ${stillThere(table.columns.group)}`);
       return rowsOf<{ id: string }>(result).map((row) => row.id);
     }
     const result = await db.execute(sql`
       select ${people.columns.id}::text as id from ${people.table}
-      where ${people.columns.group}::text = ${groupId}`);
+      where ${people.columns.group} = ${groupId}`);
     return rowsOf<{ id: string }>(result).map((row) => row.id);
   },
 });
@@ -62,8 +62,8 @@ async function expand(db: Db, own: string[], levels: number): Promise<string[]> 
     const rows = rowsOf<{ id: string }>(
       await db.execute(
         levels > 0
-          ? sql`select ${id}::text as id from ${groups.table} where ${parent}::text in (${list})`
-          : sql`select ${parent}::text as id from ${groups.table} where ${id}::text in (${list}) and ${parent} is not null`,
+          ? sql`select ${id}::text as id from ${groups.table} where ${parent} in (${list})`
+          : sql`select ${parent}::text as id from ${groups.table} where ${id} in (${list}) and ${parent} is not null`,
       ),
     );
     frontier = rows.map((row) => row.id).filter((group) => !found.has(group));
@@ -78,7 +78,7 @@ async function expand(db: Db, own: string[], levels: number): Promise<string[]> 
  * its group.
  */
 const stillThere = (column: SQL | AnyPgColumn) =>
-  sql`exists (select 1 from ${groups.table} where ${groups.columns.id}::text = ${column}::text)`;
+  sql`exists (select 1 from ${groups.table} where ${groups.columns.id} = ${column})`;
 
 /** The groups of a person themselves, from where the project says they are. */
 async function groupsOf(db: Db, userId: string): Promise<string[]> {
@@ -89,13 +89,13 @@ async function groupsOf(db: Db, userId: string): Promise<string[]> {
     if (table === undefined) return [];
     const result = await db.execute(sql`
       select ${table.columns.group}::text as id from ${table.table}
-      where ${table.columns.person}::text = ${userId} and ${stillThere(table.columns.group)}`);
+      where ${table.columns.person} = ${userId} and ${stillThere(table.columns.group)}`);
     return rowsOf<{ id: string }>(result).map((row) => row.id);
   }
   const column = people.columns.group;
   if (column === undefined) return [];
   const result = await db.execute(sql`
     select ${column}::text as id from ${people.table}
-    where ${people.columns.id}::text = ${userId} and ${column} is not null and ${stillThere(column)}`);
+    where ${people.columns.id} = ${userId} and ${column} is not null and ${stillThere(column)}`);
   return rowsOf<{ id: string }>(result).map((row) => row.id);
 }

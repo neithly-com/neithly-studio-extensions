@@ -116,11 +116,13 @@ await db.update(orders).set(patch).where(and(eq(orders.id, id), await scoped(ord
 
 ## Speed
 
-Measured on PostgreSQL 16, 2 and 10 million rows (and, for a tree 10 levels deep of 2 047 groups and 20 481 paths on 2 million rows: the groups of a person in 0.05 to 0.07 ms, a page of 50 in 0.3 ms with an index, an exact count of 14 600 rows in 56 ms): with the scope column indexed a page costs under 7 ms;
+Measured on PostgreSQL 16, 2 and 10 million rows (an earlier design kept a table of paths for the groups; Scope no longer has one, see below): with the scope column indexed a page costs under 7 ms;
 without an index "their own" takes 283 ms a page at 2 million rows. `missingIndexes(db, settings)` lists the
 protected tables of 100 000 rows or more whose scope column starts no index, for the check of the project.
-The groups are resolved once per request (0.08 ms) from the table of paths: never by a recursion at each
-call, which measured three times slower.
+The groups are resolved once per request, one small read per level (at most 3) on the table of groups of
+the project: never a recursion at each call, which measured three times slower. The reads compare the
+columns as they are, so the primary key of the groups and an index on Parent serve them; keep that index
+on a large table of groups.
 
 ## Tests
 
@@ -145,5 +147,5 @@ screens branch with no error and no warning.
 A scope is one value, a **code**: `all`, `own`, `group` (n), `group+1` to `group+3` (n+x), `group-1` to
 `group-3` (n−x).
 
-Status: the rules file, the resolver, the groups and their tree, the queries and the screens. The hook is
-not wired yet (the core declares `permissions.scope@1`); the flowchart blocks come next.
+Status: the rules file, the resolver, the groups and their tree, the queries, the screens, the hook
+and the flowchart blocks (`group-of-person`, `row-in-scope`).

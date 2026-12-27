@@ -22,7 +22,8 @@ different for each.
    on the branch `dev`). The tool writes their files as changes of that branch.
 2. Copy `tables/*.table.ts` to `packages/db/src/tables/` of the project and export them from
    `packages/db/src/schema.ts` (`export * from "./tables/clients.table";`, and the same for the others).
-   When Scope is added, mark `teams` as its table of Groups (Name: `name`, Parent: `parent_id`).
+   When Scope is added, mark `teams` as its table of Groups (Name: `name`, Parent: `parent_id`) and `memberships` as its table of
+   Memberships (Person: `person_id`, Group: `group_id`).
 3. Copy the four files of `data/` over the ones the extensions brought, in
    `packages/neithly-com--permissions/data/`, `…--profiles/data/`, `…--scope/data/` and
    `…--named-permissions/data/`.
