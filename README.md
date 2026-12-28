@@ -12,6 +12,9 @@ with the repository `neithly-com/neithly-studio-extensions`.
 | `modules/s3/`           | `module`   | Files in an S3 bucket or a compatible storage, to NestJS applications       |
 | `modules/basic-auth/`  | `module`   | Sign in with an email and a password, to NestJS applications                |
 | `modules/github-auth/` | `module`   | Sign in with GitHub (OAuth), to NestJS applications                         |
+| `modules/permissions/` | `module`   | Roles of an application: Admin, a default role, one role per person         |
+| `modules/scope/`       | `module`   | Which rows a person sees or changes: all, their group's, their own         |
+| `modules/named-permissions/` | `module` | Permissions for actions (`orders.cancel`), by role or profile, with a scope |
 | `modules/smtp/`         | `module`   | E-mails through your own SMTP server, to NestJS applications                |
 
 ## How an extension is made

@@ -1,0 +1,82 @@
+{
+  "ui": 1,
+  "id": "scope",
+  "title": {
+    "key": "title"
+  },
+  "at": "permissions#tabs.tab@1",
+  "rank": 50,
+  "body": [
+    {
+      "type": "text",
+      "text": {
+        "key": "intro"
+      }
+    },
+    {
+      "type": "stack",
+      "panel": true,
+      "children": [
+        {
+          "type": "heading",
+          "text": {
+            "key": "groups.heading"
+          }
+        },
+        {
+          "type": "typed-table",
+          "tableType": "groups",
+          "label": {
+            "key": "groups.table"
+          },
+          "needs": [
+            "name",
+            "parent"
+          ]
+        },
+        {
+          "type": "text",
+          "text": {
+            "key": "tree.limits"
+          }
+        }
+      ]
+    },
+    {
+      "type": "stack",
+      "panel": true,
+      "children": [
+        {
+          "type": "heading",
+          "text": {
+            "key": "columns.heading"
+          }
+        },
+        {
+          "type": "field",
+          "document": "scope.json",
+          "path": "ownerColumn",
+          "label": {
+            "key": "columns.owner"
+          },
+          "control": "text"
+        },
+        {
+          "type": "field",
+          "document": "scope.json",
+          "path": "groupColumn",
+          "label": {
+            "key": "columns.group"
+          },
+          "control": "text"
+        },
+        {
+          "type": "text",
+          "text": {
+            "key": "columns.note"
+          }
+        }
+      ]
+    }
+  ]
+}

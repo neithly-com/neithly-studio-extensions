@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "ownerColumn": "owner_id",
+  "groupColumn": "group_id",
+  "tables": {
+    "deliveries": {
+      "ownerColumn": "courier_id"
+    }
+  },
+  "rules": {
+    "clients": {
+      "r_manager": {
+        "row": "all"
+      },
+      "r_support": {
+        "row": "group"
+      }
+    },
+    "orders": {
+      "r_manager": {
+        "row": "group+1",
+        "delete": "group"
+      },
+      "r_support": {
+        "row": "group"
+      }
+    },
+    "deliveries": {
+      "r_manager": {
+        "row": "group-1"
+      }
+    },
+    "invoices": {
+      "r_manager": {
+        "row": "all"
+      }
+    }
+  }
+}

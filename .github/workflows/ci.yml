@@ -89,8 +89,123 @@ jobs:
       - name: Test each module
         run: |
           shopt -s nullglob globstar
-          tests=(modules/*/src/**/*.test.ts)
+          tests=(modules/*/src/**/*.test.ts scripts/*.test.ts)
           [ ${#tests[@]} -eq 0 ] || node --test "${tests[@]}"
+
+  # The tool's own check of an extension: a plan that is not what `extension.ts` builds, a hook the
+  # manifest does not name, an engine too old for a hook point. The `manifests` job above reads the
+  # JSON only, so a plan the tool refuses at install used to pass here. The tool is the one of `dev`:
+  # a change that needs a newer tool waits for it to be there.
+  extension-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: extensions
+      - uses: actions/checkout@v7
+        with:
+          repository: neithly-com/neithly-studio
+          ref: dev
+          path: tool
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: tool/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Build the command of the tool
+        working-directory: tool
+        run: |
+          pnpm install --frozen-lockfile
+          # The command embeds the preview page of the web app, which imports the generated API client.
+          pnpm turbo run generate --filter=@repo/web
+          pnpm --filter @repo/cli build
+      - name: Check each extension
+        run: |
+          shopt -s nullglob
+          status=0
+          # Modules only: the app-kinds (manifest 1) lack a license, a README and an icon, which this check asks.
+          for manifest in extensions/modules/*/extension.json; do
+            folder="${manifest%/extension.json}"
+            echo "::group::$folder"
+            # The witness project of the generic check has no table of people, which these ask for
+            # (ADR 0100): their build is tried in the `module-people` job, in a witness that has one.
+            level=""
+            case "${folder##*/}" in permissions|named-permissions|scope) level="--level files" ;; esac
+            node tool/packages/cli/dist/neithly-studio.js extension check "$folder" $level || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+  # What a module does to rows is proved against a real PostgreSQL: a row out of a person's scope is
+  # not read, not changed and not deleted. Drizzle and the driver are installed for the run only.
+  module-database-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: ./scripts/integration-setup.sh
+      - name: Test each module with a database
+        env:
+          PGURL: postgres://postgres:postgres@localhost:5432/postgres
+        run: |
+          shopt -s nullglob globstar
+          tests=(modules/*/integration/*.db-test.ts)
+          [ ${#tests[@]} -eq 0 ] || node --import ./scripts/resolve-ts.mjs --test "${tests[@]}"
+
+  # A module that points at the people of a project is built as the tool builds it (the tool of the
+  # `dev` branch, its CLI), in a witness project whose people are a table that is not `auth_users`, and
+  # its foreign key is tried on a real PostgreSQL (ADR 0100): scripts/witness-people.sh.
+  module-people:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: neithly-com/neithly-studio
+          ref: dev
+          path: tool
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: tool/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Build the CLI of the tool
+        working-directory: tool
+        run: |
+          pnpm install --frozen-lockfile
+          # The console is embedded in the CLI: its client of the API is generated first.
+          pnpm turbo run generate --filter=@repo/web...
+          pnpm turbo run build --filter=@repo/cli...
+      - name: The permissions core on the people of a project
+        env:
+          CLI: ${{ github.workspace }}/tool/packages/cli/dist/neithly-studio.js
+          PGURL: postgres://postgres:postgres@localhost:5432/postgres
+        run: |
+          ./scripts/witness-people.sh modules/permissions neithly-com--permissions
+          ./scripts/witness-people.sh modules/scope neithly-com--scope
+          ./scripts/witness-people.sh modules/named-permissions neithly-com--named-permissions
 
   # Every extension.json is JSON, with the fields every type has, in the folder of its type. A
   # manifest 1 has `type` and an id that is its folder; a manifest 2 has `kind` and an id

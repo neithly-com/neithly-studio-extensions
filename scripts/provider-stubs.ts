@@ -5,18 +5,27 @@ import { registerHooks } from "node:module";
 
 const STUBS: Record<string, string> = {
   "@repo/extension-sdk":
-    "export const [defineProvider, defineRoute, defineTable, privateColumn] = Array(4).fill((it) => it);",
+    "export const [defineProvider, defineRoute, defineTable, privateColumn, defineNode, defineHook, defineCheck] = Array(7).fill((it) => it);",
   // Only built, never run: a route's schemas are read by the tool, not by the tests.
+  // The table of people of a project: only what the module reads of it, at the first use.
+  "@neithly-com/sdk/table": `
+    const rows = { link: () => ({ primaryKey: () => ({}) }), table: {}, columns: { id: {} }, find: async () => undefined };
+    export const users = { with: () => rows };`,
   zod: `
     const chain = new Proxy(function () {}, { get: (_, key) => (key === "then" ? undefined : chain), apply: () => chain });
     export const z = chain;`,
   "drizzle-orm": `
     export const eq = (column, value) => ({ column, value });
-    export const sql = (parts, column) => ({ column, increment: parts[1] });`,
+    export const inArray = (column, values) => ({ column, values });
+    export const sql = Object.assign((parts, column) => ({ column, increment: parts[1], text: parts.join("?") }), {
+      identifier: (name) => name,
+      join: (items) => items,
+    });`,
   // A column is known by the name the table gives it, whatever its type and its options.
   "drizzle-orm/pg-core": `
     const column = () => new Proxy({}, { get: (_, key, self) => (key === "then" ? undefined : () => self) });
     export const [bigint, integer, text, timestamp, uuid] = Array(5).fill(column);
+    export const primaryKey = () => ({}); export const index = () => ({ on: () => ({}) });
     export const snakeCase = {
       table: (name, columns) => Object.fromEntries(Object.keys(columns).map((key) => [key, name + "." + key])),
     };`,

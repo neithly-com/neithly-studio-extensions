@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "permissions": [
+    { "id": "np_cancel_order", "name": "orders.cancel", "table": "orders" },
+    { "id": "np_cancel_delivery", "name": "delivery.cancel", "table": "deliveries" },
+    { "id": "np_export_invoices", "name": "invoices.export", "table": "invoices" },
+    { "id": "np_refund", "name": "payments.refund" }
+  ],
+  "roles": {
+    "r_manager": { "np_cancel_order": "group", "np_cancel_delivery": "all", "np_export_invoices": "all", "np_refund": "all" },
+    "r_support": { "np_cancel_order": "denied", "np_refund": "all" }
+  }
+}
