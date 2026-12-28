@@ -92,6 +92,10 @@ It reads the rights of Permissions and of Profiles, and leaves the Admin out whi
 Choosing "Allowed" in the grid does not write a scope: the person chooses the rows in the same cell. Nothing
 writes `all` for the existing rights when Scope is added.
 
+**Limit: named permissions given before Scope.** Without Scope, the only grant of a named permission is
+`all`, and it stays `all` once Scope is added: that permission keeps every row until its scope is changed
+in the Named permissions tab (neithly-studio#2543). The check does not name it.
+
 ## Where the groups come from
 
 From the tables of the project that are linked to Scope when it is added (ADR 0100), never from a file:
