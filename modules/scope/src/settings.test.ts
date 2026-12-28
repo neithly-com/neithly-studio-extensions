@@ -4,7 +4,7 @@ import { test } from "node:test";
 import "../../../scripts/provider-stubs.ts";
 
 // After the stubs, which let the files import each other without their extension.
-const { checkRule, parseSettings, readSettings, rulesOf, settingsProblems } =
+const { checkRule, columnsOf, parseSettings, readSettings, rulesOf, settingsProblems } =
   await import("./settings.ts");
 
 const full = { groupsOn: true, ownerColumn: "owner_id", groupColumn: "team_id" };
@@ -200,4 +200,18 @@ test("the file Scope ships names owner_id and group_id and has no rule: nothing 
     ownerColumn: "owner_id",
     groupColumn: "group_id",
   });
+});
+
+test("every table has columns, so none is left unprotected: its own when named, else the common ones", () => {
+  const settings = parseSettings(
+    JSON.stringify({ ...sound(), ownerColumn: "author_id", groupColumn: "" }),
+  );
+  assert.deepEqual(columnsOf(settings, "orders"), {
+    ownerColumn: "owner_id",
+    groupColumn: "team_id",
+  });
+  assert.deepEqual(columnsOf(settings, "notes"), { ownerColumn: "author_id", groupColumn: null });
+  // A column taken out of a table (not found in the database) is not brought back by the common one.
+  const taken = { ...settings, tables: { orders: { ownerColumn: null, groupColumn: null } } };
+  assert.deepEqual(columnsOf(taken, "orders"), { ownerColumn: null, groupColumn: null });
 });

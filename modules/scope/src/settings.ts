@@ -17,7 +17,7 @@ export type ScopeSettings = {
   groupColumn?: string | null;
   /**
    * The exceptions, written by hand: a table whose columns are named otherwise (an existing database).
-   * A table named here is protected even with no rule; any other table is protected by having one.
+   * A table needs neither a place here nor a rule to be protected: every table the core asks about is.
    */
   tables: Record<string, ProtectedTable>;
   /** By table, then role id, then action. */
@@ -219,8 +219,7 @@ export function readSettings(source: string): { settings: ScopeSettings; closed:
   if (fatal.length > 0)
     throw new Error(`data/scope.json is not valid: ${fatal.map((fault) => fault.line).join("; ")}`);
   const settings = doc as Omit<ScopeSettings, "profileRules"> & { profileRules?: RulesByTable };
-  // Every table with a rule is protected, with the columns the file says for it, else the common ones. A table
-  // with rules and no column is closed, never taken as unprotected, which would open every row.
+  // The columns of the tables the file names, resolved here so that they can be checked in the database at start.
   const { tables, profileRules = {}, rules } = settings;
   const effective: Record<string, ProtectedTable> = {};
   const named = new Set([
@@ -241,6 +240,19 @@ export function readSettings(source: string): { settings: ScopeSettings; closed:
 }
 
 export const parseSettings = (source: string): ScopeSettings => readSettings(source).settings;
+
+/**
+ * The columns of a table, from settings already read. Every table has an answer, with or without a rule:
+ * none is left unprotected, which would give every row. A table already resolved is taken as it is: a
+ * column that is null there was not found in the database, and the common one must not bring it back.
+ */
+export function columnsOf(
+  settings: Pick<ScopeSettings, "ownerColumn" | "groupColumn" | "tables">,
+  table: string,
+): ProtectedTable {
+  if (Object.hasOwn(settings.tables, table)) return settings.tables[table]!;
+  return { ownerColumn: settings.ownerColumn || null, groupColumn: settings.groupColumn || null };
+}
 
 /** The rules of a role on a table, as the resolver reads them. */
 export function rulesOf(settings: ScopeSettings, who: Holder, table: string): Rule[] {

@@ -19,8 +19,8 @@ export type Holder = { kind: "role" | "profile"; id: string };
 
 /** What the answer needs of the settings file and of the database. */
 export interface ScopeStore {
-  /** The protected table, or null when Scope does not protect it. */
-  protectedTable(tableName: string): ProtectedTable | null;
+  /** The columns of a table. Every table Scope is asked about is protected, rule or not. */
+  protectedTable(tableName: string): ProtectedTable;
   /** The rules of a role or of a profile on a table. */
   rulesOf(who: Holder, tableName: string): Rule[];
   /** The ids of the groups the person sees: their own and the levels asked, once for the request. */
@@ -89,17 +89,18 @@ async function decideFor(
 /**
  * The rows a person reaches under a scope given as a code (`own`, `group+1`), for an extension that
  * holds its own scopes, such as the named permissions: the rules of roles and profiles are not read.
- * A table Scope does not protect is not narrowed; a code that says nothing is closed.
+ * Every table is narrowed, with rules or not; only the code `all` gives every row, and a code that says
+ * nothing is closed.
  */
 export async function decideCode(
   store: ScopeStore,
   question: { userId: string; table: string; code: string },
   parse: (code: string) => Pick<Rule, "scope" | "levels"> | null,
 ): Promise<Decision> {
-  const table = store.protectedTable(question.table);
-  if (table === null) return { kind: "all" };
   const rule = parse(question.code);
-  return rule === null ? NONE : applyScope(store, table, question.userId, rule);
+  return rule === null
+    ? NONE
+    : applyScope(store, store.protectedTable(question.table), question.userId, rule);
 }
 
 /** The scopes of several profiles add up, as their rights do: all wins, nothing adds nothing. */
@@ -111,17 +112,17 @@ export function union(decisions: readonly Decision[]): Decision {
 }
 
 /**
- * What the person reaches. A protected table with no rule, no role, a scope the table cannot express
- * (no owner column, no group column) or no group to see: none. `bypass` passes over every rule.
+ * What the person reaches. No rule written for them (on a table other holders have rules on, or nobody
+ * does), no role, a scope the table cannot express (no owner column, no group column) or no group to
+ * see: none. `bypass` passes over every rule.
  *
  * A right that comes from profiles takes the scope the PROFILES write (`profileRules` of the file),
  * never the role's, and never a widening: a profile with no rule for the table gives the right and no
  * row, which is closed, as a role with no rule is. Several profiles add up (`union`).
  */
 export async function decide(store: ScopeStore, question: Question): Promise<Decision> {
-  const table = store.protectedTable(question.table);
-  if (table === null) return { kind: "all" };
   if (question.bypass) return { kind: "all" };
+  const table = store.protectedTable(question.table);
   const granted = question.grantedBy ?? { by: "role" };
   if (granted.by === "profiles") {
     const each = await Promise.all(
@@ -197,7 +198,6 @@ function rulesThatCount(store: ScopeStore, who: Who): Rule[] {
 /** The scope that limits the action for this role and these profiles: all, group, own or none. */
 export function kindOf(store: ScopeStore, who: Who): ScopeKind {
   const table = store.protectedTable(who.table);
-  if (table === null) return "all";
   const kinds = rulesThatCount(store, who).map((rule): ScopeKind => {
     if (rule.scope === "own") return table.ownerColumn === null ? "none" : "own";
     if (rule.scope === "group") return table.groupColumn === null ? "none" : "group";
@@ -226,7 +226,6 @@ export async function decideForGroup(
   who: Who & { groupId: string },
 ): Promise<GroupDecision> {
   const table = store.protectedTable(who.table);
-  if (table === null) return { kind: "all" };
   const each = await Promise.all(
     rulesThatCount(store, who).map(async (rule): Promise<GroupDecision> => {
       if (rule.scope === "all") return { kind: "all" };

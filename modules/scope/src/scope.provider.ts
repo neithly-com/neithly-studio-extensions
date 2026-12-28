@@ -11,7 +11,7 @@ import { decideForGroup, kindOf } from "./resolve";
 import { filterServiceFor, resolverFor } from "./scope";
 import { scopeData } from "./scope-data";
 import { sourceOf } from "./source";
-import { usesGroup, verifyColumns } from "./verify-columns";
+import { codeColumns, usesGroup, verifyColumns } from "./verify-columns";
 
 /**
  * The service of Scope, lent to the core under `neithly-com--scope` (`api.services@1`): which rows a
@@ -27,14 +27,17 @@ export default defineProvider({
     if (process.env.NODE_ENV === "production") {
       void warnMissingIndexes(db, scopeData(), (message) => console.warn(message));
     }
+    // Read at the first question: the tables of the project may not be linked when the service is built.
+    const ids = () => ({
+      owner: { table: getTableName(people.table), column: people.columns.id.name },
+      group: { table: getTableName(groups.table), column: groups.columns.id.name },
+    });
+    let forCode: ReturnType<typeof codeColumns> | undefined;
     // The columns the rules name are looked up in the database once, at the first question: a column that is
     // not there, or whose type does not fit, gives no row and is said in the log. A read that failed is asked again.
     let verified: ReturnType<typeof verifyColumns> | undefined;
     const settingsNow = async () => {
-      verified ??= verifyColumns(db, scopeData(), {
-        owner: { table: getTableName(people.table), column: people.columns.id.name },
-        group: { table: getTableName(groups.table), column: groups.columns.id.name },
-      }).then((result) => {
+      verified ??= verifyColumns(db, scopeData(), ids()).then((result) => {
         for (const problem of result.problems) console.warn(`Scope: ${problem.message}`);
         if (!result.answered) verified = undefined;
         // Said once per read, with the problems of the columns: nobody has a group to be "in".
@@ -70,7 +73,10 @@ export default defineProvider({
       }) => decideForGroup(drizzleStore(db, await settingsNow()), question),
       // For the named permissions, which hold their own scope codes.
       filterFor: async (question: { userId: string; table: string; scope: string }) => {
-        return filterServiceFor(db, await settingsNow())(question);
+        const read = await settingsNow();
+        forCode ??= codeColumns(db, ids(), (message) => console.warn(`Scope: ${message}`));
+        const settings = await forCode(read, question.table, question.scope);
+        return filterServiceFor(db, settings)(question);
       },
     };
   },

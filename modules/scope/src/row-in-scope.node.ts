@@ -7,8 +7,8 @@ import { rowInDecisionByName } from "./in-scope";
 import { decide } from "./resolve";
 import { scopeData } from "./scope-data";
 
-// Reads only: allowed in any workflow. No person, no rule, no row or a table that is not protected
-// by Scope all give a plain answer (see the README): never an open door by default.
+// Reads only: allowed in any workflow. No person, no rule or no row all give a plain answer (see the
+// README): never an open door by default.
 export default defineNode({
   name: { en: "Row in scope", fr: "Ligne dans la portée" },
   description: {

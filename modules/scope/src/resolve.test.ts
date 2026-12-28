@@ -1,19 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  allowsRow,
-  decide,
-  decideCode,
-  union,
-  kindOf,
-  decideForGroup,
-  type GroupStore,
-  type ProtectedTable,
-  type Question,
-  type Rule,
-  type ScopeStore,
-} from "./resolve.ts";
+import "../../../scripts/provider-stubs.ts";
+import type { GroupStore, ProtectedTable, Question, Rule, ScopeStore } from "./resolve.ts";
+
+// After the stubs, which let the files import each other without their extension.
+const { allowsRow, decide, decideCode, union, kindOf, decideForGroup } =
+  await import("./resolve.ts");
+const { columnsOf } = await import("./settings.ts");
 
 type World = {
   tables?: Record<string, ProtectedTable>;
@@ -26,7 +20,12 @@ const ORDERS: ProtectedTable = { ownerColumn: "owner_id", groupColumn: "team_id"
 function storeOf(world: World) {
   const asked: number[] = [];
   const store: ScopeStore = {
-    protectedTable: (name) => world.tables?.[name] ?? null,
+    // As the store of the database reads them: a table the file does not name takes the common columns.
+    protectedTable: (name) =>
+      columnsOf(
+        { ownerColumn: "owner_id", groupColumn: "team_id", tables: world.tables ?? {} },
+        name,
+      ),
     rulesOf: (who, table) => world.rules?.[`${who.id}:${table}`] ?? [],
     visibleGroups: async (_, levels) => {
       asked.push(levels);
@@ -51,8 +50,23 @@ const ask = (over: Partial<Question> = {}): Question => ({
 const decideFor = (world: World, over: Partial<Question> = {}) =>
   decide(storeOf(world).store, ask(over));
 
-test("a table Scope does not protect is not narrowed", async () => {
-  assert.deepEqual(await decideFor({}, { table: "notes" }), { kind: "all" });
+test("a table with no rule at all gives no row, to a role, a profile or nobody", async () => {
+  const world = base([{ action: "row", scope: "all", levels: 0 }]);
+  for (const action of ["read", "create", "update", "delete"] as const) {
+    assert.deepEqual(await decideFor(world, { table: "notes", action }), { kind: "none" });
+  }
+  assert.deepEqual(await decideFor(world, { table: "notes", roleId: null }), { kind: "none" });
+  assert.deepEqual(await decideFor(world, { table: "notes", ...profiles("p_courier") }), {
+    kind: "none",
+  });
+  assert.deepEqual(await decideFor({}, { table: "notes" }), { kind: "none" });
+});
+
+test("an explicit all is what gives every row", async () => {
+  const world = base([], {
+    rules: { "r_seller:notes": [{ action: "row", scope: "all", levels: 0 }] },
+  });
+  assert.deepEqual(await decideFor(world, { table: "notes" }), { kind: "all" });
 });
 
 test("a protected table with no role, or no rule for the role, is closed", async () => {
@@ -132,8 +146,9 @@ test("the bypass of the core passes over the rules; with it off an Admin follows
   assert.equal((await decideFor(world, { bypass: false, roleId: "r_seller" })).kind, "own");
   // No rule for the Admin role and the bypass off: closed like anyone.
   assert.deepEqual(await decideFor(world, { roleId: "r_admin", bypass: false }), { kind: "none" });
-  // A table Scope does not protect is not narrowed, bypass or not.
-  assert.deepEqual(await decideFor(world, { table: "notes" }), { kind: "all" });
+  // A table with no rule: every row with the bypass, none without it.
+  assert.deepEqual(await decideFor(world, { table: "notes", bypass: true }), { kind: "all" });
+  assert.deepEqual(await decideFor(world, { table: "notes" }), { kind: "none" });
 });
 
 test("the rows to create or to change into must be inside the decision", () => {
@@ -229,7 +244,14 @@ test("a scope given as a code asks the groups and the columns, whatever the rule
     groups: ["lille", "paris"],
   });
   assert.deepEqual(await q("orders", "nonsense"), { kind: "none" });
-  assert.deepEqual(await q("notes", "own"), { kind: "all" });
+  // A table with no rule is narrowed by the code like any other, with the common columns.
+  assert.deepEqual(await q("notes", "own"), { kind: "own", column: "owner_id", userId: "ada" });
+  assert.deepEqual(await q("notes", "group"), {
+    kind: "group",
+    column: "team_id",
+    groups: ["lille"],
+  });
+  assert.deepEqual(await q("notes", "nonsense"), { kind: "none" });
 });
 
 // ---- the simulation ----
@@ -271,11 +293,7 @@ test("simulation: the kind is the one the role writes, else the widest of the pr
   assert.equal(kindOf(store, who({ roleId: "r_other", profileIds: ["p_lead"] })), "group");
   assert.equal(kindOf(store, who({ roleId: "r_other", profileIds: ["p_lead", "p_boss"] })), "all");
   assert.equal(kindOf(store, who({ roleId: "r_other" })), "none");
-  assert.equal(
-    kindOf(store, who({ table: "notes" })),
-    "all",
-    "a table Scope does not protect is not narrowed",
-  );
+  assert.equal(kindOf(store, who({ table: "notes" })), "none", "a table with no rule gives no row");
   assert.equal(
     kindOf(
       groupStore({
@@ -317,6 +335,13 @@ test("simulation: a group reaches its members' own rows, or its groups with the 
   assert.deepEqual(await decideForGroup(store, { ...who({ roleId: "r_other" }), groupId: "g1" }), {
     kind: "none",
   });
+  assert.deepEqual(
+    await decideForGroup(store, {
+      ...who({ table: "notes", profileIds: ["p_boss"] }),
+      groupId: "g1",
+    }),
+    { kind: "none" },
+  );
 });
 
 test("a closed rule gives no row to read, change, delete or create, and does not close the valid rule of another holder", async () => {
