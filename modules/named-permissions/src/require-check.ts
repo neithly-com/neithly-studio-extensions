@@ -2,7 +2,10 @@ import { PermissionRefused } from "./errors";
 import type { NamedPermissions } from "./service";
 
 /** What a route asks: one permission, `any` of several, or `all` of them. */
-export type Requirement = string | { any: readonly [string, ...string[]] } | { all: readonly [string, ...string[]] };
+export type Requirement =
+  | string
+  | { any: readonly [string, ...string[]] }
+  | { all: readonly [string, ...string[]] };
 
 /** The row a limited permission is checked on: where the route says its id is. */
 export interface RowId {

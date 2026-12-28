@@ -153,10 +153,16 @@ async function giveRoleAlone(
     // Giving replaces: the one they have goes away, which the caller must be allowed too. The
     // default role is what a person has with none, and taking it away needs no right.
     if (current.id !== standard.id && !isBelow(file.roles, current.id, mine.id)) {
-      throw new Error(`The role ${mine.name} may not take away ${current.name}: it is not below it`);
+      throw new Error(
+        `The role ${mine.name} may not take away ${current.name}: it is not below it`,
+      );
     }
   }
-  if (current.id === ADMIN_ID && next.id !== ADMIN_ID && (await store.countWithRole(ADMIN_ID)) <= 1) {
+  if (
+    current.id === ADMIN_ID &&
+    next.id !== ADMIN_ID &&
+    (await store.countWithRole(ADMIN_ID)) <= 1
+  ) {
     throw new Error("The last Admin is never taken away");
   }
   await store.writeRoleId(userId, name === null ? null : next.id);

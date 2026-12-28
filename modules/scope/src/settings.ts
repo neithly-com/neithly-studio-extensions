@@ -112,10 +112,12 @@ export function settingsFaults(
 ): Fault[] {
   if (!isObject(doc)) return [{ line: "The document is not an object" }];
   const problems: Fault[] = [];
-  const add = (line: string, closed?: ClosedRule) => problems.push(closed === undefined ? { line } : { line, closed });
+  const add = (line: string, closed?: ClosedRule) =>
+    problems.push(closed === undefined ? { line } : { line, closed });
   if (doc["version"] !== 1) add("version: must be 1");
   const tables = doc["tables"];
-  const tableColumns: Record<string, { ownerColumn: string | null; groupColumn: string | null }> = {};
+  const tableColumns: Record<string, { ownerColumn: string | null; groupColumn: string | null }> =
+    {};
   const global = (name: "ownerColumn" | "groupColumn") => {
     // A field the person emptied is no column, not a fault.
     const value = doc[name] === "" ? null : (doc[name] ?? null);
@@ -133,15 +135,21 @@ export function settingsFaults(
       }
       const owner = columns["ownerColumn"] === "" ? null : (columns["ownerColumn"] ?? null);
       const group = columns["groupColumn"] === "" ? null : (columns["groupColumn"] ?? null);
-      if (owner !== null && !isIdentifier(owner)) add(`tables.${name}.ownerColumn: not a valid column name`);
-      if (group !== null && !isIdentifier(group)) add(`tables.${name}.groupColumn: not a valid column name`);
+      if (owner !== null && !isIdentifier(owner))
+        add(`tables.${name}.ownerColumn: not a valid column name`);
+      if (group !== null && !isIdentifier(group))
+        add(`tables.${name}.groupColumn: not a valid column name`);
       tableColumns[name] = {
         ownerColumn: isIdentifier(owner) ? owner : globalColumns.ownerColumn,
         groupColumn: isIdentifier(group) ? group : globalColumns.groupColumn,
       };
     }
   }
-  const checkRules = (name: "rules" | "profileRules", known: readonly string[] | undefined, what: string) => {
+  const checkRules = (
+    name: "rules" | "profileRules",
+    known: readonly string[] | undefined,
+    what: string,
+  ) => {
     const rules = doc[name];
     if (!isObject(rules)) {
       // Older files have no profileRules: none is no rule, which is closed.
@@ -155,7 +163,8 @@ export function settingsFaults(
         continue;
       }
       for (const [holder, byAction] of Object.entries(byHolder)) {
-        if (known !== undefined && !known.includes(holder)) add(`${name}.${table}.${holder}: no such ${what} id`);
+        if (known !== undefined && !known.includes(holder))
+          add(`${name}.${table}.${holder}: no such ${what} id`);
         if (!isObject(byAction)) {
           add(`${name}.${table}.${holder}: an object by action`);
           continue;
@@ -172,7 +181,11 @@ export function settingsFaults(
             { groupsOn, ownerColumn: columns.ownerColumn, groupColumn: columns.groupColumn },
           );
           if (refusal === "no-column") {
-            add(`${where}: ${refusal}`, { table, path: where, message: closedMessage(table, where, parsed.scope) });
+            add(`${where}: ${refusal}`, {
+              table,
+              path: where,
+              message: closedMessage(table, where, parsed.scope),
+            });
           } else if (refusal !== null) add(`${where}: ${refusal}`);
         }
       }
@@ -203,13 +216,18 @@ export function readSettings(source: string): { settings: ScopeSettings; closed:
   }
   const faults = settingsFaults(doc);
   const fatal = faults.filter((fault) => fault.closed === undefined);
-  if (fatal.length > 0) throw new Error(`data/scope.json is not valid: ${fatal.map((fault) => fault.line).join("; ")}`);
+  if (fatal.length > 0)
+    throw new Error(`data/scope.json is not valid: ${fatal.map((fault) => fault.line).join("; ")}`);
   const settings = doc as Omit<ScopeSettings, "profileRules"> & { profileRules?: RulesByTable };
   // Every table with a rule is protected, with the columns the file says for it, else the common ones. A table
   // with rules and no column is closed, never taken as unprotected, which would open every row.
   const { tables, profileRules = {}, rules } = settings;
   const effective: Record<string, ProtectedTable> = {};
-  const named = new Set([...Object.keys(tables), ...Object.keys(rules ?? {}), ...Object.keys(profileRules)]);
+  const named = new Set([
+    ...Object.keys(tables),
+    ...Object.keys(rules ?? {}),
+    ...Object.keys(profileRules),
+  ]);
   for (const table of named) {
     effective[table] = {
       ownerColumn: tables[table]?.ownerColumn || settings.ownerColumn || null,
@@ -226,7 +244,8 @@ export const parseSettings = (source: string): ScopeSettings => readSettings(sou
 
 /** The rules of a role on a table, as the resolver reads them. */
 export function rulesOf(settings: ScopeSettings, who: Holder, table: string): Rule[] {
-  const byAction = (who.kind === "role" ? settings.rules : settings.profileRules)[table]?.[who.id] ?? {};
+  const byAction =
+    (who.kind === "role" ? settings.rules : settings.profileRules)[table]?.[who.id] ?? {};
   return Object.entries(byAction).flatMap(([action, code]) => {
     const parsed = parseCode(code);
     return parsed === null ? [] : [{ action: action as Rule["action"], ...parsed }];

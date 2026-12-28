@@ -17,7 +17,9 @@ const json = (text: string | undefined): Record<string, unknown> | undefined => 
   if (text === undefined) return undefined;
   try {
     const value = JSON.parse(text) as unknown;
-    return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : undefined;
+    return typeof value === "object" && value !== null
+      ? (value as Record<string, unknown>)
+      : undefined;
   } catch {
     return undefined;
   }
@@ -25,7 +27,9 @@ const json = (text: string | undefined): Record<string, unknown> | undefined => 
 
 const idsOf = (list: unknown): string[] | undefined =>
   Array.isArray(list)
-    ? list.flatMap((each) => (typeof (each as { id?: unknown })?.id === "string" ? [(each as { id: string }).id] : []))
+    ? list.flatMap((each) =>
+        typeof (each as { id?: unknown })?.id === "string" ? [(each as { id: string }).id] : [],
+      )
     : undefined;
 
 /**
@@ -67,7 +71,10 @@ export default defineCheck({
       if (code === undefined) continue;
       for (const match of code.matchAll(REQUIRES)) {
         const options = match[2] ?? "";
-        const names = match[1] === undefined ? [...match[0].matchAll(NAMES_IN_OBJECT)].map((m) => m[1]!) : [match[1]];
+        const names =
+          match[1] === undefined
+            ? [...match[0].matchAll(NAMES_IN_OBJECT)].map((m) => m[1]!)
+            : [match[1]];
         for (const name of names) {
           used.push(name);
           calls.push({ name, hasId: options.includes("idParam") });
@@ -79,7 +86,10 @@ export default defineCheck({
       }
     }
     for (const name of unknownPermissions(rules, used)) {
-      problems.push({ file: FILE, message: `The code asks for ${name}, which no permission defines: it refuses everyone` });
+      problems.push({
+        file: FILE,
+        message: `The code asks for ${name}, which no permission defines: it refuses everyone`,
+      });
     }
     for (const name of callsWithoutRow(rules, calls)) {
       problems.push({

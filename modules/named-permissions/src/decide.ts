@@ -58,7 +58,8 @@ export function decide(
   if (subject.role?.bypass) return { kind: "all" };
   const written = subject.role ? rules.roles[subject.role.id]?.[permission.id] : undefined;
   if (written === "denied") return none;
-  if (written !== undefined && written !== "none") return accessOf(written, permission, scopeInstalled);
+  if (written !== undefined && written !== "none")
+    return accessOf(written, permission, scopeInstalled);
   return merge(
     subject.profileIds.flatMap((profile) => {
       const grant = rules.profiles[profile]?.[permission.id];

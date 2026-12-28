@@ -81,7 +81,8 @@ async function decideFor(
   question: Question,
 ): Promise<Decision> {
   const rules = store.rulesOf(who, question.table);
-  const rule = rules.find((it) => it.action === question.action) ?? rules.find((it) => it.action === "row");
+  const rule =
+    rules.find((it) => it.action === question.action) ?? rules.find((it) => it.action === "row");
   return rule === undefined ? NONE : applyScope(store, table, question.userId, rule);
 }
 
@@ -149,7 +150,10 @@ export function allowsRow(decision: Decision, values: Record<string, unknown>): 
       return decision.of.some((one) => allowsRow(one, values));
     case "group": {
       const value = values[decision.column];
-      return (typeof value === "string" || typeof value === "number") && decision.groups.includes(String(value));
+      return (
+        (typeof value === "string" || typeof value === "number") &&
+        decision.groups.includes(String(value))
+      );
     }
   }
 }
@@ -179,7 +183,10 @@ const ruleOf = (rules: readonly Rule[], action: Action) =>
  * profile: nothing, closed.
  */
 function rulesThatCount(store: ScopeStore, who: Who): Rule[] {
-  const own = who.roleId === null ? undefined : ruleOf(store.rulesOf({ kind: "role", id: who.roleId }, who.table), who.action);
+  const own =
+    who.roleId === null
+      ? undefined
+      : ruleOf(store.rulesOf({ kind: "role", id: who.roleId }, who.table), who.action);
   if (own !== undefined) return [own];
   return who.profileIds.flatMap((id) => {
     const rule = ruleOf(store.rulesOf({ kind: "profile", id }, who.table), who.action);
@@ -214,7 +221,10 @@ export type GroupDecision =
  * What a group reaches, by the same rules and the same reading of the levels as a person: `own` is the
  * rows of the members of the group, `group` its own groups and the levels asked (n±x).
  */
-export async function decideForGroup(store: GroupStore, who: Who & { groupId: string }): Promise<GroupDecision> {
+export async function decideForGroup(
+  store: GroupStore,
+  who: Who & { groupId: string },
+): Promise<GroupDecision> {
   const table = store.protectedTable(who.table);
   if (table === null) return { kind: "all" };
   const each = await Promise.all(
@@ -223,7 +233,9 @@ export async function decideForGroup(store: GroupStore, who: Who & { groupId: st
       if (rule.scope === "own") {
         if (table.ownerColumn === null) return NO_ROWS;
         const userIds = await store.membersOf(who.groupId);
-        return userIds.length === 0 ? NO_ROWS : { kind: "members", column: table.ownerColumn, userIds };
+        return userIds.length === 0
+          ? NO_ROWS
+          : { kind: "members", column: table.ownerColumn, userIds };
       }
       if (table.groupColumn === null) return NO_ROWS;
       const groups = await store.expandGroups([who.groupId], rule.levels);

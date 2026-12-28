@@ -1,12 +1,15 @@
-import type { ScopeSettings } from "./settings";
 import type { Action } from "./resolve";
+import type { ScopeSettings } from "./settings";
 
 /**
  * What Scope reads of the files of the core and of Profiles: `rules` by table, then holder id, then
  * action, as `granted` or `denied` (`rules.clients.r_mgr.read = "granted"`). A right that exists is a
  * `granted`.
  */
-export type RightRules = Record<string, Record<string, Partial<Record<Action, "granted" | "denied">>>>;
+export type RightRules = Record<
+  string,
+  Record<string, Partial<Record<Action, "granted" | "denied">>>
+>;
 export type RightsFiles = {
   /** `rules` of `data/permissions.json`. */
   permissions: RightRules;
@@ -48,14 +51,22 @@ export function settingsForExistingRights(files: RightsFiles): ScopeSettings {
   return { version: 1, tables, rules, profileRules: collect(files.profiles) };
 }
 
-export type RightWithoutScope = { holder: "role" | "profile"; id: string; table: string; action: Action };
+export type RightWithoutScope = {
+  holder: "role" | "profile";
+  id: string;
+  table: string;
+  action: Action;
+};
 
 /**
  * The rights granted on a protected table with no scope at all (neither for the action nor for the
  * line): they give no row. They come only from a file edited by hand, since a screen writes a right
  * and its scope together; the screen and `check` name each one.
  */
-export function rightsWithoutScope(files: RightsFiles, settings: ScopeSettings): RightWithoutScope[] {
+export function rightsWithoutScope(
+  files: RightsFiles,
+  settings: ScopeSettings,
+): RightWithoutScope[] {
   const found: RightWithoutScope[] = [];
   const scan = (source: RightRules | undefined, rules: Rules, kind: "role" | "profile") => {
     for (const [table, id, action] of granted(source ?? {})) {

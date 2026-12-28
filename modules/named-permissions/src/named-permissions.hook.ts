@@ -1,5 +1,5 @@
-import { defineHook } from "@repo/extension-sdk";
 import { Global, Module } from "@nestjs/common";
+import { defineHook } from "@repo/extension-sdk";
 
 import { loadRules } from "./context";
 import { namedPermissionsOf } from "./from-services";

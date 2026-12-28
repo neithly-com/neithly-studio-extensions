@@ -5,18 +5,9 @@
   "name": "Scope",
   "version": "1.0.0",
   "description": "Which rows a person sees or changes: all of them, those of their group, or their own, for a whole table or for one action.",
-  "targets": [
-    "nestjs"
-  ],
-  "categories": [
-    "auth"
-  ],
-  "keywords": [
-    "permissions",
-    "scope",
-    "groups",
-    "rows"
-  ],
+  "targets": ["nestjs"],
+  "categories": ["auth"],
+  "keywords": ["permissions", "scope", "groups", "rows"],
   "author": "neithly-com",
   "license": "0BSD",
   "icon": "assets/icon.png",
