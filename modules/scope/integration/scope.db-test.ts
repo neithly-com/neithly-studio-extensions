@@ -482,11 +482,12 @@ test("a code on a table with no rule narrows it, and a column it does not have c
   const said: string[] = [];
   const settingsFor = codeColumns(
     db as never,
+    () => common,
     { owner: { table: "auth_users", column: "id" }, group: { table: "equipes", column: "id" } },
     (message) => said.push(message),
   );
   const rowsOfCode = async (userId: string, code: string) => {
-    const filterFor = filterServiceFor(db as never, await settingsFor(common, "invoices", code));
+    const filterFor = filterServiceFor(db as never, await settingsFor("invoices", code));
     const decision = await filterFor({ userId, table: "invoices", scope: code });
     const rows = await db
       .select({ title: invoices.title })

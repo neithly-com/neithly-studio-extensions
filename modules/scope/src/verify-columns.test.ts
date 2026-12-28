@@ -142,10 +142,15 @@ const bare = {
 test("a code on a table with no rule whose column is missing closes, and says so once", async () => {
   const { db, queries } = columnsDatabase([["invoices", "id", "uuid"]]);
   const said: string[] = [];
-  const settingsFor = codeColumns(db, idColumns, (message) => said.push(message));
-  const read = await settingsFor(bare, "invoices", "own");
+  const settingsFor = codeColumns(
+    db,
+    () => bare,
+    idColumns,
+    (message) => said.push(message),
+  );
+  const read = await settingsFor("invoices", "own");
   assert.deepEqual(read.tables.invoices, { ownerColumn: null, groupColumn: "team_id" });
-  await settingsFor(bare, "invoices", "own");
+  await settingsFor("invoices", "own");
   assert.equal(queries(), 2);
   assert.equal(said.length, 1);
   assert.match(said[0]!, /invoices has no column "owner_id"/);
@@ -154,13 +159,46 @@ test("a code on a table with no rule whose column is missing closes, and says so
 test("a code on a table that has the column keeps it, and a code that reads no column asks nothing", async () => {
   const { db, queries } = columnsDatabase([["invoices", "owner_id", "uuid"]]);
   const said: string[] = [];
-  const settingsFor = codeColumns(db, idColumns, (message) => said.push(message));
-  assert.equal(await settingsFor(bare, "invoices", "all"), bare);
-  assert.equal(await settingsFor(bare, "invoices", "nonsense"), bare);
+  const settingsFor = codeColumns(
+    db,
+    () => bare,
+    idColumns,
+    (message) => said.push(message),
+  );
+  assert.equal(await settingsFor("invoices", "all"), bare);
+  assert.equal(await settingsFor("invoices", "nonsense"), bare);
   assert.equal(queries(), 0);
-  assert.deepEqual((await settingsFor(bare, "invoices", "own")).tables.invoices, {
+  assert.deepEqual((await settingsFor("invoices", "own")).tables.invoices, {
     ownerColumn: "owner_id",
     groupColumn: "team_id",
   });
   assert.deepEqual(said, []);
+});
+
+test("a first read that failed does not stay: the named columns are verified once the database is back", async () => {
+  const { db } = columnsDatabase([["invoices", "owner_id", "uuid"]]);
+  const answer = (db as { execute: () => Promise<unknown> }).execute;
+  let down = true;
+  const flaky = {
+    execute: async () => {
+      if (down) throw new Error("connection refused");
+      return answer();
+    },
+  };
+  const named = { ...bare, tables: { invoices: { ownerColumn: "owner_id", groupColumn: null } } };
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const settingsFor = codeColumns(
+      flaky as never,
+      () => named,
+      idColumns,
+      () => {},
+    );
+    assert.equal((await settingsFor("invoices", "own")).tables.invoices!.ownerColumn, null);
+    down = false;
+    assert.equal((await settingsFor("invoices", "own")).tables.invoices!.ownerColumn, "owner_id");
+  } finally {
+    console.warn = warn;
+  }
 });

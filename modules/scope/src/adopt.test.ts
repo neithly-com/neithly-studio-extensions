@@ -69,3 +69,8 @@ test("a table the rights do not protect is not Scope's business", () => {
   assert.ok(found.length > 0);
   assert.ok(found.every((one) => one.table === "orders"));
 });
+
+test("a right file edited by hand with an empty entry is read, not a crash", () => {
+  const broken = { permissions: { clients: null, orders: { r_manager: null } } };
+  assert.deepEqual(rightsWithoutScope(broken as never, none), []);
+});

@@ -73,9 +73,10 @@ export default defineProvider({
       }) => decideForGroup(drizzleStore(db, await settingsNow()), question),
       // For the named permissions, which hold their own scope codes.
       filterFor: async (question: { userId: string; table: string; scope: string }) => {
-        const read = await settingsNow();
-        forCode ??= codeColumns(db, ids(), (message) => console.warn(`Scope: ${message}`));
-        const settings = await forCode(read, question.table, question.scope);
+        forCode ??= codeColumns(db, scopeData, ids(), (message) =>
+          console.warn(`Scope: ${message}`),
+        );
+        const settings = await forCode(question.table, question.scope);
         return filterServiceFor(db, settings)(question);
       },
     };

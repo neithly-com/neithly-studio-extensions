@@ -24,8 +24,8 @@ type Rules = ScopeSettings["rules"];
 /** The granted actions of each holder, table by table: `[table, holder id, action]`. */
 function* granted(rules: RightRules): Generator<[string, string, Action]> {
   for (const [table, byHolder] of Object.entries(rules)) {
-    for (const [id, byAction] of Object.entries(byHolder)) {
-      for (const [action, verdict] of Object.entries(byAction)) {
+    for (const [id, byAction] of Object.entries(byHolder ?? {})) {
+      for (const [action, verdict] of Object.entries(byAction ?? {})) {
         if (verdict === "granted") yield [table, id, action as Action];
       }
     }
