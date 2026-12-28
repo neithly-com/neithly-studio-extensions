@@ -140,13 +140,11 @@ before(async () => {
   await apply();
 
   // The people of the project: a group is given only to a person who has a row (ADR 0100).
-  await db
-    .insert(peopleOfProject.table as never)
-    .values(
-      ["ada", "bob", "cat", "dan", "hal", "pat", "eve", "gil", "fay", "root"].map((id) => ({
-        id,
-      })) as never,
-    );
+  await db.insert(peopleOfProject.table as never).values(
+    ["ada", "bob", "cat", "dan", "hal", "pat", "eve", "gil", "fay", "root"].map((id) => ({
+      id,
+    })) as never,
+  );
   // Direction > North > Lille, Paris; Lille > Sales.
   await db.insert(teams).values([
     { id: "dir", label: "Direction", parentId: null },
