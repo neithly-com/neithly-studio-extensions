@@ -18,7 +18,9 @@ export function permissionsData(): Permissions {
   const text = path === undefined ? JSON.stringify(shipped) : readFileSync(path, "utf8");
   const result = readPermissions(text);
   if ("problems" in result) {
-    throw new Error(`Permissions: ${path ?? "data/permissions.json"} is not valid: ${result.problems.join("; ")}`);
+    throw new Error(
+      `Permissions: ${path ?? "data/permissions.json"} is not valid: ${result.problems.join("; ")}`,
+    );
   }
   loaded = result.permissions;
   return loaded;

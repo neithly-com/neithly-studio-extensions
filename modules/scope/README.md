@@ -113,7 +113,10 @@ turn that answer into the condition of a query, the check of one row and the che
 write: the core builds its functions with them.
 
 ```ts
-await db.update(orders).set(patch).where(and(eq(orders.id, id), await scoped(orders, user, "update")));
+await db
+  .update(orders)
+  .set(patch)
+  .where(and(eq(orders.id, id), await scoped(orders, user, "update")));
 ```
 
 ## Speed

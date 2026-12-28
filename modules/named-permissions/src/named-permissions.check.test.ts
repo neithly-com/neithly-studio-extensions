@@ -4,13 +4,19 @@ import { test } from "node:test";
 import "../../../scripts/provider-stubs.ts";
 
 const check = (await import("./named-permissions.check.ts")).default as unknown as {
-  run(project: { read(path: string): Promise<string | undefined>; list(prefix: string): Promise<string[]> }): Promise<{ file: string; message: string }[]>;
+  run(project: {
+    read(path: string): Promise<string | undefined>;
+    list(prefix: string): Promise<string[]>;
+  }): Promise<{ file: string; message: string }[]>;
 };
 
 const NAMED = "packages/neithly-com--named-permissions/data/named-permissions.json";
 const project = (files: Record<string, string>) => ({
   read: async (path: string) => files[path],
-  list: async (prefix: string) => Object.keys(files).filter((path) => path.startsWith(prefix)).sort(),
+  list: async (prefix: string) =>
+    Object.keys(files)
+      .filter((path) => path.startsWith(prefix))
+      .sort(),
 });
 
 const core = JSON.stringify({
@@ -55,10 +61,16 @@ test("a wrong project is told what is wrong, once for each", async () => {
   );
   const said = problems.map((each) => each.message).join("\n");
   assert.match(said, /role r_gone no longer exists/);
-  assert.match(said, /orders\.cancel for the role r_mgr has the scope own, which needs the Scope extension/);
+  assert.match(
+    said,
+    /orders\.cancel for the role r_mgr has the scope own, which needs the Scope extension/,
+  );
   assert.match(said, /orders\.explode, which no permission defines/);
   assert.match(said, /orders\.cancel is asked for with no row/);
-  assert.equal(problems.every((each) => each.file === NAMED), true);
+  assert.equal(
+    problems.every((each) => each.file === NAMED),
+    true,
+  );
 });
 
 test("a limited permission asked for with the id of the person only has no row", async () => {
@@ -70,7 +82,10 @@ test("a limited permission asked for with the id of the person only has no row",
       "apps/api/src/orders.service.ts": `await can("orders.cancel", user.id)`,
     }),
   );
-  assert.match(without.map((each) => each.message).join("\n"), /orders\.cancel is asked for with no row/);
+  assert.match(
+    without.map((each) => each.message).join("\n"),
+    /orders\.cancel is asked for with no row/,
+  );
   const withRow = await check.run(
     project({
       [NAMED]: rules({}),

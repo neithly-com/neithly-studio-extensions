@@ -1,9 +1,9 @@
 import { sql, type SQL } from "drizzle-orm";
 
 import type { Db } from "./context";
-import { rowsOf } from "./rows";
 import { assertIdentifier } from "./identifier";
 import type { Decision } from "./resolve";
+import { rowsOf } from "./rows";
 
 /** The condition of a decision on a table known by name only, as a block of a workflow knows it. */
 function conditionByName(decision: Decision): SQL {
@@ -32,7 +32,12 @@ function conditionByName(decision: Decision): SQL {
  * Whether the row `id` of a table, named as in the database, is in the decision: one query by primary
  * key. A table with no single primary key, or no such row, answers false: closed, never open.
  */
-export async function rowInDecisionByName(db: Db, tableName: string, decision: Decision, id: string): Promise<boolean> {
+export async function rowInDecisionByName(
+  db: Db,
+  tableName: string,
+  decision: Decision,
+  id: string,
+): Promise<boolean> {
   if (decision.kind === "none") return false;
   const table = assertIdentifier(tableName, "table");
   const keys = await db.execute(sql`

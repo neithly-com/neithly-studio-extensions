@@ -63,7 +63,9 @@ export function createNamedPermissions(deps: NamedDeps) {
     if (options.id === undefined) {
       if (!warned.has(`id:${name}`)) {
         warned.add(`id:${name}`);
-        console.warn(`Named permissions: ${name} is limited to some rows, so can() needs { id }; it answers no without.`);
+        console.warn(
+          `Named permissions: ${name} is limited to some rows, so can() needs { id }; it answers no without.`,
+        );
       }
       return false;
     }
@@ -82,10 +84,15 @@ export function createNamedPermissions(deps: NamedDeps) {
    * Like `can`, but throws: 403 without the permission (or without the `id` a limited grant needs,
    * with a sentence that says so), 404 for a row out of reach (not confirmed to exist).
    */
-  async function assertCan(name: string, person: Person, options: { id?: string | undefined } = {}) {
+  async function assertCan(
+    name: string,
+    person: Person,
+    options: { id?: string | undefined } = {},
+  ) {
     const userId = idOf(person);
     const access = await accessOf(name, userId);
-    if (access.kind === "none") throw new PermissionRefused(403, `This needs the permission ${name}`);
+    if (access.kind === "none")
+      throw new PermissionRefused(403, `This needs the permission ${name}`);
     if (access.kind === "scoped" && options.id === undefined) {
       throw new PermissionRefused(403, `${name} is limited to some rows: pass the id of the row`);
     }

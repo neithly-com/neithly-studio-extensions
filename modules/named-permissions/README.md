@@ -52,7 +52,7 @@ async cancel(@Param("id") id: string, @Caller() user: CurrentUser) {
 `createNamedPermissions` (`namedPermissionsOf(services)` in an application). `can` without `id`
 answers whether the person holds the permission over some rows; `scopeFor` gives the filter to add to
 a query. The block **Check a permission** does the same in a workflow, and stops the run with a 403
-when *Required* is on.
+when _Required_ is on.
 
 ## The screen
 

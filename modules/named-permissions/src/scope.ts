@@ -36,7 +36,11 @@ export function isFilter(value: unknown): value is ScopeFilter {
     case "own":
       return typeof filter.column === "string" && typeof filter.userId === "string";
     case "group":
-      return typeof filter.column === "string" && Array.isArray(filter.groups) && filter.groups.every((g) => typeof g === "string");
+      return (
+        typeof filter.column === "string" &&
+        Array.isArray(filter.groups) &&
+        filter.groups.every((g) => typeof g === "string")
+      );
     case "any":
       return Array.isArray(filter.of) && filter.of.every(isFilter);
     default:

@@ -18,7 +18,12 @@ export default defineNode({
     action: z.enum(["read", "create", "update", "delete"]),
   }),
   fields: {
-    userId: { label: { en: "Person (the signed-in one by default)", fr: "Personne (la connectée par défaut)" } },
+    userId: {
+      label: {
+        en: "Person (the signed-in one by default)",
+        fr: "Personne (la connectée par défaut)",
+      },
+    },
     table: { label: { en: "Table", fr: "Table" } },
     action: { label: { en: "Action", fr: "Action" } },
   },

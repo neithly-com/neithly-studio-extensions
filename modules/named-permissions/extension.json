@@ -5,28 +5,16 @@
   "name": "Named permissions",
   "version": "1.0.0",
   "description": "Permissions for actions, such as orders.cancel, given to roles, with a scope, and required by a route, a workflow or code.",
-  "targets": [
-    "nestjs"
-  ],
-  "categories": [
-    "auth"
-  ],
-  "keywords": [
-    "permissions",
-    "access",
-    "actions"
-  ],
+  "targets": ["nestjs"],
+  "categories": ["auth"],
+  "keywords": ["permissions", "access", "actions"],
   "author": "neithly-com",
   "license": "0BSD",
   "icon": "assets/icon.png",
   "repository": "https://github.com/neithly-com/neithly-studio-extensions",
   "permissions": {
-    "screens": [
-      "permissions#tabs.tab@1"
-    ],
-    "hooks": [
-      "nestjs.imports@1"
-    ]
+    "screens": ["permissions#tabs.tab@1"],
+    "hooks": ["nestjs.imports@1"]
   },
   "docs": {
     "readme": "README.md"

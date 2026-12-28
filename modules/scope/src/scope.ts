@@ -46,11 +46,20 @@ export function resolverFor(db: Db, settings: ScopeSettings) {
 export function filterServiceFor(db: Db, settings: ScopeSettings) {
   const store = drizzleStore(db, settings);
   return (question: { userId: string; table: string; scope: string }) =>
-    decideCode(store, { userId: question.userId, table: question.table, code: question.scope }, parseCode);
+    decideCode(
+      store,
+      { userId: question.userId, table: question.table, code: question.scope },
+      parseCode,
+    );
 }
 
 /** Whether one row is in the decision: one query by primary key, with its condition. */
-export async function rowInDecision(db: Db, table: AnyPgTable, decision: Decision, id: string | number) {
+export async function rowInDecision(
+  db: Db,
+  table: AnyPgTable,
+  decision: Decision,
+  id: string | number,
+) {
   if (decision.kind === "all") return true;
   if (decision.kind === "none") return false;
   const key = Object.values(getTableColumns(table)).find((column) => column.primary);
@@ -77,7 +86,8 @@ export function valuesInDecision(
 ): boolean {
   if (decision.kind === "all" || decision.kind === "none") return decision.kind === "all";
   // Several profiles add up: one of them is enough.
-  if (decision.kind === "any") return decision.of.some((one) => valuesInDecision(table, one, action, values));
+  if (decision.kind === "any")
+    return decision.of.some((one) => valuesInDecision(table, one, action, values));
   const byName: Record<string, unknown> = {};
   for (const [key, column] of Object.entries(getTableColumns(table))) {
     if (key in values) byName[column.name] = values[key];

@@ -78,6 +78,20 @@ jobs:
             python3 scripts/language-server.py "${extension%/}"
           done
 
+  # The files of a module are copied into a project, whose commit formats them: written as that
+  # formatter writes them (the options of `.oxfmtrc.json` are those of a generated project), an update
+  # of a file nobody changed is not merged over lines the formatter moved. The version is the one the
+  # tool's catalog pins; raise both together.
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Check the format of each module
+        run: npx --yes oxfmt@0.75.0 --check modules
+
   # The code of each module that runs alone (no SDK, no database) is tested with Node's own runner.
   module-tests:
     runs-on: ubuntu-latest

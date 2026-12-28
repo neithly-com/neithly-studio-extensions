@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 
 import type { Db } from "./context";
-import { people } from "./people";
 import { memberships } from "./memberships.type";
+import { people } from "./people";
 import { rowsOf } from "./rows";
 
 /** Nobody to put in a group: the person has no row in the table of people. */
@@ -23,7 +23,8 @@ export function memberAdmin(db: Db) {
       );
       if (rowsOf(found).length === 0) throw new PersonMissing(userId);
       const table = memberships.table();
-      if (table === undefined) throw new Error("The project has no table of memberships: mark one, or let Scope make it");
+      if (table === undefined)
+        throw new Error("The project has no table of memberships: mark one, or let Scope make it");
       const person = sql.identifier(table.columns.person.name);
       const group = sql.identifier(table.columns.group.name);
       // Without a unique key in the project's own table, a pair already there is left as it is.
@@ -32,7 +33,9 @@ export function memberAdmin(db: Db) {
         where ${table.columns.person} = ${userId} and ${table.columns.group} = ${groupId} limit 1`);
       if (rowsOf(there).length > 0) return;
       // Values, not a select: the database reads each parameter as the type of its column.
-      await db.execute(sql`insert into ${table.table} (${person}, ${group}) values (${userId}, ${groupId})`);
+      await db.execute(
+        sql`insert into ${table.table} (${person}, ${group}) values (${userId}, ${groupId})`,
+      );
     },
   };
 }

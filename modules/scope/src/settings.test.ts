@@ -4,7 +4,8 @@ import { test } from "node:test";
 import "../../../scripts/provider-stubs.ts";
 
 // After the stubs, which let the files import each other without their extension.
-const { checkRule, parseSettings, readSettings, rulesOf, settingsProblems } = await import("./settings.ts");
+const { checkRule, parseSettings, readSettings, rulesOf, settingsProblems } =
+  await import("./settings.ts");
 
 const full = { groupsOn: true, ownerColumn: "owner_id", groupColumn: "team_id" };
 const rule = (scope: "all" | "group" | "own", levels = 0, action: "row" | "read" = "row") =>
@@ -29,8 +30,14 @@ test("a scope that cannot apply is refused, not saved to be closed in silence", 
   assert.equal(checkRule(rule("group"), { ...full, groupsOn: false }), "no-groups");
   assert.equal(checkRule(rule("group"), { ...full, groupColumn: null }), "no-column");
   assert.equal(checkRule(rule("own"), { ...full, ownerColumn: null }), "no-column");
-  assert.equal(checkRule({ action: "x" as never, scope: "all", levels: 0 }, full), "unknown-action");
-  assert.equal(checkRule({ action: "row", scope: "everyone" as never, levels: 0 }, full), "unknown-scope");
+  assert.equal(
+    checkRule({ action: "x" as never, scope: "all", levels: 0 }, full),
+    "unknown-action",
+  );
+  assert.equal(
+    checkRule({ action: "row", scope: "everyone" as never, levels: 0 }, full),
+    "unknown-scope",
+  );
 });
 
 const sound = () => ({
@@ -60,18 +67,25 @@ test("each fault of a document is named with its path", () => {
   const lines = settingsProblems(bad, ["r_seller"]);
   for (const part of [
     "version",
-    "tables.orders\"; drop",
+    'tables.orders"; drop',
     "tables.orders.ownerColumn",
     "rules.orders.r_seller.read: a scope is",
     "rules.orders.r_ghost: no such role id",
   ]) {
-    assert.ok(lines.some((line) => line.includes(part)), `${part} in ${lines.join(" | ")}`);
+    assert.ok(
+      lines.some((line) => line.includes(part)),
+      `${part} in ${lines.join(" | ")}`,
+    );
   }
 });
 
 test("a group rule is refused when the project is known to have no groups", () => {
   assert.deepEqual(settingsProblems(sound()), []);
-  assert.ok(settingsProblems(sound(), undefined, undefined, false).some((line) => line.includes("orders.r_seller.read: no-groups")));
+  assert.ok(
+    settingsProblems(sound(), undefined, undefined, false).some((line) =>
+      line.includes("orders.r_seller.read: no-groups"),
+    ),
+  );
 });
 
 test("a file that is not valid refuses to be read: the application will not start on it", () => {
@@ -84,17 +98,23 @@ test("profile rules are checked like role rules, apart, and an older file withou
   const doc = sound() as Record<string, any>;
   assert.deepEqual(settingsProblems(doc), []);
   assert.deepEqual(parseSettings(JSON.stringify(doc)).profileRules, {});
-  doc.profileRules = { orders: { p_courier: { read: "group+9" } }, ghosts: { p_courier: { row: "all" } } };
+  doc.profileRules = {
+    orders: { p_courier: { read: "group+9" } },
+    ghosts: { p_courier: { row: "all" } },
+  };
   const lines = settingsProblems(doc, undefined, ["p_seller"]);
   assert.ok(lines.some((line) => line.includes("profileRules.orders.p_courier.read: a scope is")));
   // A table with rules and not in "tables" is no fault any more: the common columns apply to it.
   assert.ok(!lines.some((line) => line.includes("the table is not in")));
-  assert.ok(lines.some((line) => line.includes("profileRules.orders.p_courier: no such profile id")));
+  assert.ok(
+    lines.some((line) => line.includes("profileRules.orders.p_courier: no such profile id")),
+  );
   const good = sound() as Record<string, any>;
   good.profileRules = { orders: { p_courier: { row: "own" } } };
-  assert.deepEqual(rulesOf(parseSettings(JSON.stringify(good)), { kind: "profile", id: "p_courier" }, "orders"), [
-    { action: "row", scope: "own", levels: 0 },
-  ]);
+  assert.deepEqual(
+    rulesOf(parseSettings(JSON.stringify(good)), { kind: "profile", id: "p_courier" }, "orders"),
+    [{ action: "row", scope: "own", levels: 0 }],
+  );
 });
 
 test("a rule with no column is closed and the file still reads; the common columns apply to every table", () => {
@@ -115,11 +135,17 @@ test("a rule with no column is closed and the file still reads; the common colum
   common.rules.invoices = { r_seller: { row: "group" } };
   const all = readSettings(JSON.stringify(common));
   assert.deepEqual(all.closed, []);
-  assert.deepEqual(all.settings.tables.invoices, { ownerColumn: "owner_id", groupColumn: "team_id" });
+  assert.deepEqual(all.settings.tables.invoices, {
+    ownerColumn: "owner_id",
+    groupColumn: "team_id",
+  });
   assert.deepEqual(all.settings.tables.orders, { ownerColumn: "owner_id", groupColumn: "team_id" });
   // A table named by hand keeps its own names over the common ones.
   common.tables = { orders: { ownerColumn: "created_by", groupColumn: null } };
-  assert.deepEqual(readSettings(JSON.stringify(common)).settings.tables.orders, { ownerColumn: "created_by", groupColumn: "team_id" });
+  assert.deepEqual(readSettings(JSON.stringify(common)).settings.tables.orders, {
+    ownerColumn: "created_by",
+    groupColumn: "team_id",
+  });
 
   // No common column and none for the table: the rule is closed, never the table unprotected.
   const none = sound() as Record<string, any>;
@@ -133,7 +159,9 @@ test("a rule with no column is closed and the file still reads; the common colum
 test("a common column name must be a column name", () => {
   const doc = sound() as Record<string, any>;
   doc.groupColumn = "team id";
-  assert.ok(settingsProblems(doc).some((line) => line.includes("groupColumn: not a valid column name")));
+  assert.ok(
+    settingsProblems(doc).some((line) => line.includes("groupColumn: not a valid column name")),
+  );
   assert.throws(() => readSettings(JSON.stringify(doc)), /not valid/);
 });
 
@@ -164,7 +192,12 @@ test("the file Scope ships names owner_id and group_id and has no rule: nothing 
   // No table has a rule, so none is protected and the database is not asked about any column.
   assert.deepEqual(read.settings.tables, {});
   // A table that gets a rule takes the shipped names.
-  const doc = JSON.parse(readFileSync(new URL("../data/scope.json", import.meta.url), "utf8")) as Record<string, any>;
+  const doc = JSON.parse(
+    readFileSync(new URL("../data/scope.json", import.meta.url), "utf8"),
+  ) as Record<string, any>;
   doc.rules.orders = { r_a: { row: "group" } };
-  assert.deepEqual(readSettings(JSON.stringify(doc)).settings.tables.orders, { ownerColumn: "owner_id", groupColumn: "group_id" });
+  assert.deepEqual(readSettings(JSON.stringify(doc)).settings.tables.orders, {
+    ownerColumn: "owner_id",
+    groupColumn: "group_id",
+  });
 });

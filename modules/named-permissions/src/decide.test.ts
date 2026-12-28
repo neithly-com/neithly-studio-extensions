@@ -35,7 +35,9 @@ test("an unknown permission refuses everyone, Admin without bypass included", ()
 });
 
 test("Admin with bypass passes every defined permission", () => {
-  assert.deepEqual(decide(rules, "orders.cancel", subject("r_admin", [], true), true), { kind: "all" });
+  assert.deepEqual(decide(rules, "orders.cancel", subject("r_admin", [], true), true), {
+    kind: "all",
+  });
 });
 
 test("a role grant gives its scope", () => {
@@ -46,7 +48,9 @@ test("a role grant gives its scope", () => {
 });
 
 test("the role wins over the profiles: a refusal of the role is final", () => {
-  assert.deepEqual(decide(rules, "orders.cancel", subject("r_support", ["pf_courier"]), true), { kind: "none" });
+  assert.deepEqual(decide(rules, "orders.cancel", subject("r_support", ["pf_courier"]), true), {
+    kind: "none",
+  });
 });
 
 test("a role that writes allow also hides what the profiles would give", () => {
@@ -62,10 +66,15 @@ test("when the role writes nothing, the profiles decide and their grants add up"
     kind: "scoped",
     scopes: ["own"],
   });
-  assert.deepEqual(decide(rules, "orders.cancel", subject("r_user", ["pf_seller", "pf_courier"]), true), {
+  assert.deepEqual(
+    decide(rules, "orders.cancel", subject("r_user", ["pf_seller", "pf_courier"]), true),
+    {
+      kind: "all",
+    },
+  );
+  assert.deepEqual(decide(rules, "invoices.export", subject(null, ["pf_accounting"]), true), {
     kind: "all",
   });
-  assert.deepEqual(decide(rules, "invoices.export", subject(null, ["pf_accounting"]), true), { kind: "all" });
 });
 
 test("taking a profile away never opens access", () => {
@@ -77,12 +86,19 @@ test("taking a profile away never opens access", () => {
 });
 
 test("a scope that cannot apply closes: without Scope the grant refuses, and profiles do not fill the gap", () => {
-  assert.deepEqual(decide(rules, "orders.cancel", subject("r_manager", ["pf_courier"]), false), { kind: "none" });
-  // A profile's scoped grant does not count without Scope; its "all" grant still does.
-  assert.deepEqual(decide(rules, "orders.cancel", subject("r_user", ["pf_seller"]), false), { kind: "none" });
-  assert.deepEqual(decide(rules, "orders.cancel", subject("r_user", ["pf_seller", "pf_courier"]), false), {
-    kind: "all",
+  assert.deepEqual(decide(rules, "orders.cancel", subject("r_manager", ["pf_courier"]), false), {
+    kind: "none",
   });
+  // A profile's scoped grant does not count without Scope; its "all" grant still does.
+  assert.deepEqual(decide(rules, "orders.cancel", subject("r_user", ["pf_seller"]), false), {
+    kind: "none",
+  });
+  assert.deepEqual(
+    decide(rules, "orders.cancel", subject("r_user", ["pf_seller", "pf_courier"]), false),
+    {
+      kind: "all",
+    },
+  );
 });
 
 test("no role and no profile means no permission", () => {

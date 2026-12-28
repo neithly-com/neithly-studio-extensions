@@ -2,13 +2,13 @@ import { type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import { type Db } from "./context";
-import { groups } from "./groups.type";
 import { MAX_LEVELS } from "./groups";
-import { people } from "./people";
-import { rowsOf } from "./rows";
-import type { GroupStore } from "./resolve";
-import { rulesOf, type ScopeSettings } from "./settings";
+import { groups } from "./groups.type";
 import { memberships } from "./memberships.type";
+import { people } from "./people";
+import type { GroupStore } from "./resolve";
+import { rowsOf } from "./rows";
+import { rulesOf, type ScopeSettings } from "./settings";
 import { isHierarchical, sourceOf } from "./source";
 
 /**
@@ -57,8 +57,15 @@ async function expand(db: Db, own: string[], levels: number): Promise<string[]> 
   if (parent === undefined) return own;
   const found = new Set(own);
   let frontier = own;
-  for (let level = 0; level < Math.min(Math.abs(levels), MAX_LEVELS) && frontier.length > 0; level += 1) {
-    const list = sql.join(frontier.map((group) => sql`${group}`), sql`, `);
+  for (
+    let level = 0;
+    level < Math.min(Math.abs(levels), MAX_LEVELS) && frontier.length > 0;
+    level += 1
+  ) {
+    const list = sql.join(
+      frontier.map((group) => sql`${group}`),
+      sql`, `,
+    );
     const rows = rowsOf<{ id: string }>(
       await db.execute(
         levels > 0

@@ -10,7 +10,11 @@ export type ColumnProblem = { table: string; column: string; kind: Kind; message
 
 /** Types that hold the same ids, as the database names them: a number of any size, a text, or the same. */
 const family = (type: string) =>
-  ["int2", "int4", "int8"].includes(type) ? "number" : ["text", "varchar", "bpchar"].includes(type) ? "text" : type;
+  ["int2", "int4", "int8"].includes(type)
+    ? "number"
+    : ["text", "varchar", "bpchar"].includes(type)
+      ? "text"
+      : type;
 
 /** Which kinds of column the rules of a table use: "own" needs the owner column, "group" the group column. */
 function needed(settings: ScopeSettings, table: string): Set<Kind> {
@@ -77,10 +81,14 @@ export function judgeColumns(
 }
 
 /** The settings with every column that failed taken out: a rule that needs one gives no row. */
-export function withoutColumns(settings: ScopeSettings, problems: readonly ColumnProblem[]): ScopeSettings {
+export function withoutColumns(
+  settings: ScopeSettings,
+  problems: readonly ColumnProblem[],
+): ScopeSettings {
   const tables = Object.fromEntries(
     Object.entries(settings.tables).map(([table, columns]) => {
-      const failed = (kind: Kind) => problems.some((one) => one.table === table && one.kind === kind);
+      const failed = (kind: Kind) =>
+        problems.some((one) => one.table === table && one.kind === kind);
       return [
         table,
         {
@@ -111,7 +119,8 @@ async function idTypes(db: Db, ids: IdColumns) {
       )})`),
   );
   const typeOf = (id: { table: string; column: string }) =>
-    rows.find((row) => row.table_name === id.table && row.column_name === id.column)?.udt_name ?? null;
+    rows.find((row) => row.table_name === id.table && row.column_name === id.column)?.udt_name ??
+    null;
   return { owner: typeOf(ids.owner), group: typeOf(ids.group) };
 }
 
@@ -132,13 +141,19 @@ export async function verifyColumns(
     const facts = rowsOf<{ table_name: string; column_name: string; udt_name: string }>(
       await db.execute(sql`
         select table_name, column_name, udt_name from information_schema.columns
-        where table_schema = current_schema() and table_name in (${sql.join(tables.map((name) => sql`${name}`), sql`, `)})`),
+        where table_schema = current_schema() and table_name in (${sql.join(
+          tables.map((name) => sql`${name}`),
+          sql`, `,
+        )})`),
     ).map((row) => ({ table: row.table_name, column: row.column_name, type: row.udt_name }));
     const problems = judgeColumns(settings, facts, await idTypes(db, ids));
     return { settings: withoutColumns(settings, problems), problems, answered: true };
   } catch (error) {
     const none = Object.fromEntries(
-      Object.keys(settings.tables).map((table) => [table, { ownerColumn: null, groupColumn: null }]),
+      Object.keys(settings.tables).map((table) => [
+        table,
+        { ownerColumn: null, groupColumn: null },
+      ]),
     );
     console.warn(
       `Scope: the columns of the rules could not be read from the database (${error instanceof Error ? error.message : String(error)}): the rules that need one give no row until it can.`,

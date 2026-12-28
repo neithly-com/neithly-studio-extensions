@@ -282,11 +282,7 @@
                   "key": "roles.apart"
                 }
               },
-              "actions": [
-                "rename",
-                "add",
-                "remove"
-              ],
+              "actions": ["rename", "add", "remove"],
               "add": {
                 "label": {
                   "key": "roles.add"
@@ -303,9 +299,7 @@
               },
               "movable": true,
               "lock": "system",
-              "removeAlso": [
-                "rules.*.{id}"
-              ]
+              "removeAlso": ["rules.*.{id}"]
             },
             {
               "type": "slot",
