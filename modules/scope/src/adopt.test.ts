@@ -49,7 +49,10 @@ test("a right with no scope, from a file edited by hand, is named", () => {
   ]);
   // A scope for the line covers every action; one for an action covers only it.
   settings.profileRules["orders"]!["p_seller"] = { row: "own" };
-  assert.deepEqual(rightsWithoutScope(files, settings).filter((one) => one.holder === "profile"), []);
+  assert.deepEqual(
+    rightsWithoutScope(files, settings).filter((one) => one.holder === "profile"),
+    [],
+  );
 });
 
 test("a table that is not protected is not Scope's business", () => {

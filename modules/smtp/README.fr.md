@@ -16,14 +16,14 @@ Ajoutée à une application, l'extension apporte :
 Chacun est une variable de l'application, à renseigner dans chaque environnement. Rien n'est gardé
 dans le dépôt.
 
-| Variable        | Ce que c'est                                                                     |
-| --------------- | -------------------------------------------------------------------------------- |
-| `SMTP_HOST`     | Le serveur, `smtp.example.com`                                                   |
-| `SMTP_PORT`     | Son port : 587 par défaut                                                        |
-| `SMTP_SECURITY` | `starttls` (par défaut, port 587), `tls` (port 465) ou `none`                    |
-| `SMTP_USER`     | Le nom d'utilisateur ; laissez-le vide pour un serveur qui n'en demande pas      |
-| `SMTP_PASSWORD` | Le mot de passe de cet utilisateur                                               |
-| `SMTP_FROM`     | L'expéditeur, `boutique@example.com` ou `Boutique <boutique@example.com>`        |
+| Variable        | Ce que c'est                                                                |
+| --------------- | --------------------------------------------------------------------------- |
+| `SMTP_HOST`     | Le serveur, `smtp.example.com`                                              |
+| `SMTP_PORT`     | Son port : 587 par défaut                                                   |
+| `SMTP_SECURITY` | `starttls` (par défaut, port 587), `tls` (port 465) ou `none`               |
+| `SMTP_USER`     | Le nom d'utilisateur ; laissez-le vide pour un serveur qui n'en demande pas |
+| `SMTP_PASSWORD` | Le mot de passe de cet utilisateur                                          |
+| `SMTP_FROM`     | L'expéditeur, `boutique@example.com` ou `Boutique <boutique@example.com>`   |
 
 Avec `starttls`, un serveur qui ne propose pas de chiffrement est refusé. N'utilisez `none` que
 pour un serveur sur la même machine ou sur un réseau privé : le mot de passe et les e-mails

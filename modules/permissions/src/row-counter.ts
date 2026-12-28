@@ -28,7 +28,8 @@ const codeOf = (error: unknown): unknown => {
  */
 export function rowCounter(db: Db, tables: readonly string[], signal?: AbortSignal): RowCounter {
   const protectedTable = (table: string) => {
-    if (!tables.includes(table)) throw new Error(`The table ${table} is not protected by the rules`);
+    if (!tables.includes(table))
+      throw new Error(`The table ${table} is not protected by the rules`);
     return sql.identifier(table);
   };
   const run = async (query: ReturnType<typeof sql>): Promise<number | null> => {
@@ -65,7 +66,10 @@ export function rowCounter(db: Db, tables: readonly string[], signal?: AbortSign
         const column = sql`${from}.${sql.identifier(one.column)}::text`;
         if (one.kind === "own") return sql`${column} = ${one.userId}`;
         if (one.groups.length === 0) return null;
-        const groups = sql.join(one.groups.map((group) => sql`${group}`), sql`, `);
+        const groups = sql.join(
+          one.groups.map((group) => sql`${group}`),
+          sql`, `,
+        );
         return sql`${column} in (${groups})`;
       };
       // The rows of any of several scopes: their conditions, or-ed; one that reaches all ends it.

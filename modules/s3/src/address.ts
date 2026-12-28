@@ -64,7 +64,13 @@ export function checkedSettings(settings: S3Settings): S3Settings {
   if (endpoint !== "") {
     const url = URL.canParse(endpoint) ? new URL(endpoint) : undefined;
     const isWeb = url?.protocol === "https:" || url?.protocol === "http:";
-    if (!isWeb || url.username !== "" || url.password !== "" || url.search !== "" || url.hash !== "") {
+    if (
+      !isWeb ||
+      url.username !== "" ||
+      url.password !== "" ||
+      url.search !== "" ||
+      url.hash !== ""
+    ) {
       throw new Error("S3_ENDPOINT is an address such as https://host, with no user nor password");
     }
   }

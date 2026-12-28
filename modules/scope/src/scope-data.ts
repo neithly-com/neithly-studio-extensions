@@ -19,7 +19,8 @@ export function scopeData(): ScopeSettings {
     const read = readSettings(text);
     loaded = read.settings;
     // The application starts; these rules give no row until the file says more (the check of the project says the same).
-    for (const rule of read.closed) console.warn(`Scope: ${path ?? "data/scope.json"}: ${rule.message}`);
+    for (const rule of read.closed)
+      console.warn(`Scope: ${path ?? "data/scope.json"}: ${rule.message}`);
   } catch (error) {
     throw new Error(`Scope: ${path ?? "data/scope.json"}: ${(error as Error).message}`);
   }

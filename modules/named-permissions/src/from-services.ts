@@ -26,7 +26,8 @@ interface Services {
 /** A table or column name as SQL: a plain name, or nothing (never a quoted string from a file). */
 const NAME = /^[a-z_][a-z0-9_]*$/;
 const quote = (name: string) => {
-  if (!NAME.test(name)) throw new Error("Named permissions: " + name + " is not a table or column name");
+  if (!NAME.test(name))
+    throw new Error("Named permissions: " + name + " is not a table or column name");
   return '"' + name + '"';
 };
 
@@ -72,7 +73,13 @@ export function namedPermissionsOf(services: Record<string, unknown>, rules?: ()
       // One query by primary key, 0.1 ms measured (maquettes/permissions/v3).
       const values: unknown[] = [id];
       const result = await db.$client.query(
-        "select 1 from " + quote(table) + " where " + quote(table) + ".id = $1 and " + filterToSql(table, filter, values) + " limit 1",
+        "select 1 from " +
+          quote(table) +
+          " where " +
+          quote(table) +
+          ".id = $1 and " +
+          filterToSql(table, filter, values) +
+          " limit 1",
         values,
       );
       return result.rows.length > 0;

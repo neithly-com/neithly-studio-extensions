@@ -20,7 +20,10 @@ type Answer = "yes" | "no" | "depends";
  */
 export interface RowCounter {
   total(table: string): Promise<number | null>;
-  visible(table: string, scope: Scope | { kind: "any"; of: readonly Scope[] }): Promise<number | null>;
+  visible(
+    table: string,
+    scope: Scope | { kind: "any"; of: readonly Scope[] },
+  ): Promise<number | null>;
 }
 
 /** The part of an answer the console draws for a table (the closed schema of the tool cuts the rest). */
@@ -80,7 +83,8 @@ export async function simulatePermissions(
         actions[action] = answerOf(access);
         if (action === "read") reach = access.allowed ? access.scope : { kind: "none" };
         if (access.allowed && !access.bypass) {
-          from[action] = access.grantedBy.by === "role" ? "role" : (access.grantedBy.profileIds[0] ?? "role");
+          from[action] =
+            access.grantedBy.by === "role" ? "role" : (access.grantedBy.profileIds[0] ?? "role");
         }
         continue;
       }
@@ -90,7 +94,10 @@ export async function simulatePermissions(
       };
       const access = await accessSafely(file, role, open, "", table, action);
       const couldDepend =
-        !role.bypass && file.tables.includes(table) && verdict === undefined && input.profiles.length > 0;
+        !role.bypass &&
+        file.tables.includes(table) &&
+        verdict === undefined &&
+        input.profiles.length > 0;
       const scoped = file.scoped && !role.bypass && file.tables.includes(table);
       // Whether the rules open the action, before the scope says which rows: `undefined` when
       // the profiles chosen by hand cannot be asked.
@@ -124,7 +131,8 @@ export async function simulatePermissions(
       }
       if (action === "read") {
         if (actions.read === "no") reach = { kind: "none" };
-        else if (actions.read === "yes" && !scoped) reach = access.allowed ? access.scope : { kind: "all" };
+        else if (actions.read === "yes" && !scoped)
+          reach = access.allowed ? access.scope : { kind: "all" };
         else if (actions.read === "yes" && input.group === undefined) reach = { kind: "all" };
         else if (actions.read === "yes" && input.group !== undefined) {
           const rows = await groupReach(services, input.group, input.profiles, role.id, table);
@@ -164,7 +172,13 @@ async function countRows(counter: RowCounter, table: string, reach: Reach, atMos
  * Which scope narrows an action for a role and some profiles chosen by hand (`all`, `group`, `own`,
  * `none`), asked of Scope. `undefined` when Scope cannot say: it is then left unsaid.
  */
-async function scopeKind(services: Services, profileIds: string[], roleId: string, table: string, action: Action) {
+async function scopeKind(
+  services: Services,
+  profileIds: string[],
+  roleId: string,
+  table: string,
+  action: Action,
+) {
   const ask = services.scope?.scopeKindOf;
   if (ask === undefined) return undefined;
   try {
@@ -179,11 +193,23 @@ async function scopeKind(services: Services, profileIds: string[], roleId: strin
  * The rows the members of a group reach with a read, asked of Scope: exact where the rule is the
  * group's, `atMost` where it is the members' own rows. `undefined` when Scope cannot say.
  */
-async function groupReach(services: Services, groupId: string, profileIds: string[], roleId: string, table: string) {
+async function groupReach(
+  services: Services,
+  groupId: string,
+  profileIds: string[],
+  roleId: string,
+  table: string,
+) {
   const ask = services.scope?.scopeOfGroup;
   if (ask === undefined) return undefined;
   try {
-    const found = await ask.call(services.scope, { groupId, roleId, profileIds, table, action: "read" });
+    const found = await ask.call(services.scope, {
+      groupId,
+      roleId,
+      profileIds,
+      table,
+      action: "read",
+    });
     // The members' own rows are rows whose owner column holds one of them: counted as a group would
     // be, and said « at most », since a member may own rows the rule gives to nobody else.
     const asScope = (one: GroupRows): Scope =>
@@ -207,13 +233,21 @@ async function groupReach(services: Services, groupId: string, profileIds: strin
  * service cannot say (no Profiles, or one older than `grantFor`): the answer is then `depends`. A
  * service that fails closes the right, as the routes do.
  */
-async function profilesGrant(services: Services, profileIds: string[], roleId: string, table: string, action: Action) {
+async function profilesGrant(
+  services: Services,
+  profileIds: string[],
+  roleId: string,
+  table: string,
+  action: Action,
+) {
   const ask = services.profiles?.grantFor;
   if (ask === undefined) return undefined;
   try {
     return await ask.call(services.profiles, { profileIds, roleId, table, action });
   } catch (error) {
-    console.error(`Permissions: the profiles could not be asked for the simulation: ${String(error)}`);
+    console.error(
+      `Permissions: the profiles could not be asked for the simulation: ${String(error)}`,
+    );
     return { granted: false, profileIds: [] };
   }
 }

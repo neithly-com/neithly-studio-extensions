@@ -20,14 +20,14 @@ propre clé, et chaque fournisseur ne reconnaît que les siens.
 
 ## Réglages
 
-| Variable                    | Ce que c'est                                                                      |
-| --------------------------- | --------------------------------------------------------------------------------- |
-| `GITHUB_AUTH_CLIENT_ID`     | Le Client ID d'une app OAuth de GitHub (Settings › Developer settings)            |
-| `GITHUB_AUTH_CLIENT_SECRET` | Son secret client                                                                 |
-| `GITHUB_AUTH_CALLBACK_URL`  | L'adresse publique de `/auth/github/callback`, telle que l'app OAuth l'a          |
-| `GITHUB_AUTH_APP_URL`       | La page du projet qui reçoit le jeton, facultative                                |
-| `GITHUB_AUTH_SECRET`        | La clé qui signe les jetons, 32 caractères au moins                               |
-| `GITHUB_AUTH_TOKEN_TTL`     | La durée d'un jeton, en secondes : 3600 par défaut                                |
+| Variable                    | Ce que c'est                                                             |
+| --------------------------- | ------------------------------------------------------------------------ |
+| `GITHUB_AUTH_CLIENT_ID`     | Le Client ID d'une app OAuth de GitHub (Settings › Developer settings)   |
+| `GITHUB_AUTH_CLIENT_SECRET` | Son secret client                                                        |
+| `GITHUB_AUTH_CALLBACK_URL`  | L'adresse publique de `/auth/github/callback`, telle que l'app OAuth l'a |
+| `GITHUB_AUTH_APP_URL`       | La page du projet qui reçoit le jeton, facultative                       |
+| `GITHUB_AUTH_SECRET`        | La clé qui signe les jetons, 32 caractères au moins                      |
+| `GITHUB_AUTH_TOKEN_TTL`     | La durée d'un jeton, en secondes : 3600 par défaut                       |
 
 L'application atteint `github.com` et `api.github.com`. Elle demande à GitHub de lire seulement le
 profil et l'adresse e-mail.

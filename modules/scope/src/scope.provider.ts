@@ -1,16 +1,15 @@
 import { defineProvider } from "@repo/extension-sdk";
+import { getTableName } from "drizzle-orm";
 
 import { dbOf } from "./context";
-import { warnMissingIndexes } from "./index-check";
 import { drizzleStore } from "./drizzle-store";
+import { NO_GROUP_MESSAGE } from "./group-link";
+import { groups } from "./groups.type";
+import { warnMissingIndexes } from "./index-check";
+import { people } from "./people";
 import { decideForGroup, kindOf } from "./resolve";
 import { filterServiceFor, resolverFor } from "./scope";
 import { scopeData } from "./scope-data";
-import { getTableName } from "drizzle-orm";
-
-import { groups } from "./groups.type";
-import { people } from "./people";
-import { NO_GROUP_MESSAGE } from "./group-link";
 import { sourceOf } from "./source";
 import { usesGroup, verifyColumns } from "./verify-columns";
 
@@ -45,9 +44,13 @@ export default defineProvider({
       return (await verified).settings;
     };
     // Said at start, not at the first question.
-    settingsNow().catch((error) => console.warn(`Scope: ${error instanceof Error ? error.message : String(error)}`));
+    settingsNow().catch((error) =>
+      console.warn(`Scope: ${error instanceof Error ? error.message : String(error)}`),
+    );
     return {
-      scopeOf: async (question: Parameters<ReturnType<typeof resolverFor>>[0] & { grantedBy?: unknown }) => {
+      scopeOf: async (
+        question: Parameters<ReturnType<typeof resolverFor>>[0] & { grantedBy?: unknown },
+      ) => {
         return resolverFor(db, await settingsNow())(question);
       },
       // For the simulation: what limits an action for a role and profiles, with no person.

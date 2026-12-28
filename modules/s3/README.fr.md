@@ -19,13 +19,13 @@ L'extension ne crée pas le bucket : créez-le d'abord, en privé.
 Chacun est une variable de l'application, à renseigner dans chaque environnement. Rien n'est gardé
 dans le dépôt.
 
-| Variable               | Ce que c'est                                                       |
-| ---------------------- | ------------------------------------------------------------------ |
-| `S3_BUCKET`            | Le bucket                                                          |
-| `S3_REGION`            | Sa région : `us-east-1` par défaut, `auto` pour Cloudflare R2      |
-| `S3_ENDPOINT`          | L'adresse du service, `https://…` ; laissez-la vide pour AWS       |
-| `S3_ACCESS_KEY_ID`     | La clé d'accès                                                     |
-| `S3_SECRET_ACCESS_KEY` | Son secret                                                         |
+| Variable               | Ce que c'est                                                  |
+| ---------------------- | ------------------------------------------------------------- |
+| `S3_BUCKET`            | Le bucket                                                     |
+| `S3_REGION`            | Sa région : `us-east-1` par défaut, `auto` pour Cloudflare R2 |
+| `S3_ENDPOINT`          | L'adresse du service, `https://…` ; laissez-la vide pour AWS  |
+| `S3_ACCESS_KEY_ID`     | La clé d'accès                                                |
+| `S3_SECRET_ACCESS_KEY` | Son secret                                                    |
 
 Ne donnez à la clé que ce qu'il lui faut sur ce bucket : lire, écrire et supprimer ses objets (et
 le lister, sinon un fichier absent est lu comme refusé sur AWS).

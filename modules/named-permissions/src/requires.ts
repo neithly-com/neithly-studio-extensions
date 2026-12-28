@@ -45,7 +45,10 @@ export class RequiresInterceptor implements NestInterceptor {
 
   async intercept(context: ExecutionContext, next: CallHandler) {
     const targets = [context.getHandler(), context.getClass()];
-    const requirement = this.reflector.getAllAndOverride<Requirement | undefined>(REQUIRED, targets);
+    const requirement = this.reflector.getAllAndOverride<Requirement | undefined>(
+      REQUIRED,
+      targets,
+    );
     if (!requirement) throw new ForbiddenException("This route needs a permission");
     const idParam = this.reflector.getAllAndOverride<string | undefined>(ID_PARAM, targets);
     const request = context.switchToHttp().getRequest<{
@@ -58,7 +61,9 @@ export class RequiresInterceptor implements NestInterceptor {
     if (refusal === 404) throw new NotFoundException("Not found");
     throw refusal === 401
       ? new UnauthorizedException("This route needs a signed-in user")
-      : new ForbiddenException(refusal === 403 ? "This route needs a permission you do not have" : refusal);
+      : new ForbiddenException(
+          refusal === 403 ? "This route needs a permission you do not have" : refusal,
+        );
   }
 }
 

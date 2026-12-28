@@ -3,8 +3,8 @@ import { defineProvider } from "@repo/extension-sdk";
 import { type Services, accessSafely } from "./access";
 import { dbOf } from "./context";
 import { drizzleStore } from "./drizzle-store";
-import type { Action } from "./permissions-file";
 import { permissionsData } from "./permissions-data";
+import type { Action } from "./permissions-file";
 import { ADMIN_ID } from "./permissions-file";
 import { roleRefOf } from "./role-of";
 
@@ -41,7 +41,9 @@ export default defineProvider({
         };
         return await accessSafely(file, role, services, userId, table, action);
       } catch (error) {
-        console.error(`Permissions: a right is refused (${error instanceof Error ? error.message : String(error)})`);
+        console.error(
+          `Permissions: a right is refused (${error instanceof Error ? error.message : String(error)})`,
+        );
         return { allowed: false as const, reason: "The rights could not be read" };
       }
     },

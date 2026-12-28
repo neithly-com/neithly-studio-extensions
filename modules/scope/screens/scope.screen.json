@@ -29,10 +29,7 @@
           "label": {
             "key": "groups.table"
           },
-          "needs": [
-            "name",
-            "parent"
-          ]
+          "needs": ["name", "parent"]
         },
         {
           "type": "text",

@@ -13,7 +13,14 @@ export default defineNode({
   category: "permissions",
   icon: "user",
   input: z.object({ userId: z.string().optional() }),
-  fields: { userId: { label: { en: "Person (the signed-in one by default)", fr: "Personne (la connectée par défaut)" } } },
+  fields: {
+    userId: {
+      label: {
+        en: "Person (the signed-in one by default)",
+        fr: "Personne (la connectée par défaut)",
+      },
+    },
+  },
   output: z.object({ role: z.string().nullable() }),
   run: async ({ userId }, context) => {
     const who = userId ?? context.caller?.id;

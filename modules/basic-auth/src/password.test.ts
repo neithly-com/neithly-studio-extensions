@@ -20,7 +20,13 @@ test("a hash of another scheme, or cut, matches nothing", async () => {
 });
 
 test("a new password is not one everybody tries, nor made of the address", () => {
-  for (const password of ["password123", "12345678910", "aaaaaaaaaa", "abcdefghij", "Password123"]) {
+  for (const password of [
+    "password123",
+    "12345678910",
+    "aaaaaaaaaa",
+    "abcdefghij",
+    "Password123",
+  ]) {
     assert.ok(weakPassword(password, "ada@example.com"), password);
   }
   assert.ok(weakPassword("ada@example.com", "ada@example.com"));

@@ -97,9 +97,14 @@ export function parseRules(text: string): NamedRules {
         if (!permission) throw new Error(`${where}: no permission has this id`);
         if (
           typeof grant !== "string" ||
-          !((allowed as readonly string[]).includes(grant) || (LIMITED.test(grant) && allowed.includes("own" as G)))
+          !(
+            (allowed as readonly string[]).includes(grant) ||
+            (LIMITED.test(grant) && allowed.includes("own" as G))
+          )
         ) {
-          throw new Error(`${where}: must be none, all, own, group, group+1 to group+3, group-1 to group-3${allowed.includes("denied" as G) ? ", or denied" : ""}`);
+          throw new Error(
+            `${where}: must be none, all, own, group, group+1 to group+3, group-1 to group-3${allowed.includes("denied" as G) ? ", or denied" : ""}`,
+          );
         }
         if (LIMITED.test(grant) && permission.table === undefined) {
           throw new Error(`${where}: ${permission.name} has no table, so no scope`);

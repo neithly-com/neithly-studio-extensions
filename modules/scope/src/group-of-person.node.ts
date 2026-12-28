@@ -17,6 +17,9 @@ export default defineNode({
   input: z.object({ userId: z.string().optional() }),
   output: z.object({ groupIds: z.array(z.string()) }),
   run: async ({ userId }, context) => ({
-    groupIds: userId === undefined ? [] : await drizzleStore(dbOf(context), scopeData()).visibleGroups(userId, 0),
+    groupIds:
+      userId === undefined
+        ? []
+        : await drizzleStore(dbOf(context), scopeData()).visibleGroups(userId, 0),
   }),
 });

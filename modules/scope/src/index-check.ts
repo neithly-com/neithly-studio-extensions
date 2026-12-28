@@ -38,17 +38,23 @@ export async function missingIndexes(
         where i.indrelid = cls.oid and a.attname = c.column_name and i.indisvalid and i.indpred is null
       )
     order by 1, 2`);
-  return rowsOf<{ tableName: string; column: string; rows: string | number }>(result).map((row) => ({
-    ...row,
-    rows: Number(row.rows),
-  }));
+  return rowsOf<{ tableName: string; column: string; rows: string | number }>(result).map(
+    (row) => ({
+      ...row,
+      rows: Number(row.rows),
+    }),
+  );
 }
 
 /**
  * Says in the log, once at start, each protected table that is big and has no index on its scope
  * column. It only warns and never throws: a database that cannot answer must not stop the application.
  */
-export async function warnMissingIndexes(db: Db, settings: ScopeSettings, warn: (message: string) => void) {
+export async function warnMissingIndexes(
+  db: Db,
+  settings: ScopeSettings,
+  warn: (message: string) => void,
+) {
   try {
     for (const one of await missingIndexes(db, settings)) {
       warn(

@@ -11,7 +11,6 @@ const { createNamedPermissions } = await import("./service.ts");
 
 console.warn = () => {};
 
-
 const rules: NamedRules = {
   version: 1,
   permissions: [
@@ -100,21 +99,35 @@ test("without Scope a scoped grant refuses, and no row query is made", async () 
 
 test("assertCan: 403 without the permission, 404 for a row out of reach, nothing when allowed", async () => {
   const { assertCan } = make();
-  await assert.rejects(assertCan("orders.cancel", "nobody"), (e) => e instanceof PermissionRefused && e.status === 403);
+  await assert.rejects(
+    assertCan("orders.cancel", "nobody"),
+    (e) => e instanceof PermissionRefused && e.status === 403,
+  );
   await assert.rejects(
     assertCan("orders.cancel", "ada", { id: "o2" }),
     (e) => e instanceof PermissionRefused && e.status === 404,
   );
   await assertCan("orders.cancel", "ada", { id: "o1" });
-  await assert.rejects(assertCan("orders.destroy", "root"), (e) => e instanceof PermissionRefused && e.status === 403);
+  await assert.rejects(
+    assertCan("orders.destroy", "root"),
+    (e) => e instanceof PermissionRefused && e.status === 403,
+  );
 });
 
 test("scopeFor gives the filter of the permission, none when refused", async () => {
   const { scopeFor } = make();
-  assert.deepEqual(await scopeFor("orders.cancel", "ada"), { kind: "own", column: "owner_id", userId: "ada" });
+  assert.deepEqual(await scopeFor("orders.cancel", "ada"), {
+    kind: "own",
+    column: "owner_id",
+    userId: "ada",
+  });
   assert.deepEqual(await scopeFor("orders.cancel", "root"), { kind: "all" });
   assert.deepEqual(await scopeFor("orders.cancel", "nobody"), { kind: "none" });
-  assert.deepEqual(await scopeFor("orders.cancel", "bob"), { kind: "group", column: "team_id", groups: ["grp-1"] });
+  assert.deepEqual(await scopeFor("orders.cancel", "bob"), {
+    kind: "group",
+    column: "team_id",
+    groups: ["grp-1"],
+  });
 });
 
 test("a Scope that cannot say closes", async () => {
@@ -161,7 +174,13 @@ test("canSome says whether the permission is held over some rows, for a menu", a
 test("a scope that answers a shape nobody knows closes the row, never opens it", async () => {
   const { createNamedPermissions } = await import("./service.ts");
   const service = createNamedPermissions({
-    rules: () => ({ version: 1, permissions: [{ id: "p1", name: "orders.cancel", table: "orders" }], roles: { r_a: { p1: "own" } }, profiles: {} }) as never,
+    rules: () =>
+      ({
+        version: 1,
+        permissions: [{ id: "p1", name: "orders.cancel", table: "orders" }],
+        roles: { r_a: { p1: "own" } },
+        profiles: {},
+      }) as never,
     subjectOf: async () => ({ role: { id: "r_a", bypass: false }, profileIds: [] }),
     scope: { filterFor: async () => ({ kind: "weird" }) as never },
     rowInScope: async () => true,

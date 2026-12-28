@@ -6,7 +6,6 @@ import "../../../scripts/provider-stubs.ts";
 
 const { callsWithoutRow, checkRules, unknownPermissions } = await import("./check.ts");
 
-
 const rules: NamedRules = {
   version: 1,
   permissions: [
@@ -18,7 +17,11 @@ const rules: NamedRules = {
 };
 
 test("checkRules reports a missing table, a gone role, a scope with no Scope, and profiles with none installed", () => {
-  const problems = checkRules(rules, { roleIds: ["r_manager"], tables: ["clients"], scopeInstalled: false });
+  const problems = checkRules(rules, {
+    roleIds: ["r_manager"],
+    tables: ["clients"],
+    scopeInstalled: false,
+  });
   assert.equal(problems.length, 4);
   assert.match(problems.join("\n"), /table orders does not exist/);
   assert.match(problems.join("\n"), /role r_gone no longer exists/);
@@ -39,7 +42,10 @@ test("checkRules is silent when everything exists", () => {
 });
 
 test("unknownPermissions lists, once and sorted, the names no permission defines", () => {
-  assert.deepEqual(unknownPermissions(rules, ["orders.cancel", "b.x", "a.y", "b.x"]), ["a.y", "b.x"]);
+  assert.deepEqual(unknownPermissions(rules, ["orders.cancel", "b.x", "a.y", "b.x"]), [
+    "a.y",
+    "b.x",
+  ]);
 });
 
 test("callsWithoutRow flags a call with no id on a permission that has a table", () => {

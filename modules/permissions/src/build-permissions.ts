@@ -32,7 +32,9 @@ export function buildPermissions(deps: PermissionsDeps) {
       );
     } catch (error) {
       // The file, the store or the registry cannot be read: closed, with the reason in the logs.
-      console.error(`Permissions: a right is refused (${error instanceof Error ? error.message : String(error)})`);
+      console.error(
+        `Permissions: a right is refused (${error instanceof Error ? error.message : String(error)})`,
+      );
       return { allowed: false, reason: "The rights could not be read" };
     }
   };
@@ -78,7 +80,8 @@ function conditionOf(scope: Scope, columns: ScopeColumns): SQL | undefined {
   if (scope.kind === "all") return undefined;
   const column = columns[scope.kind === "own" || scope.kind === "group" ? scope.column : ""];
   // A scope that names a column the caller did not give cannot be applied: refuse, never widen.
-  if (!column) throw new Error(`The scope needs the column ${scope.kind === "none" ? "" : scope.column}`);
+  if (!column)
+    throw new Error(`The scope needs the column ${scope.kind === "none" ? "" : scope.column}`);
   if (scope.kind === "own") return eq(column, scope.userId);
   if (scope.kind === "group") return inArray(column, scope.groups);
   return undefined;

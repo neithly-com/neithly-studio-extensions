@@ -16,7 +16,9 @@ test("an id in the options is a row", () => {
   assert.deepEqual(readCalls(`await can("x.y", user.id, { id: row })`), [
     { name: "x.y", hasId: true },
   ]);
-  assert.deepEqual(readCalls(`await assertCan("x.y", user, { id })`), [{ name: "x.y", hasId: true }]);
+  assert.deepEqual(readCalls(`await assertCan("x.y", user, { id })`), [
+    { name: "x.y", hasId: true },
+  ]);
 });
 
 test("a call inside a call is read to its end, and each call on its own", () => {

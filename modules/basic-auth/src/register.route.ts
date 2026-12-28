@@ -13,7 +13,11 @@ export default defineRoute({
   summary: "Create an account with an email and a password, and sign in",
   access: "public",
   input: { body: credentials },
-  output: { 201: session, 400: z.object({ message: z.string() }), 409: z.object({ message: z.string() }) },
+  output: {
+    201: session,
+    400: z.object({ message: z.string() }),
+    409: z.object({ message: z.string() }),
+  },
   rateLimit: { requests: 5, seconds: 60 },
   async handle(context) {
     const { email, password } = context.body;

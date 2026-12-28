@@ -55,7 +55,9 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
  * Reads and checks the document. Every problem is listed, and a document with one is refused whole:
  * the application does not start on it, so an error never opens a right (ADR 0092).
  */
-export function readPermissions(text: string): { permissions: Permissions } | { problems: string[] } {
+export function readPermissions(
+  text: string,
+): { permissions: Permissions } | { problems: string[] } {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -104,11 +106,15 @@ export function readPermissions(text: string): { permissions: Permissions } | { 
             }
             for (const [action, verdict] of Object.entries(byAction)) {
               if (!(ACTIONS as readonly string[]).includes(action)) {
-                problems.push(`rules.${table}.${role}: ${action} is not read, create, update or delete`);
+                problems.push(
+                  `rules.${table}.${role}: ${action} is not read, create, update or delete`,
+                );
               } else if (verdict === "none") {
                 // What a cell of the screen writes to clear a verdict: the same as no entry.
               } else if (verdict !== "granted" && verdict !== "denied") {
-                problems.push(`rules.${table}.${role}.${action} must be "granted", "denied" or "none"`);
+                problems.push(
+                  `rules.${table}.${role}.${action} must be "granted", "denied" or "none"`,
+                );
               } else ((rules[table] ??= {})[role] ??= {})[action as Action] = verdict;
             }
           }
@@ -139,7 +145,11 @@ export function readPermissions(text: string): { permissions: Permissions } | { 
     const walked = new Set<string>();
     for (const role of roles) {
       const path = new Set<string>();
-      for (let at: RoleEntry | undefined = role; at?.parent && !walked.has(at.id); at = byId.get(at.parent)) {
+      for (
+        let at: RoleEntry | undefined = role;
+        at?.parent && !walked.has(at.id);
+        at = byId.get(at.parent)
+      ) {
         if (path.has(at.id)) {
           problems.push(`the roles ${role.id} and ${at.id} stand under each other`);
           break;
@@ -169,7 +179,7 @@ export function readPermissions(text: string): { permissions: Permissions } | { 
 /** True when `id` stands strictly below `above` in the tree of the roles. */
 export function isBelow(roles: readonly RoleEntry[], id: string, above: string): boolean {
   const seen = new Set<string>();
-  for (let at = roles.find((role) => role.id === id)?.parent; at && !seen.has(at); ) {
+  for (let at = roles.find((role) => role.id === id)?.parent; at && !seen.has(at);) {
     if (at === above) return true;
     seen.add(at);
     at = roles.find((role) => role.id === at)?.parent;

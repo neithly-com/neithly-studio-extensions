@@ -23,8 +23,8 @@ plug into it.
     log, once, with how many), and it is not tried again later;
   - if the ids of `auth_users` and those of your table of people **do not match** (say `auth_users`
     holds text ids and your table counts 1, 2, 3), none of the old roles is taken over.
-  In both cases `auth_users.role` is left as it was, so nothing is lost: give those roles again, by
-  hand or with the block "Give a role".
+    In both cases `auth_users.role` is left as it was, so nothing is lost: give those roles again, by
+    hand or with the block "Give a role".
 - **Roles form a tree** under Admin. A person of a role may give and take away the roles placed
   below it, never its own, one above it, or one on another branch; Admin is given by an Admin alone;
   no one changes their own role; the last Admin is never taken away.

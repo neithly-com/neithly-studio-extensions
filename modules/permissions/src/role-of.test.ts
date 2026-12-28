@@ -79,7 +79,9 @@ test("the file refuses a default role that is Admin, a duplicate id and a missin
   };
   assert.ok("problems" in bad((v) => (v.defaultRole = "r_admin")));
   assert.ok("problems" in bad((v) => (v.defaultRole = "r_nope")));
-  assert.ok("problems" in bad((v) => ((v.roles as unknown[])[3] = { id: "r_user", name: "Other" })));
+  assert.ok(
+    "problems" in bad((v) => ((v.roles as unknown[])[3] = { id: "r_user", name: "Other" })),
+  );
   assert.ok("problems" in bad((v) => ((v.roles as { parent?: string }[])[2]!.parent = "r_ghost")));
   // Two roles under each other make a cycle.
   assert.ok("problems" in bad((v) => ((v.roles as { parent?: string }[])[2]!.parent = "r_sup")));
@@ -118,7 +120,10 @@ test("giving a role: only a role placed below the caller's", async () => {
   await giveRoleAs(file, store, { id: "ada" }, "bob", "Support");
   assert.deepEqual(writes, ["bob:r_sup"]);
   const none = storeOf({ ada: "r_sup" });
-  await assert.rejects(giveRoleAs(file, none.store, { id: "ada" }, "bob", "Manager"), /may not give/);
+  await assert.rejects(
+    giveRoleAs(file, none.store, { id: "ada" }, "bob", "Manager"),
+    /may not give/,
+  );
   assert.deepEqual(none.writes, []);
   // Neither its own role, nor one on another branch.
   await assert.rejects(giveRoleAs(file, store, { id: "ada" }, "bob", "Manager"), /may not give/);
@@ -128,7 +133,10 @@ test("giving a role: only a role placed below the caller's", async () => {
 
 test("giving a role: Admin is given by an Admin alone, even if a role could give anything else", async () => {
   const manager = storeOf({ ada: "r_mgr" });
-  await assert.rejects(giveRoleAs(file, manager.store, { id: "ada" }, "bob", "Admin"), /Admin alone/);
+  await assert.rejects(
+    giveRoleAs(file, manager.store, { id: "ada" }, "bob", "Admin"),
+    /Admin alone/,
+  );
   const admin = storeOf({ ada: "r_admin" });
   await giveRoleAs(file, admin.store, { id: "ada" }, "bob", "Admin");
   assert.deepEqual(admin.writes, ["bob:r_admin"]);
@@ -140,7 +148,10 @@ test("giving a role replaces the old one: the caller must be able to take that o
   await assert.rejects(giveRoleAs(file, store, { id: "ada" }, "bob", "Support"), /may not/);
   assert.deepEqual(writes, []);
   const demote = storeOf({ ada: "r_mgr", bob: "r_admin", cy: "r_admin" });
-  await assert.rejects(giveRoleAs(file, demote.store, { id: "ada" }, "bob", "Support"), /take away Admin/);
+  await assert.rejects(
+    giveRoleAs(file, demote.store, { id: "ada" }, "bob", "Support"),
+    /take away Admin/,
+  );
 });
 
 test("the last Admin is never taken away", async () => {
@@ -190,7 +201,10 @@ test("the role by id says whether it passes every rule: the Admin only, and only
   assert.deepEqual(await roleRefOf(file, store, "nobody"), { id: "r_user", bypass: false });
   const off = readPermissions(JSON.stringify({ ...JSON.parse(FILE), adminBypass: false }));
   assert.ok("permissions" in off);
-  assert.deepEqual(await roleRefOf(off.permissions, store, "ada"), { id: "r_admin", bypass: false });
+  assert.deepEqual(await roleRefOf(off.permissions, store, "ada"), {
+    id: "r_admin",
+    bypass: false,
+  });
 });
 
 const { withoutRole } = await import("./permissions-file.ts");
@@ -200,7 +214,9 @@ test("the rights are rules by table, role id and action, and a wrong one refuses
   const read = (rules: unknown) => readPermissions(JSON.stringify({ ...base, rules }));
   const ok = read({ clients: { r_mgr: { read: "granted", delete: "denied" } } });
   assert.ok("permissions" in ok);
-  assert.deepEqual(ok.permissions.rules, { clients: { r_mgr: { read: "granted", delete: "denied" } } });
+  assert.deepEqual(ok.permissions.rules, {
+    clients: { r_mgr: { read: "granted", delete: "denied" } },
+  });
   // "none" is what a cell writes to clear a verdict: no entry.
   const cleared = read({ clients: { r_mgr: { read: "none", create: "granted" } } });
   assert.ok("permissions" in cleared);
@@ -263,7 +279,7 @@ function racingStore(locked: boolean, connections = Infinity) {
     free += 1;
     waiting.shift()?.();
   };
-  const using = async <T,>(work: () => Promise<T>) => {
+  const using = async <T>(work: () => Promise<T>) => {
     await take();
     try {
       return await work();
@@ -272,7 +288,7 @@ function racingStore(locked: boolean, connections = Infinity) {
     }
   };
   const methods = (pooled: boolean) => {
-    const run = <T,>(work: () => Promise<T>) => (pooled ? using(work) : work());
+    const run = <T>(work: () => Promise<T>) => (pooled ? using(work) : work());
     return {
       copyOldRolesOnce: async () => {},
       roleIdOf: (id: string) =>
@@ -297,7 +313,7 @@ function racingStore(locked: boolean, connections = Infinity) {
   const store: RolesStore = {
     ...methods(true),
     ...(locked && {
-      serialized: <T,>(work: (held: RolesStore) => Promise<T>) =>
+      serialized: <T>(work: (held: RolesStore) => Promise<T>) =>
         using(async () => {
           const run = queue.then(() => work(methods(false)));
           queue = run.catch(() => undefined);
@@ -327,19 +343,29 @@ test("the same race with no lock loses both Admins: the test above is what holds
   assert.equal(admins(), 0);
 });
 
-test("more calls at once than connections do not starve the pool: the lock holder needs no other one", { timeout: 5000 }, async () => {
-  const pool = racingStore(true, 2);
-  pool.given["cy"] = "r_user";
-  pool.given["di"] = "r_user";
-  // Eight calls on a pool of two: the ones that wait for the lock hold the connections.
-  const results = await Promise.allSettled(
-    Array.from({ length: 8 }, (_, at) =>
-      giveRoleAs(file, pool.store, { id: at % 2 === 0 ? "ada" : "bob" }, at % 2 === 0 ? "cy" : "di", "Support"),
-    ),
-  );
-  assert.ok(results.every((result) => result.status === "fulfilled"));
-  assert.equal(pool.given["cy"], "r_sup");
-});
+test(
+  "more calls at once than connections do not starve the pool: the lock holder needs no other one",
+  { timeout: 5000 },
+  async () => {
+    const pool = racingStore(true, 2);
+    pool.given["cy"] = "r_user";
+    pool.given["di"] = "r_user";
+    // Eight calls on a pool of two: the ones that wait for the lock hold the connections.
+    const results = await Promise.allSettled(
+      Array.from({ length: 8 }, (_, at) =>
+        giveRoleAs(
+          file,
+          pool.store,
+          { id: at % 2 === 0 ? "ada" : "bob" },
+          at % 2 === 0 ? "cy" : "di",
+          "Support",
+        ),
+      ),
+    );
+    assert.ok(results.every((result) => result.status === "fulfilled"));
+    assert.equal(pool.given["cy"], "r_sup");
+  },
+);
 
 test("a chain of three thousand roles is read at once, not in minutes", () => {
   const roles = Array.from({ length: 3000 }, (_, at) => ({
@@ -400,7 +426,10 @@ test("a role is never given to a person with no row: create the row first", asyn
       written.push(id);
     },
   };
-  await assert.rejects(giveRole(file.permissions, store, "ghost", "Seller"), /create the row first/);
+  await assert.rejects(
+    giveRole(file.permissions, store, "ghost", "Seller"),
+    /create the row first/,
+  );
   await assert.rejects(
     giveRoleAs(file.permissions, store, { id: "known" }, "ghost", "Seller"),
     /create the row first/,

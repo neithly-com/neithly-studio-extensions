@@ -181,6 +181,8 @@ export async function accessSafely(...asked: Parameters<typeof accessOf>): Promi
   try {
     return await accessOf(...asked);
   } catch (error) {
-    return refusedBy(`A service of the rights failed (${error instanceof Error ? error.message : String(error)})`);
+    return refusedBy(
+      `A service of the rights failed (${error instanceof Error ? error.message : String(error)})`,
+    );
   }
 }
