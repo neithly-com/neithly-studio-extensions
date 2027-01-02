@@ -2,25 +2,51 @@
 
 Connectez-vous à une application NestJS du projet avec une adresse e-mail et un mot de passe.
 
+Basic Auth travaille sur **les personnes de votre projet** (la table de type Utilisateurs) : votre
+propre table, comme `clients`, ou `auth_users`. À l'ajout, l'outil demande quelle colonne tient
+l'adresse e-mail et, si vous en avez une, laquelle dit qu'un compte est bloqué. Il faut une
+application avec le moteur de workflows, et Neithly Studio 2026.12.28 ou plus récent.
+
 Ajoutée à une application, l'extension apporte :
 
-- la table `basic_auth_users` (adresse e-mail en minuscules, mot de passe haché avec scrypt).
-  L'empreinte est une colonne secrète : l'outil ne la montre à personne ;
-- `POST /auth/login` et, quand **Laisser les gens s'inscrire** est activé, `POST /auth/register` :
-  tous deux prennent `{ "email", "password" }` (10 caractères au moins ; une inscription refuse les
-  mots de passe que tout le monde essaie en premier et celui qui est fait de l'adresse, une
-  connexion n'applique pas cette règle) et répondent `{ "token", "expiresAt" }` ;
-- `GET /auth/me` : le compte de la personne connectée ;
-- `POST /auth/logout` : déconnecte le compte, sur tous ses appareils : ses jetons cessent de
-  marcher aussitôt ;
-- un fournisseur d'authentification : une requête avec `Authorization: Bearer <token>` a son
-  utilisateur, donc les routes avec `access: "user"`, de ce module ou d'un autre, l'acceptent, comme
-  une route de l'application qui demande une personne connectée. Le nom de la personne est son
-  adresse e-mail : un workflow qui répond `currentUser.name` aux autres la montre ;
-- deux blocs pour les workflows, dans le groupe « Extensions · auth » de l'éditeur visuel :
-  **Chiffrer un mot de passe** donne l'empreinte à garder pour un compte qu'un workflow crée
-  (10 caractères au moins, comme à l'inscription), et **Vérifier un mot de passe** dit si un mot de
-  passe est celui d'une empreinte gardée.
+- les mots de passe, hachés avec scrypt, dans une table du module (`basic_auth_passwords`) qui pointe
+  vers la personne et part avec elle. Rien n'est écrit dans votre table hors la ligne d'une nouvelle
+  personne ;
+- `POST /auth/login` et, quand **Laisser les gens s'inscrire** est activé, `POST /auth/register`
+  (10 caractères au moins ; une inscription refuse les mots de passe que tout le monde essaie en
+  premier et celui qui est fait de l'adresse, une connexion n'applique pas cette règle). Les deux
+  répondent `{ "token", "expiresAt" }`. Une inscription crée la personne avec le workflow
+  « New person » de votre projet : envoyez-lui les autres champs que ce workflow déclare, tout autre
+  est refusé ;
+- `GET /auth/me` : `{ "id", "email", "name" }` de la personne connectée ;
+- `POST /auth/logout` : déconnecte le compte, sur tous ses appareils : ses jetons cessent de marcher
+  aussitôt ;
+- un fournisseur d'authentification : une requête avec `Authorization: Bearer <token>` a sa personne,
+  donc les routes avec `access: "user"`, et une route de l'application qui demande une personne
+  connectée, l'acceptent ;
+- des [liens d'accès](#liens-daccès), pour choisir un mot de passe ;
+- trois blocs pour les workflows : **Créer un lien d'accès**, **Chiffrer un mot de passe** et
+  **Vérifier un mot de passe**.
+
+## Liens d'accès
+
+Pour les personnes que votre table avait avant Basic Auth, celles qu'un admin ajoute, et un mot de
+passe oublié.
+
+1. Écrivez une page dans votre front qui lit `token` dans son adresse, demande un mot de passe, et
+   envoie `{ "token", "password" }` à `POST /auth/access-link`.
+2. Donnez l'adresse de cette page à `BASIC_AUTH_PASSWORD_PAGE`.
+3. Créez un lien : avec le bloc **Créer un lien d'accès** dans un workflow, qui l'envoie (il donne
+   `link`, `email` et `name`), ou depuis la ligne de la personne dans la console, onglet
+   **Extensions**.
+
+Un lien sert une fois, pendant 24 heures, et un nouveau annule l'ancien. Seule son empreinte est
+gardée. Choisir un mot de passe avec lui ferme les sessions ouvertes avec l'ancien. Le journal d'un
+run ne montre jamais le jeton, puisqu'il est dans la requête de l'adresse. Une personne bloquée par
+la colonne que vous avez reliée ne peut pas s'en servir : reliez cette colonne, `auth_users.blocked`
+compris.
+
+## Connexion
 
 La connexion répond de la même façon pour une adresse inconnue et pour un mauvais mot de passe,
 met le même temps pour les deux, et accepte dix essais par minute depuis une même adresse (cinq
@@ -44,19 +70,37 @@ doivent pas partager le compte.
 
 ## Réglages
 
-| Réglage                     | Ce qu'il fait                                                           |
-| --------------------------- | ----------------------------------------------------------------------- |
-| Laisser les gens s'inscrire | Ajoute `POST /auth/register`. Désactivé, les comptes se font autrement. |
-| `BASIC_AUTH_SECRET`         | La clé qui signe les jetons, 32 caractères au moins.                    |
-| `BASIC_AUTH_TOKEN_TTL`      | La durée d'un jeton, en secondes : 3600 par défaut.                     |
+| Réglage                     | Ce qu'il fait                                                                |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| Laisser les gens s'inscrire | Ajoute `POST /auth/register`. Désactivé, les gens reçoivent un lien d'accès. |
+| `BASIC_AUTH_SECRET`         | La clé qui signe les jetons, 32 caractères au moins.                         |
+| `BASIC_AUTH_TOKEN_TTL`      | La durée d'un jeton, en secondes : 3600 par défaut.                          |
+| `BASIC_AUTH_PASSWORD_PAGE`  | L'adresse de votre page de mot de passe, pour les liens d'accès.             |
 
-Un jeton est signé, pas gardé : il prend fin quand il expire, quand son compte est supprimé, se
-déconnecte ou change de mot de passe (même par un workflow qui écrit une nouvelle empreinte), ou
-pour tout le monde quand la clé change. Une mise à jour depuis une version sans déconnexion
-déconnecte tout le monde une fois.
+Un jeton est signé, pas gardé : il prend fin quand il expire, quand sa personne ou son mot de passe
+est supprimé, quand elle se déconnecte ou choisit un nouveau mot de passe, ou pour tout le monde
+quand la clé change.
+
+## Mise à jour depuis la version 1
+
+Au premier démarrage de chaque environnement, chaque compte de la version 1 est rattaché à sa
+personne, en une transaction, et chacun garde son mot de passe.
+
+- Avec `auth_users`, une personne garde son identifiant, donc son rôle reste le sien ; une ligne qui
+  manque est créée et l'e-mail rempli.
+- Avec votre propre table, un compte est relié à la ligne qui a son e-mail, sans tenir compte de la
+  casse. Un compte sans cette ligne ne peut pas se connecter : l'application dit combien au démarrage,
+  et réessaie à chaque démarrage une fois les personnes ajoutées. Tout le monde se reconnecte après la
+  mise à jour, puisque les identifiants changent.
+
+La table `basic_auth_users` reste, elle n'est plus écrite : revenir à la version 1 rouvre les comptes,
+avec les mots de passe qu'ils avaient à la mise à jour. Ses lignes partent avec leur personne.
+
+**Changé depuis la version 1** : `GET /auth/me` donne `name` à la place de `createdAt`, et le module
+ne garde plus de comptes à lui.
 
 ## Comment elle est faite
 
-`extension.ts` et les fichiers de `src/` suivent le SDK de l'outil (`@repo/extension-sdk`,
-ADR 0051) ; `plans/` contient un plan par valeur de `registration`, que l'outil applique. Les tests
-de `src/*.test.ts` se lancent avec `node --test` et ne sont pas copiés dans le projet.
+`extension.ts` et les fichiers de `src/` suivent le SDK de l'outil (`@neithly-com/sdk`, ADR 0051 et 0100) ; `plans/` contient un plan par valeur de `registration`, que l'outil applique. Les tests de
+`src/*.test.ts` se lancent avec `node --test` ; `witness/` tient celui qui rattache les comptes sur un
+vrai PostgreSQL (`scripts/witness-people.sh`). Aucun n'est copié dans le projet.

@@ -1,37 +1,32 @@
-import { defineProvider } from "@repo/extension-sdk";
+import { signIn } from "@neithly-com/sdk";
 import { eq } from "drizzle-orm";
 
-import { dbOf } from "./context";
-import { readToken, sessionOf } from "./token";
-import { basicAuthUsers } from "./users.table";
+import { passwords } from "./passwords.table";
+import { people } from "./people";
+import { sessionKey } from "./session";
+import { readToken } from "./token";
 
 /**
- * The user of a request that carries `Authorization: Bearer <token>` signed by this application. The
- * account is read at each request: a token says nobody once its account is deleted, signs out or
- * changes its password. The module asks for no name: the email is what tells people apart.
+ * The person of a request that carries `Authorization: Bearer <token>` signed by this application.
+ * Read at each request: a token says nobody once its person or their password is gone, or after a
+ * sign-out or a new password. Whoever is blocked is refused by the application itself.
  */
-export default defineProvider({
-  kind: "auth",
-  name: "basic",
-  async authenticate(request, context) {
-    const header = request.headers.authorization;
+export default signIn("basic", async ({ request, db, settings }) => {
+  const header = request.headers.authorization;
+  if (!header?.startsWith("Bearer ")) return null;
+  let secret: string;
+  try {
+    secret = settings.secret;
+  } catch {
     // Without its key the module signs no token: it recognises nobody, and lets the other
     // providers of the app answer rather than failing every request.
-    const secret = context.env.BASIC_AUTH_SECRET;
-    if (!header?.startsWith("Bearer ") || !secret || secret.length < 32) return null;
-    const claims = readToken(header.slice("Bearer ".length).trim(), secret);
-    if (!claims) return null;
-    const [user] = await dbOf(context)
-      .select({
-        id: basicAuthUsers.id,
-        name: basicAuthUsers.email,
-        passwordHash: basicAuthUsers.passwordHash,
-        version: basicAuthUsers.sessionVersion,
-      })
-      .from(basicAuthUsers)
-      .where(eq(basicAuthUsers.id, claims.sub))
-      .limit(1);
-    if (!user || sessionOf(user, secret) !== claims.ses) return null;
-    return { id: user.id, name: user.name };
-  },
+    return null;
+  }
+  const claims = readToken(header.slice("Bearer ".length).trim(), secret);
+  if (!claims) return null;
+  const person = await people.find(db, { id: claims.sub });
+  if (!person) return null;
+  const [password] = await db.select().from(passwords).where(eq(passwords.personId, person.id));
+  if (!password || sessionKey(password, secret) !== claims.ses) return null;
+  return { id: person.id, name: person.name ?? person.email };
 });

@@ -3,8 +3,8 @@
   "kind": "module",
   "id": "neithly-com/basic-auth",
   "name": "Basic Auth",
-  "version": "1.2.0",
-  "description": "Sign in with an email and a password: a table of users, login and sign-up routes, and the user of each request.",
+  "version": "2.0.0",
+  "description": "Sign in with an email and a password, on the people of your project: sign-up, login, access links, and the user of each request.",
   "targets": ["nestjs"],
   "settings": {
     "registration": {
@@ -32,6 +32,15 @@
         "en": "Token lifetime, in seconds",
         "fr": "Durée d'un jeton, en secondes"
       }
+    },
+    "passwordPage": {
+      "type": "string",
+      "env": "BASIC_AUTH_PASSWORD_PAGE",
+      "default": "",
+      "label": {
+        "en": "Address of your password page, for access links",
+        "fr": "Adresse de votre page de mot de passe, pour les liens d'accès"
+      }
     }
   },
   "categories": ["auth"],
@@ -41,12 +50,22 @@
   "icon": "assets/icon.png",
   "repository": "https://github.com/neithly-com/neithly-studio-extensions",
   "secretColumns": {
+    "src/access-links.table.ts": ["tokenHash"],
+    "src/passwords.table.ts": ["hash"],
     "src/users.table.ts": ["passwordHash"]
   },
   "permissions": {
-    "tables": ["basic_auth_users"],
-    "routes": ["POST /auth/login", "POST /auth/register", "POST /auth/logout", "GET /auth/me"],
-    "env": ["BASIC_AUTH_SECRET", "BASIC_AUTH_TOKEN_TTL"]
+    "tables": ["basic_auth_access_links", "basic_auth_passwords", "basic_auth_users"],
+    "routes": [
+      "POST /auth/access-link",
+      "POST /auth/login",
+      "POST /auth/logout",
+      "GET /auth/me",
+      "POST /auth/register"
+    ],
+    "env": ["BASIC_AUTH_SECRET", "BASIC_AUTH_TOKEN_TTL", "BASIC_AUTH_PASSWORD_PAGE"],
+    "hooks": ["nestjs.imports@1", "api.person-status@1", "api.person-action@1"],
+    "workflows": ["new-person"]
   },
   "docs": {
     "readme": "README.md",
@@ -55,6 +74,7 @@
     }
   },
   "engines": {
-    "plan": "1"
+    "plan": "1",
+    "neithly-studio": ">=2026.12.28"
   }
 }

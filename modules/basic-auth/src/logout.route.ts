@@ -1,20 +1,16 @@
-import { defineRoute } from "@repo/extension-sdk";
+import { route } from "@neithly-com/sdk";
 import { eq, sql } from "drizzle-orm";
 
-import { dbOf } from "./context";
-import { basicAuthUsers } from "./users.table";
+import { passwords } from "./passwords.table";
 
-export default defineRoute({
-  method: "POST",
-  path: "/auth/logout",
-  summary: "Sign out: the tokens of the account, on every device, stop working",
-  access: "user",
-  async handle(context) {
-    // A user signed in another way (GitHub Auth beside it) has no row here: nothing changes.
-    await dbOf(context)
-      .update(basicAuthUsers)
-      .set({ sessionVersion: sql`${basicAuthUsers.sessionVersion} + 1` })
-      .where(eq(basicAuthUsers.id, context.user!.id));
-    return { status: 204 };
+export default route.post(
+  "/auth/logout",
+  { access: "user", summary: "Sign out: the tokens of the account, on every device, stop working" },
+  async ({ user, db }) => {
+    // A user signed in another way (GitHub Auth beside it) may have no password: nothing changes.
+    await db
+      .update(passwords)
+      .set({ version: sql`${passwords.version} + 1` })
+      .where(eq(passwords.personId, user.id));
   },
-});
+);

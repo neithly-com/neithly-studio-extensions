@@ -1,13 +1,11 @@
 import { z } from "zod";
 
-/** An email and a password, as the login and the sign-up take them. */
-export const credentials = z.object({
-  email: z
-    .email()
-    .max(254)
-    .transform((email) => email.toLowerCase()),
-  password: z.string().min(10).max(200),
-});
+export const email = z
+  .email()
+  .max(254)
+  .transform((address) => address.toLowerCase());
 
-/** What both answer: the token, and when it expires. */
-export const session = z.object({ token: z.string(), expiresAt: z.iso.datetime() });
+export const newPassword = z.string().min(10).max(200);
+
+/** What sign-in and sign-up answer: the token, and when it expires. */
+export const session = { token: z.string(), expiresAt: z.iso.datetime() };
