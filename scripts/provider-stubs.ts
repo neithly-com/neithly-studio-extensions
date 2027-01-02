@@ -7,16 +7,24 @@ const STUBS: Record<string, string> = {
   "@repo/extension-sdk":
     "export const [defineProvider, defineRoute, defineTable, privateColumn, defineNode, defineHook, defineCheck] = Array(7).fill((it) => it);",
   // Only built, never run: a route's schemas are read by the tool, not by the tests.
-  // The table of people of a project: only what the module reads of it, at the first use.
+  "@neithly-com/sdk": `
+    export const signIn = (name, handler) => ({ authenticate: (request, context) => handler({ request, ...context }) });
+    export const error = (status, message) => Object.assign(new Error(message), { status });`,
+  // The table of people of a project: only what the module reads of it, at the first use. The person
+  // found is the one the test's database says.
   "@neithly-com/sdk/table": `
-    const rows = { link: () => ({ primaryKey: () => ({}) }), table: {}, columns: { id: {} }, find: async () => undefined };
-    export const users = { with: () => rows };`,
+    const rows = { link: () => ({ primaryKey: () => ({}), notNull: () => ({}) }), table: {}, columns: { id: {} }, find: async (db, by) => db?.person?.(by) };
+    export const users = { with: () => rows };
+    export const column = () => ({});
+    export const secret = (it) => it;
+    export const table = (name, columns) => Object.fromEntries(Object.keys(columns).map((key) => [key, name + "." + key]));`,
   zod: `
     const chain = new Proxy(function () {}, { get: (_, key) => (key === "then" ? undefined : chain), apply: () => chain });
     export const z = chain;`,
   "drizzle-orm": `
     export const eq = (column, value) => ({ column, value });
     export const inArray = (column, values) => ({ column, values });
+    export const and = (...all) => all; export const gt = eq; export const isNull = (column) => ({ column });
     export const sql = Object.assign((parts, column) => ({ column, increment: parts[1], text: parts.join("?") }), {
       identifier: (name) => name,
       join: (items) => items,
@@ -24,7 +32,7 @@ const STUBS: Record<string, string> = {
   // A column is known by the name the table gives it, whatever its type and its options.
   "drizzle-orm/pg-core": `
     const column = () => new Proxy({}, { get: (_, key, self) => (key === "then" ? undefined : () => self) });
-    export const [bigint, integer, text, timestamp, uuid] = Array(5).fill(column);
+    export const [bigint, boolean, integer, text, timestamp, uuid] = Array(6).fill(column);
     export const primaryKey = () => ({}); export const index = () => ({ on: () => ({}) });
     export const snakeCase = {
       table: (name, columns) => Object.fromEntries(Object.keys(columns).map((key) => [key, name + "." + key])),

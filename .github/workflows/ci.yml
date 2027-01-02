@@ -145,7 +145,7 @@ jobs:
             # The witness project of the generic check has no table of people, which these ask for
             # (ADR 0100): their build is tried in the `module-people` job, in a witness that has one.
             level=""
-            case "${folder##*/}" in permissions|named-permissions|scope) level="--level files" ;; esac
+            case "${folder##*/}" in basic-auth|permissions|named-permissions|scope) level="--level files" ;; esac
             node tool/packages/cli/dist/neithly-studio.js extension check "$folder" $level || status=1
             echo "::endgroup::"
           done
@@ -220,6 +220,7 @@ jobs:
           ./scripts/witness-people.sh modules/permissions neithly-com--permissions
           ./scripts/witness-people.sh modules/scope neithly-com--scope
           ./scripts/witness-people.sh modules/named-permissions neithly-com--named-permissions
+          ./scripts/witness-people.sh modules/basic-auth neithly-com--basic-auth
 
   # Every extension.json is JSON, with the fields every type has, in the folder of its type. A
   # manifest 1 has `type` and an id that is its folder; a manifest 2 has `kind` and an id

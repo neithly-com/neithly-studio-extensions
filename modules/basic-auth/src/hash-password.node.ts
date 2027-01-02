@@ -4,7 +4,7 @@ import { z } from "zod";
 import { hashPassword } from "./password";
 
 // For a workflow that makes accounts itself (an import, an invitation): the hash to keep in
-// `basic_auth_users.password_hash`, never the password.
+// `basic_auth_passwords.hash`, never the password.
 export default defineNode({
   name: { en: "Hash a password", fr: "Chiffrer un mot de passe" },
   description: {

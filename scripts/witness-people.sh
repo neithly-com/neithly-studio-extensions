@@ -24,8 +24,12 @@ import { serial, snakeCase, text } from "drizzle-orm/pg-core";
 export const clients = snakeCase.table("clients", {
   id: serial().primaryKey(),
   firstName: text(),
+  // What Basic Auth asks of the people; the other modules ask for no column.
+  mail: text(),
 });
 TS
+asked=""
+[ "$key" = neithly-com--basic-auth ] && asked='email: "mail"'
 # Scope also asks for a table of type Groups (ADR 0100): a table of the project, whose id is a number here.
 extra_import=""; extra_type=""
 if [ "$key" = neithly-com--scope ]; then
@@ -49,7 +53,7 @@ import { clients } from "./tables/clients.table";
 $extra_import
 
 export const types = tableTypes({
-  users: linked(clients, { id: "id", name: ["firstName"], columns: { "$key": {} } })$extra_type,
+  users: linked(clients, { id: "id", name: ["firstName"], columns: { "$key": { $asked } } })$extra_type,
 });
 TS
 grep -q clients.table "$witness/packages/db/src/schema.ts" || echo 'export * from "./tables/clients.table";' >> "$witness/packages/db/src/schema.ts"
@@ -65,6 +69,9 @@ url=$(node -e 'const u=new URL(process.argv[1]); u.pathname="/"+process.argv[2];
 (cd "$witness/packages/db" && DATABASE_URL="$url" node node_modules/drizzle-kit/bin.cjs push --force > /dev/null)
 # What the module keeps for each person: its table, the columns, and a row for person 1 and one for person 2.
 kept=permissions_user_roles; columns="user_id, role_id"; rows="(1, 'r_admin'), (2, 'r_seller')"; extra="(99, 'r_seller')"
+if [ "$key" = neithly-com--basic-auth ]; then
+  kept=basic_auth_passwords; columns="person_id, hash"; rows="(1, 'a'), (2, 'b')"; extra="(99, 'c')"
+fi
 psql "$url" -v ON_ERROR_STOP=1 -q <<SQL
 insert into clients (first_name) values ('Ada'), ('Bob');
 insert into $kept ($columns) values $rows;
@@ -78,17 +85,20 @@ do \$\$ begin
   end;
 end \$\$;
 SQL
-# The old roles of `auth_users`, copied once and only for people who have a row: a test of the module
-# that runs its own code, in the `packages/db` of the witness, which already depends on it. The test
-# setup of that package works in the database of the URL with `_test` after its name: made the same way.
-if [ -f witness/old-roles.test.ts ]; then
+# What the module moves from its older version, such as the old roles of `auth_users`: a test of the
+# module that runs its own code, in the `packages/db` of the witness, which already depends on it. The
+# test setup of that package works in the database of the URL with `_test` after its name: made the
+# same way.
+for test in witness/*.test.ts; do
+  [ -f "$test" ] || continue
   psql "$PGURL" -q -c "create database ${database}_test"
   test_url=$(node -e 'const u=new URL(process.argv[1]); u.pathname="/"+process.argv[2]+"_test"; console.log(u.href)' "$PGURL" "$database")
   (cd "$witness/packages/db" && DATABASE_URL="$test_url" node node_modules/drizzle-kit/bin.cjs push --force > /dev/null)
-  cp witness/old-roles.test.ts "$witness/packages/db/src/old-roles.test.ts"
-  (cd "$witness/packages/db" && DATABASE_URL="$url" node node_modules/vitest/vitest.mjs run src/old-roles.test.ts)
-  rm "$witness/packages/db/src/old-roles.test.ts"
+  name=$(basename "$test")
+  cp "$test" "$witness/packages/db/src/$name"
+  (cd "$witness/packages/db" && DATABASE_URL="$url" node node_modules/vitest/vitest.mjs run "src/$name")
+  rm "$witness/packages/db/src/$name"
   psql "$PGURL" -q -c "drop database ${database}_test"
-fi
+done
 psql "$PGURL" -q -c "drop database $database"
 echo "witness-people: what a module keeps goes with its person, and none is kept for a person with no row"

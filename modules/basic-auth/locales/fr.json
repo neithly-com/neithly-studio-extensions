@@ -1,0 +1,8 @@
+{
+  "types": {
+    "users": { "columns": { "email": "E-mail", "blocked": "Compte bloqué" } }
+  },
+  "Create an access link": "Créer un lien d'accès",
+  "Gives a link that lets a person choose their password, once, within 24 hours.": "Donne un lien qui permet à une personne de choisir son mot de passe, une fois, dans les 24 heures.",
+  "Person": "Personne"
+}

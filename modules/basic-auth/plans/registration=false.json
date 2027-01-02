@@ -7,14 +7,26 @@
     {
       "op": "files",
       "paths": [
+        "locales/fr.json",
+        "src/access-link.action.ts",
+        "src/access-link.route.ts",
+        "src/access-links.table.ts",
+        "src/attempts.ts",
         "src/basic.provider.ts",
-        "src/context.ts",
+        "src/create-access-link.node.ts",
         "src/credentials.ts",
         "src/hash-password.node.ts",
+        "src/links.ts",
         "src/login.route.ts",
         "src/logout.route.ts",
         "src/me.route.ts",
+        "src/move.hook.ts",
+        "src/move.ts",
+        "src/password.hook.ts",
         "src/password.ts",
+        "src/passwords.table.ts",
+        "src/people.ts",
+        "src/session.ts",
         "src/token.ts",
         "src/users.table.ts",
         "src/verify-password.node.ts"
@@ -22,8 +34,37 @@
     },
     {
       "op": "table",
+      "name": "basic_auth_access_links",
+      "file": "src/access-links.table.ts"
+    },
+    {
+      "op": "table",
+      "name": "basic_auth_passwords",
+      "file": "src/passwords.table.ts"
+    },
+    {
+      "op": "table",
       "name": "basic_auth_users",
       "file": "src/users.table.ts"
+    },
+    {
+      "op": "people",
+      "file": "src/people.ts",
+      "columns": [
+        {
+          "name": "email",
+          "label": "E-mail",
+          "kind": "text",
+          "unique": true,
+          "ignoreCase": true
+        },
+        {
+          "name": "blocked",
+          "label": "Blocked account",
+          "kind": "boolean",
+          "optional": true
+        }
+      ]
     },
     {
       "op": "env",
@@ -36,10 +77,20 @@
       "default": "3600"
     },
     {
+      "op": "env",
+      "name": "BASIC_AUTH_PASSWORD_PAGE",
+      "default": ""
+    },
+    {
       "op": "provider",
       "kind": "auth",
       "name": "basic",
       "file": "src/basic.provider.ts"
+    },
+    {
+      "op": "node",
+      "file": "src/create-access-link.node.ts",
+      "category": "auth"
     },
     {
       "op": "node",
@@ -50,6 +101,12 @@
       "op": "node",
       "file": "src/verify-password.node.ts",
       "category": "auth"
+    },
+    {
+      "op": "route",
+      "method": "POST",
+      "path": "/auth/access-link",
+      "file": "src/access-link.route.ts"
     },
     {
       "op": "route",
@@ -68,6 +125,21 @@
       "method": "GET",
       "path": "/auth/me",
       "file": "src/me.route.ts"
+    },
+    {
+      "op": "hook",
+      "at": "nestjs.imports@1",
+      "file": "src/move.hook.ts"
+    },
+    {
+      "op": "hook",
+      "at": "api.person-status@1",
+      "file": "src/password.hook.ts"
+    },
+    {
+      "op": "hook",
+      "at": "api.person-action@1",
+      "file": "src/access-link.action.ts"
     }
   ]
 }
