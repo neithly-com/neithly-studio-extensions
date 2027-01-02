@@ -15,6 +15,8 @@ export type RightsFiles = {
   permissions: RightRules;
   /** `rules` of `data/profiles.json`; none when Profiles is not installed. */
   profiles?: RightRules;
+  /** `tables` of `data/permissions.json`, those the rights protect; absent, every table the rules name. */
+  tables?: readonly string[];
 };
 
 type Rules = ScopeSettings["rules"];
@@ -22,8 +24,8 @@ type Rules = ScopeSettings["rules"];
 /** The granted actions of each holder, table by table: `[table, holder id, action]`. */
 function* granted(rules: RightRules): Generator<[string, string, Action]> {
   for (const [table, byHolder] of Object.entries(rules)) {
-    for (const [id, byAction] of Object.entries(byHolder)) {
-      for (const [action, verdict] of Object.entries(byAction)) {
+    for (const [id, byAction] of Object.entries(byHolder ?? {})) {
+      for (const [action, verdict] of Object.entries(byAction ?? {})) {
         if (verdict === "granted") yield [table, id, action as Action];
       }
     }
@@ -60,8 +62,7 @@ export type RightWithoutScope = {
 
 /**
  * The rights granted on a protected table with no scope at all (neither for the action nor for the
- * line): they give no row. They come only from a file edited by hand, since a screen writes a right
- * and its scope together; the screen and `check` name each one.
+ * line), whether or not the table has a rule for anyone: they give no row. `check` names each one.
  */
 export function rightsWithoutScope(
   files: RightsFiles,
@@ -70,7 +71,7 @@ export function rightsWithoutScope(
   const found: RightWithoutScope[] = [];
   const scan = (source: RightRules | undefined, rules: Rules, kind: "role" | "profile") => {
     for (const [table, id, action] of granted(source ?? {})) {
-      if (settings.tables[table] === undefined) continue;
+      if (files.tables !== undefined && !files.tables.includes(table)) continue;
       const written = rules[table]?.[id] ?? {};
       if (written[action] === undefined && written["row"] === undefined) {
         found.push({ holder: kind, id, table, action });

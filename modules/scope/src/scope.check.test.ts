@@ -142,3 +142,70 @@ test("a column name with a space is said with its path, as what stops the applic
     [],
   );
 });
+
+const ROLES = "packages/neithly-com--permissions/data/permissions.json";
+const PROFILES = "packages/neithly-com--profiles/data/profiles.json";
+const rights = (over: object = {}) =>
+  JSON.stringify({
+    adminBypass: true,
+    tables: ["orders", "notes"],
+    roles: [
+      { id: "r_admin", name: "Admin" },
+      { id: "r_mgr", name: "Manager" },
+    ],
+    rules: {
+      orders: { r_mgr: { read: "granted", delete: "denied" }, r_admin: { read: "granted" } },
+      notes: { r_mgr: { create: "granted", update: "granted" } },
+      drafts: { r_mgr: { read: "granted" } },
+    },
+    ...over,
+  });
+const profiles = JSON.stringify({
+  profiles: [{ id: "p_seller", name: "Seller" }],
+  rules: { notes: { p_seller: { read: "granted" } } },
+});
+const sentence = (who: string, action: string, table: string) =>
+  `The ${who} may ${action} ${table} but has no scope on it: no row. Choose its rows in the Rights tab.`;
+
+test("each right with no scope is said by the name of its role or profile, on a table with rules or none", async () => {
+  const problems = await check.run(
+    project({
+      [FILE]: doc({ rules: { orders: { r_mgr: { create: "all" } } } }),
+      [ROLES]: rights(),
+      [PROFILES]: profiles,
+    }),
+  );
+  assert.deepEqual(
+    problems.map((one) => [one.file, one.path, one.message]),
+    [
+      [FILE, "rules.orders.r_mgr.read", sentence("role Manager", "read", "orders")],
+      [FILE, "rules.notes.r_mgr.create", sentence("role Manager", "create", "notes")],
+      [FILE, "rules.notes.r_mgr.update", sentence("role Manager", "update", "notes")],
+      [FILE, "profileRules.notes.p_seller.read", sentence("profile Seller", "read", "notes")],
+    ],
+  );
+});
+
+test("a right whose scope is written says nothing, by the line or by the action", async () => {
+  const scoped = doc({
+    ownerColumn: "owner_id",
+    rules: { orders: { r_mgr: { read: "all" } }, notes: { r_mgr: { row: "own" } } },
+    profileRules: { notes: { p_seller: { row: "own" } } },
+  });
+  assert.deepEqual(
+    await check.run(project({ [FILE]: scoped, [ROLES]: rights(), [PROFILES]: profiles })),
+    [],
+  );
+});
+
+test("the Admin is said only when it does not pass over the rules", async () => {
+  const only = { rules: { orders: { r_admin: { read: "granted" } } } };
+  assert.deepEqual(await check.run(project({ [FILE]: doc(), [ROLES]: rights(only) })), []);
+  const problems = await check.run(
+    project({ [FILE]: doc(), [ROLES]: rights({ ...only, adminBypass: false }) }),
+  );
+  assert.deepEqual(
+    problems.map((one) => one.message),
+    [sentence("role Admin", "read", "orders")],
+  );
+});

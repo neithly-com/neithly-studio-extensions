@@ -1,5 +1,6 @@
 import { defineCheck } from "@repo/extension-sdk";
 
+import { type RightRules, rightsWithoutScope } from "./adopt";
 import { groupLinked, noGroupProblem } from "./group-link";
 import { parseSettings, settingsFaults } from "./settings";
 
@@ -21,6 +22,15 @@ const json = (text: string | undefined): Record<string, unknown> | undefined => 
   }
 };
 
+/** The name the person gave a role or a profile; its id when the file holds none that can be read. */
+const nameOf = (list: unknown, id: string) => {
+  const found = Array.isArray(list)
+    ? list.find((each) => (each as { id?: unknown })?.id === id)
+    : undefined;
+  const name = (found as { name?: unknown } | undefined)?.name;
+  return typeof name === "string" ? name : id;
+};
+
 const idsOf = (list: unknown): string[] | undefined =>
   Array.isArray(list)
     ? list.flatMap((each) =>
@@ -31,7 +41,8 @@ const idsOf = (list: unknown): string[] | undefined =>
 /**
  * The check of the rules of this extension, run with the checks of the project (ADR 0092): what the
  * application would refuse to start on, and the rules it only closes (no column that says whose a row is
- * or which group it is in), with the same sentence as the warning at start.
+ * or which group it is in), with the same sentence as the warning at start, and the rights with no scope,
+ * which give no row.
  */
 export default defineCheck({
   name: "scope",
@@ -49,7 +60,8 @@ export default defineCheck({
         },
       ];
     }
-    const roleIds = idsOf(json(await project.read(ROLES_FILE))?.roles);
+    const core = json(await project.read(ROLES_FILE));
+    const roleIds = idsOf(core?.roles);
     const profilesFile = json(await project.read(PROFILES_FILE));
     const profileIds =
       profilesFile === undefined ? undefined : (idsOf(profilesFile.profiles) ?? []);
@@ -64,9 +76,48 @@ export default defineCheck({
       };
     });
     const more = noGroup === undefined ? [] : [{ file: TABLE_TYPES_FILE, message: noGroup }];
-    return [...said, ...more];
+    return [...said, ...unscoped(text, core, profilesFile), ...more];
   },
 });
+
+/**
+ * One line for each right the core or Profiles grants and no scope narrows: it reaches no row. The Admin
+ * is left out while it passes over the rules, and an id that is no role or profile grants nothing.
+ */
+function unscoped(
+  scopeText: string,
+  core: Record<string, unknown> | undefined,
+  profilesFile: Record<string, unknown> | undefined,
+) {
+  if (core === undefined || !Array.isArray(core.tables)) return [];
+  let settings;
+  try {
+    settings = parseSettings(scopeText);
+  } catch {
+    // Rules that do not parse are already said above, as what stops the application.
+    return [];
+  }
+  const files = {
+    tables: core.tables as string[],
+    permissions: (core.rules ?? {}) as RightRules,
+    profiles: (profilesFile?.rules ?? {}) as RightRules,
+  };
+  const roleIds = idsOf(core.roles) ?? [];
+  const profileIds = idsOf(profilesFile?.profiles) ?? [];
+  return rightsWithoutScope(files, settings).flatMap(({ holder, id, table, action }) => {
+    const role = holder === "role";
+    if (role && id === "r_admin" && core.adminBypass === true) return [];
+    if (!(role ? roleIds : profileIds).includes(id)) return [];
+    const who = `${holder} ${nameOf(role ? core.roles : profilesFile?.profiles, id)}`;
+    return [
+      {
+        file: FILE,
+        path: `${role ? "rules" : "profileRules"}.${table}.${id}.${action}`,
+        message: `The ${who} may ${action} ${table} but has no scope on it: no row. Choose its rows in the Rights tab.`,
+      },
+    ];
+  });
+}
 
 /** The rules say "group" and the table types of the project link no group, or nothing when it cannot be told. */
 async function missingGroup(

@@ -2,8 +2,9 @@
 
 Which **rows** a person sees or changes: all of them, those of their group, or their own. It is one of
 the permission extensions (ADR 0092 of `neithly-com/neithly-studio`) and needs the **Permissions** core,
-whose roles it reads. It never opens more than the core allows: a table that Scope protects is closed to
-a role with no rule on it, and removing Scope closes, never opens.
+whose roles it reads. It never opens more than the core allows: from the moment Scope is added, every table
+the rights of Permissions protect (`tables` of `data/permissions.json`) is closed to a role or a profile
+with no scope written for it, whether or not anyone else has one, and removing Scope closes, never opens.
 
 ## Where the rules live
 
@@ -30,7 +31,7 @@ Scope has no table of its own.
 
 ## How a rule reads
 
-A rule is made for a **role** on a **protected table** (a table with a rule):
+A rule is made for a **role** (or a profile) on a **protected table**:
 
 - the scope of the line (`row`): `all`, `group` or `own`;
 - optionally one scope per **action** (`read`, `create`, `update`, `delete`), which wins over the line.
@@ -40,10 +41,11 @@ A rule is made for a **role** on a **protected table** (a table with a rule):
   (**n−x**).
 
 A protected table says whose a row is: an **owner column** (the id of the person) and/or a **group
-column**. They are two settings of the Scope tab, **one name each, the same on every table** that has a
-rule (`ownerColumn`, `groupColumn` in `data/scope.json`, shipped as `owner_id` and `group_id`: a project whose tables use those names has nothing to set); `tables.<table>` is only for a table whose
-columns are named otherwise, written by hand (an existing database), and it wins for that table. A table is
-protected as soon as it has a rule.
+column**. They are two settings of the Scope tab, **one name each, the same on every table**
+(`ownerColumn`, `groupColumn` in `data/scope.json`, shipped as `owner_id` and `group_id`: a project whose
+tables use those names has nothing to set); `tables.<table>` is only for a table whose columns are named
+otherwise, written by hand (an existing database), and it wins for that table. A table needs no rule to be
+protected: with none, it gives no row, and `all` is what gives every row.
 
 A rule that needs a column the table cannot give is **closed**: no row to read, change, delete or create,
 and nothing opens. The application still starts and says why in its log, once at start: the column is not in
@@ -72,18 +74,27 @@ rules only, the Admin bypass stays the core's). In code, the same through the `s
 
 `filterServiceFor(db, settings)` gives `filterFor({ userId, table, scope })`: the rows a person reaches under a
 scope code (`own`, `group+1`…) given by an extension that holds its own scopes, such as the named permissions.
-It reads the table's columns and the groups, not the rules of the roles. A table Scope does not
-protect is not narrowed; a code that is not one is closed. How it is lent to the other extensions (the
-services of the application) is the core's to decide.
+It reads the table's columns and the groups, not the rules of the roles. Any table is narrowed, with rules or
+not: only `all` gives every row, and a code that is not one is closed. The `scope` service also looks up the
+column a code reads in the database, so that a table without it gives no row, with a line in the log. How it
+is lent to the other extensions (the services of the application) is the core's to decide.
 
 ## Adding Scope to a project that has rights
 
-Without a rule a protected table is closed, so adding Scope would take every row from everyone at once.
-`settingsForExistingRights({ permissions, profiles })` (the `rules` of the two files, `granted` per table, holder id and action) writes "all" for each granted right,
-in the changes of the branch where the person sees it: nothing changes until they narrow a scope
-themselves. A screen always writes a right and its scope together; a right with no scope, which only a
-hand-edited file can make, gives no row, and `rightsWithoutScope(files, settings)` names each one for the
-screen and for `check`.
+Adding Scope closes at once: every right already granted reaches no row until its scope is written, `all`
+included. The check of the project names each one, role or profile by its name, the action and the table:
+
+```
+The role Manager may read orders but has no scope on it: no row. Choose its rows in the Rights tab.
+```
+
+It reads the rights of Permissions and of Profiles, and leaves the Admin out while it passes over the rules.
+Choosing "Allowed" in the grid does not write a scope: the person chooses the rows in the same cell. Nothing
+writes `all` for the existing rights when Scope is added.
+
+**Limit: named permissions given before Scope.** Without Scope, the only grant of a named permission is
+`all`, and it stays `all` once Scope is added: that permission keeps every row until its scope is changed
+in the Named permissions tab (neithly-studio#2543). The check does not name it.
 
 ## Where the groups come from
 

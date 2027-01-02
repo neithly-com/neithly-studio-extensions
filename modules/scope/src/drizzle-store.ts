@@ -8,7 +8,7 @@ import { memberships } from "./memberships.type";
 import { people } from "./people";
 import type { GroupStore } from "./resolve";
 import { rowsOf } from "./rows";
-import { rulesOf, type ScopeSettings } from "./settings";
+import { columnsOf, rulesOf, type ScopeSettings } from "./settings";
 import { isHierarchical, sourceOf } from "./source";
 
 /**
@@ -17,7 +17,7 @@ import { isHierarchical, sourceOf } from "./source";
  * needs no restart.
  */
 export const drizzleStore = (db: Db, settings: ScopeSettings): GroupStore => ({
-  protectedTable: (tableName) => settings.tables[tableName] ?? null,
+  protectedTable: (tableName) => columnsOf(settings, tableName),
   rulesOf: (who, tableName) => rulesOf(settings, who, tableName),
 
   async visibleGroups(userId, levels) {

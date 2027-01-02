@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 
 import type { Db } from "./context";
 import { rowsOf } from "./rows";
-import { parseCode, type ScopeSettings } from "./settings";
+import { columnsOf, parseCode, type ScopeSettings } from "./settings";
 
 export type ColumnFact = { table: string; column: string; type: string };
 type Kind = "owner" | "group";
@@ -160,4 +160,45 @@ export async function verifyColumns(
     );
     return { settings: { ...settings, tables: none }, problems: [], answered: false };
   }
+}
+
+/**
+ * The settings to answer a scope code on a table. Another extension holds the code, so no rule of the
+ * file says which column it reads, and the table may have no rule at all: that column is verified here,
+ * once for each table and scope. A column that is not there closes, with its line in the log, instead of
+ * breaking the query. It takes the file as written, never the settings a failed read emptied: those
+ * would be verified as "no column" and kept that way once the database is back.
+ */
+export function codeColumns(
+  db: Db,
+  file: () => ScopeSettings,
+  ids: IdColumns,
+  warn: (message: string) => void,
+) {
+  const asked = new Map<string, ReturnType<typeof verifyColumns>>();
+  return async (table: string, code: string): Promise<ScopeSettings> => {
+    const settings = file();
+    const scope = parseCode(code)?.scope;
+    if (scope === undefined || scope === "all") return settings;
+    const key = `${scope} ${table}`;
+    let verified = asked.get(key);
+    if (verified === undefined) {
+      const probe = {
+        ...settings,
+        tables: { [table]: columnsOf(settings, table) },
+        rules: { [table]: { code: { row: code } } },
+        profileRules: {},
+      };
+      verified = verifyColumns(db, probe, ids).then((result) => {
+        for (const problem of result.problems) warn(problem.message);
+        if (!result.answered) asked.delete(key);
+        return result;
+      });
+      asked.set(key, verified);
+    }
+    return {
+      ...settings,
+      tables: { ...settings.tables, [table]: (await verified).settings.tables[table]! },
+    };
+  };
 }

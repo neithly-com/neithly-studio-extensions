@@ -55,8 +55,22 @@ test("a right with no scope, from a file edited by hand, is named", () => {
   );
 });
 
-test("a table that is not protected is not Scope's business", () => {
-  const settings = settingsForExistingRights(files);
-  delete settings.tables["clients"];
-  assert.ok(rightsWithoutScope(files, settings).every((one) => one.table !== "clients"));
+const none = { version: 1 as const, tables: {}, rules: {}, profileRules: {} };
+
+test("a right on a table that has no rule at all is named too", () => {
+  assert.deepEqual(
+    rightsWithoutScope({ permissions: { clients: { r_manager: { read: "granted" } } } }, none),
+    [{ holder: "role", id: "r_manager", table: "clients", action: "read" }],
+  );
+});
+
+test("a table the rights do not protect is not Scope's business", () => {
+  const found = rightsWithoutScope({ ...files, tables: ["orders"] }, none);
+  assert.ok(found.length > 0);
+  assert.ok(found.every((one) => one.table === "orders"));
+});
+
+test("a right file edited by hand with an empty entry is read, not a crash", () => {
+  const broken = { permissions: { clients: null, orders: { r_manager: null } } };
+  assert.deepEqual(rightsWithoutScope(broken as never, none), []);
 });

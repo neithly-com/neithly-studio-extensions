@@ -27,6 +27,7 @@ import {
   valuesInDecision,
 } from "../src/scope.ts";
 import { parseSettings, settingsProblems } from "../src/settings.ts";
+import { codeColumns } from "../src/verify-columns.ts";
 
 const orders = snakeCase.table("orders", {
   id: uuid().primaryKey().defaultRandom(),
@@ -281,8 +282,9 @@ test("closed: no role, a role with no rule, a rule on another table, and null sc
   }
 });
 
-test("a table that is not protected is not narrowed; an Admin passes over the rules", async () => {
-  assert.equal(await scope.scopeOf(people, { id: "eve" }), "all");
+test("a table with no rule at all gives no row; an Admin passes over the rules", async () => {
+  assert.equal(await scope.scopeOf(people, { id: "eve" }), "none");
+  assert.equal(await scope.scopeOf(people, { id: "root" }), "all");
   assert.equal(await scope.scopeOf(orders, { id: "root" }, "delete"), "all");
 });
 
@@ -461,6 +463,42 @@ test("the service for other extensions: rows under a scope code, over real rows"
   ]);
   assert.deepEqual(await rowsOfCode("ada", "nonsense"), []);
   assert.equal((await rowsOfCode("ada", "all")).length, 8);
+});
+
+test("a code on a table with no rule narrows it, and a column it does not have closes with a line, not an error", async () => {
+  await db.execute(sql`create table invoices (id serial primary key, title text, owner_id text)`);
+  await db.execute(
+    sql`insert into invoices (title, owner_id) values ('ada-invoice', 'ada'), ('bob-invoice', 'bob')`,
+  );
+  const invoices = snakeCase.table("invoices", {
+    id: text(),
+    title: text(),
+    ownerId: text(),
+    teamId: text(),
+  });
+  const common = parseSettings(
+    JSON.stringify({ ...settingsDoc(), ownerColumn: "owner_id", groupColumn: "team_id" }),
+  );
+  const said: string[] = [];
+  const settingsFor = codeColumns(
+    db as never,
+    () => common,
+    { owner: { table: "auth_users", column: "id" }, group: { table: "equipes", column: "id" } },
+    (message) => said.push(message),
+  );
+  const rowsOfCode = async (userId: string, code: string) => {
+    const filterFor = filterServiceFor(db as never, await settingsFor("invoices", code));
+    const decision = await filterFor({ userId, table: "invoices", scope: code });
+    const rows = await db
+      .select({ title: invoices.title })
+      .from(invoices)
+      .where(conditionOf(invoices, decision));
+    return rows.map((row) => row.title);
+  };
+  assert.deepEqual(await rowsOfCode("ada", "own"), ["ada-invoice"]);
+  assert.deepEqual(await rowsOfCode("ada", "group"), []);
+  assert.equal(said.length, 1);
+  assert.match(said[0]!, /invoices has no column "team_id"/);
 });
 
 test("the block 'row in scope': a table known by name only, one query by primary key, closed on doubt", async () => {
